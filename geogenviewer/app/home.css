@@ -1,6 +1,10 @@
 /* ==========================================================================
-   GeoGenViewer — Home Launchpad & Documentation Styles (V0.9)
+   GeoGenViewer — Architectural Editorial Home Launchpad (V0.9.13)
    ========================================================================== */
+
+html {
+  scroll-padding-block-start: 64px;
+}
 
 .gg-home-shell {
   min-block-size: 100dvh;
@@ -8,9 +12,9 @@
   grid-template-rows: auto 1fr auto;
   background-color: var(--gg-bg-app);
   background-image:
-    linear-gradient(to right, var(--gg-border-subtle) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--gg-border-subtle) 1px, transparent 1px);
-  background-size: 64px 64px;
+    linear-gradient(to right, var(--gg-border-hairline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--gg-border-hairline) 1px, transparent 1px);
+  background-size: 72px 72px;
   background-position: -1px -1px;
 }
 
@@ -23,133 +27,146 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  padding: 8px max(20px, env(safe-area-inset-right, 0px)) 8px
-    max(20px, env(safe-area-inset-left, 0px));
+  min-block-size: 52px;
+  padding: 6px max(24px, env(safe-area-inset-right, 0px)) 6px
+    max(24px, env(safe-area-inset-left, 0px));
   border-bottom: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-panel);
+  background: var(--gg-bg-elevated);
+  backdrop-filter: blur(10px);
 }
 
 .gg-home-nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .gg-home-nav__link {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--gg-target-size);
-  padding: 0 10px;
+  padding: 0 11px;
   border-radius: var(--gg-radius-md);
   color: var(--gg-text-secondary);
-  font-size: 12.5px;
+  font-size: var(--gg-text-sm);
   font-weight: 500;
   transition: background-color var(--gg-duration-fast) var(--gg-ease-out),
     color var(--gg-duration-fast) var(--gg-ease-out);
 }
 
-.gg-home-nav__link:hover {
-  background: var(--gg-bg-subtle);
-  color: var(--gg-text-primary);
+@media (hover: hover) {
+  .gg-home-nav__link:hover {
+    background: var(--gg-bg-subtle);
+    color: var(--gg-text-primary);
+  }
 }
 
 .gg-home-nav__link--viewer {
   border: 1px solid var(--gg-accent-border);
   background: var(--gg-accent-soft);
   color: var(--gg-accent);
+  font-weight: 600;
 }
 
 .gg-home-main {
-  inline-size: min(100%, 1180px);
+  inline-size: min(100%, 1160px);
   margin-inline: auto;
-  padding: clamp(20px, 4vw, 40px) clamp(14px, 3vw, 24px) 36px;
+  padding: clamp(28px, 5vw, 60px) clamp(16px, 3vw, 28px) 52px;
   display: grid;
-  gap: 28px;
+  gap: clamp(36px, 5vw, 56px);
 }
 
+/* Asymmetric Editorial Hero — Open over drafting grid, no card-inside-card */
 .gg-home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.95fr);
-  gap: 20px;
-  padding: clamp(18px, 3vw, 28px);
-  background: var(--gg-bg-panel);
-  border: 1px solid var(--gg-border-subtle);
-  border-radius: var(--gg-radius-xl);
-  box-shadow: var(--gg-shadow-float);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(24px, 4vw, 48px);
   align-items: center;
+  padding-block: 4px clamp(20px, 3vw, 32px);
+  border-bottom: 1px solid var(--gg-border-subtle);
 }
 
 .gg-home-hero__copy {
   display: grid;
-  gap: 14px;
+  gap: 18px;
   min-inline-size: 0;
 }
 
 .gg-home-hero__title {
-  font-size: clamp(28px, 4vw, 40px);
+  font-family: var(--gg-font-display);
+  font-size: clamp(2.125rem, 4.4vw, 3.25rem);
   font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
   text-wrap: balance;
+  color: var(--gg-text-primary);
 }
 
 .gg-home-hero__lead {
-  font-size: 14px;
+  font-size: 0.9375rem;
   color: var(--gg-text-secondary);
-  line-height: 1.55;
+  line-height: 1.6;
   text-wrap: pretty;
-  max-inline-size: 56ch;
+  max-inline-size: 52ch;
 }
 
 .gg-home-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.gg-home-capabilities {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
   gap: 10px;
-  padding-top: 14px;
+  padding-top: 2px;
+}
+
+.gg-home-actions .gg-btn {
+  min-block-size: max(36px, var(--gg-target-size));
+  padding-inline: 14px;
+}
+
+.gg-home-specs-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding-top: 16px;
   border-top: 1px solid var(--gg-border-subtle);
+  list-style: none;
+  padding-inline-start: 0;
 }
 
-.gg-home-capabilities > div {
+.gg-home-specs-line li {
   display: grid;
-  gap: 4px;
-  align-content: start;
+  gap: 2px;
 }
 
-.gg-home-capabilities dt {
+.gg-home-specs-line strong {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: 6px;
+  font-size: var(--gg-text-sm);
   font-weight: 600;
   color: var(--gg-text-primary);
 }
 
-.gg-home-capabilities dt svg {
+.gg-home-specs-line strong svg {
   color: var(--gg-accent);
   flex-shrink: 0;
 }
 
-.gg-home-capabilities dd {
-  font-size: 11.5px;
+.gg-home-specs-line span {
+  font-size: var(--gg-text-xs);
   color: var(--gg-text-muted);
-  line-height: 1.4;
 }
 
-/* Showcase graphic */
+/* Architectural Drafting Plate Showcase */
 .gg-showcase {
   display: grid;
   gap: 10px;
-  padding: 12px;
+  padding: 14px;
   border-radius: var(--gg-radius-lg);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-viewport);
+  background: var(--gg-bg-panel);
+  box-shadow: var(--gg-shadow-rail);
 }
 
 .gg-showcase__head {
@@ -162,14 +179,31 @@
 
 .gg-showcase__modes {
   display: inline-flex;
-  gap: 4px;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--gg-radius-md);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-subtle);
+}
+
+.gg-showcase__modes .gg-seg-btn {
+  border-color: transparent;
+  background: transparent;
+  min-block-size: 26px;
+  padding: 2px 9px;
+}
+
+.gg-showcase__modes .gg-seg-btn[aria-pressed="true"] {
+  background: var(--gg-bg-panel);
+  border-color: var(--gg-border-subtle);
+  color: var(--gg-accent);
 }
 
 .gg-showcase__canvas {
   border-radius: var(--gg-radius-md);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-panel);
-  padding: 8px;
+  background: var(--gg-bg-viewport);
+  padding: 10px;
 }
 
 .gg-showcase__svg {
@@ -248,7 +282,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  padding-top: 2px;
+  font-size: var(--gg-text-xs);
   color: var(--gg-text-muted);
 }
 
@@ -258,20 +293,20 @@
   gap: 5px;
   color: var(--gg-accent);
   font-weight: 600;
+  min-block-size: 28px;
 }
 
-.gg-showcase__link:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .gg-showcase__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
-/* Home Sections */
+/* Open Editorial Sections */
 .gg-home-section {
   display: grid;
-  gap: 14px;
-  padding: clamp(16px, 2.5vw, 22px);
-  background: var(--gg-bg-panel);
-  border: 1px solid var(--gg-border-subtle);
-  border-radius: var(--gg-radius-xl);
+  gap: 16px;
 }
 
 .gg-home-section__head {
@@ -280,41 +315,48 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 10px 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--gg-border-subtle);
 }
 
 .gg-home-section__title {
   margin-top: 4px;
-  font-size: 18px;
+  font-size: var(--gg-text-lg);
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .gg-home-section__meta {
-  font-size: 12px;
+  font-size: var(--gg-text-sm);
   color: var(--gg-text-muted);
 }
 
+/* Hairline Architectural Fixture Index */
 .gg-demo-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .gg-demo-card {
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: 10px;
-  padding: 12px;
+  gap: 12px;
+  padding: 14px;
   border-radius: var(--gg-radius-lg);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-app);
+  background: var(--gg-bg-panel);
   transition: border-color var(--gg-duration-fast) var(--gg-ease-out),
-    background-color var(--gg-duration-fast) var(--gg-ease-out);
+    background-color var(--gg-duration-fast) var(--gg-ease-out),
+    transform var(--gg-duration-fast) var(--gg-ease-out);
 }
 
-.gg-demo-card:hover {
-  border-color: var(--gg-accent-border);
-  background: var(--gg-bg-subtle);
+@media (hover: hover) {
+  .gg-demo-card:hover {
+    border-color: var(--gg-accent-border);
+    background: var(--gg-bg-subtle);
+  }
 }
 
 .gg-demo-thumb {
@@ -322,8 +364,8 @@
   inline-size: 100%;
   block-size: auto;
   aspect-ratio: 160 / 88;
-  border-radius: var(--gg-radius-md);
-  border: 1px solid var(--gg-border-subtle);
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-hairline);
   background: var(--gg-bg-viewport);
 }
 
@@ -335,53 +377,76 @@
 
 .gg-demo-card__top {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
 }
 
 .gg-demo-card__top h3 {
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.gg-demo-card__tag {
+  font-family: var(--gg-font-mono);
+  font-size: 10.5px;
+  color: var(--gg-accent);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .gg-demo-card__body p {
-  font-size: 12px;
+  font-size: var(--gg-text-sm);
   color: var(--gg-text-secondary);
-  line-height: 1.45;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
-.gg-demo-card__chips {
+.gg-demo-card__foot {
+  margin-top: 2px;
+  font-family: var(--gg-font-mono);
+  font-size: 10.5px;
+  color: var(--gg-text-muted);
+}
+
+/* Recent Projects Strip */
+.gg-home-recent-empty {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
-}
-
-.gg-home-empty {
-  font-size: 12.5px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: var(--gg-radius-lg);
+  background: var(--gg-bg-panel);
+  font-size: var(--gg-text-sm);
   color: var(--gg-text-muted);
-  line-height: 1.5;
 }
 
 .gg-recent-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .gg-recent-card {
   display: grid;
-  gap: 5px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 12px 14px;
   border-radius: var(--gg-radius-md);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-app);
+  background: var(--gg-bg-panel);
+  transition: border-color var(--gg-duration-fast) var(--gg-ease-out),
+    background-color var(--gg-duration-fast) var(--gg-ease-out);
 }
 
-.gg-recent-card:hover {
-  border-color: var(--gg-accent-border);
-  background: var(--gg-bg-subtle);
+@media (hover: hover) {
+  .gg-recent-card:hover {
+    border-color: var(--gg-accent-border);
+    background: var(--gg-bg-subtle);
+  }
 }
 
 .gg-recent-card__head {
@@ -392,14 +457,14 @@
 }
 
 .gg-recent-card__head strong {
-  font-size: 12.5px;
+  font-size: var(--gg-text-base);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .gg-recent-card__meta {
-  font-size: 11px;
+  font-size: var(--gg-text-xs);
   color: var(--gg-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -410,7 +475,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: var(--gg-text-xs);
   color: var(--gg-text-muted);
 }
 
@@ -420,6 +485,7 @@
   font-weight: 500;
 }
 
+/* Technical Reference */
 .gg-doc-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -427,38 +493,39 @@
   padding: 3px;
   border-radius: var(--gg-radius-md);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-subtle);
+  background: var(--gg-bg-panel);
 }
 
 .gg-doc-panel {
-  padding: 14px;
+  padding: 18px 20px;
   border-radius: var(--gg-radius-lg);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-app);
+  background: var(--gg-bg-panel);
 }
 
 .gg-doc-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
+  gap: 18px 24px;
 }
 
 .gg-doc-columns h3 {
-  font-size: 13px;
+  font-size: var(--gg-text-base);
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .gg-doc-columns p {
-  font-size: 12.5px;
+  font-size: var(--gg-text-sm);
   color: var(--gg-text-secondary);
-  line-height: 1.5;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .gg-doc-columns code,
 .gg-doc-columns kbd {
-  padding: 1px 4px;
-  border-radius: 3px;
+  padding: 1px 5px;
+  border-radius: var(--gg-radius-xs);
   border: 1px solid var(--gg-border-subtle);
   background: var(--gg-bg-subtle);
   font-family: var(--gg-font-mono);
@@ -471,12 +538,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  padding: 12px max(20px, env(safe-area-inset-right, 0px))
-    max(12px, env(safe-area-inset-bottom, 0px))
-    max(20px, env(safe-area-inset-left, 0px));
+  padding: 14px max(24px, env(safe-area-inset-right, 0px))
+    max(14px, env(safe-area-inset-bottom, 0px))
+    max(24px, env(safe-area-inset-left, 0px));
   border-top: 1px solid var(--gg-border-subtle);
   background: var(--gg-bg-panel);
-  font-size: 11.5px;
+  font-size: var(--gg-text-xs);
   color: var(--gg-text-muted);
 }
 
@@ -498,7 +565,6 @@
 }
 
 @media (max-width: 639px) {
-  .gg-home-capabilities,
   .gg-demo-grid,
   .gg-recent-grid {
     grid-template-columns: minmax(0, 1fr);
