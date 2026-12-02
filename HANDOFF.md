@@ -22,6 +22,13 @@ A validação usou Chrome 159 com SwiftShader, as demonstrações sintéticas e 
 
 O commit `d6bb1e7` reúne a aplicação, as pranchas e a automação. Capturas da V0.9.13 estão em `geogenviewer/test-results/v0913-after/`. A V0.9.14 registra imagens e relatório em `geogenviewer/test-results/v0914/`. O comando `npm run showcase` em `geogenviewer/` reproduz as imagens públicas. O [design toolchain](DESIGN_TOOLCHAIN.md#6-v0914--captura-de-geometria-e-estudos) descreve as referências e o processo de geração.
 
+## Ajuste da barra do viewport na main
+
+O indicador de projeção acompanha a altura de 30 px dos controles e usa raio de 4 px. Em uma única linha, o indicador tem o mesmo recuo de 4 px no topo, na base e na extremidade da barra.
+
+Lint, typecheck, build, 79 testes unitários e `npm run test:v0914` passaram. O Chrome confirmou o alinhamento em 1440, 1024, 768, 390 e 320 px nos temas claro, escuro e Blueprint, incluindo a troca para a vista ortográfica.
+
+
 ## Continuidade
 
 Faltam a verificação em tablet físico, o ensaio com arquivo autorizado da Casa Gerassi e a homologação do GeoGenExporter no Rhino 8. O próximo passo é a revisão visual da candidata em dispositivo físico. Push, merge e deploy dependem da aprovação de Fernando Braga.

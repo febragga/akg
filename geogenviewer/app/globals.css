@@ -2687,6 +2687,7 @@ body:has(.gg-app[data-graphics-theme="blueprint"]) .gg-tree-row--dragover {
   font-size: 11px;
 }
 .gg-v05-tools {
+  --gg-viewport-tool-height: 30px;
   position: absolute;
   z-index: 6;
   inset: 10px auto auto 10px;
@@ -2704,7 +2705,7 @@ body:has(.gg-app[data-graphics-theme="blueprint"]) .gg-tree-row--dragover {
 }
 
 .gg-v05-tools .gg-v05-trigger {
-  min-height: 30px;
+  min-block-size: var(--gg-viewport-tool-height);
   padding: 0 9px;
   border-color: transparent;
   background: transparent;
@@ -2771,9 +2772,11 @@ body:has(.gg-app[data-graphics-theme="blueprint"]) .gg-tree-row--dragover {
   background: var(--gg-bg-panel);
 }
 .gg-projection-indicator {
-  border: 0;
-  border-radius: 5px;
-  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--gg-viewport-tool-height);
+  padding-inline: 8px;
+  border-radius: var(--gg-radius-sm);
   background: var(--gg-bg-subtle);
   color: var(--gg-text-secondary);
   font: 500 10.5px/1.2 var(--gg-font-mono);
