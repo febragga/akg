@@ -29,6 +29,12 @@ O indicador de projeção acompanha a altura de 30 px dos controles e usa raio d
 Lint, typecheck, build, 79 testes unitários e `npm run test:v0914` passaram. O Chrome confirmou o alinhamento em 1440, 1024, 768, 390 e 320 px nos temas claro, escuro e Blueprint, incluindo a troca para a vista ortográfica.
 
 
+## Skills de design na main
+
+As 16 skills de `jakubkrehel/skills` foram registradas nas pastas `.agents/skills/`, `.claude/skills/` e `agent/skills/` com seus hashes em `skills-lock.json`. A revisão de origem, as diferenças no cabeçalho YAML e a licença MIT constam nos [avisos de terceiros](THIRD_PARTY_NOTICES.md).
+
+Lint, typecheck, build e os 79 testes unitários passaram. O próximo passo de validação do produto continua na seção abaixo.
+
 ## Continuidade
 
 Faltam a verificação em tablet físico, o ensaio com arquivo autorizado da Casa Gerassi e a homologação do GeoGenExporter no Rhino 8. O próximo passo é a revisão visual da candidata em dispositivo físico. Push, merge e deploy dependem da aprovação de Fernando Braga.
