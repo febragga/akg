@@ -22,16 +22,16 @@ O GeoGenViewer adota uma linguagem visual **técnica, neutra e silenciosa**, pro
 
 ## 2. Sistema de cores e tokens semânticos
 
-Os tokens são definidos via CSS Custom Properties em `geogenviewer/app/globals.css` utilizando `light-dark()` vinculado a `<meta name="color-scheme" content="light dark">` (com alternância manual persistida em `localStorage` sob `geogen-color-scheme`), mantendo paridade visual com o portfólio de Fernando Braga (`#0C0D0E` / `#17191A` / `#202223` / `#B5DAF2` em Dark e prancha técnica `#EDF0F3` em Light).
+Os tokens são definidos via CSS Custom Properties em `geogenviewer/app/globals.css` utilizando `light-dark()` vinculado a `<meta name="color-scheme" content="light dark">` (com alternância manual persistida em `localStorage` sob `geogen-color-scheme`), mantendo paridade visual com o portfólio de Fernando Braga (`#0C0D0E` / `#17191A` / `#202223` / `#B5DAF2` em Dark e prancha técnica `#E9E8E4` em Light).
 
 ### 2.1 Paleta de marca e destaque (Azul-gelo / Azul-aço)
 
 - **Tema Claro — Acento Técnico (Steel Blue calibrado WCAG AA):**
-  - `--gg-accent`: `#1D5F82` (contraste >= 5.2:1 sobre `#F8F9FB`, `#EDF0F3` e superfícies de badge)
+  - `--gg-accent`: `#24668B` (contraste >= 5.2:1 sobre `#FDFDFB`, `#E9E8E4` e superfícies de badge)
   - `--gg-accent-hover`: `#154A66`
   - `--gg-accent-ink`: `#FFFFFF`
-  - `--gg-accent-soft`: `rgba(29, 95, 130, 0.10)`
-  - `--gg-accent-border`: `rgba(29, 95, 130, 0.44)`
+  - `--gg-accent-soft`: `rgba(36, 102, 139, 0.09)`
+  - `--gg-accent-border`: `rgba(36, 102, 139, 0.42)`
 - **Tema Escuro — Acento Azul-gelo (Portfolio Ice Blue):**
   - `--gg-accent`: `#B5DAF2` (idêntico a `--color-accent` em `febragga/portfolio`)
   - `--gg-accent-hover`: `#89C8FA` (idêntico a `--color-accent-interactive`)
@@ -43,17 +43,17 @@ Os tokens são definidos via CSS Custom Properties em `geogenviewer/app/globals.
 
 | Token | Tema Claro | Tema Escuro | Uso semântico |
 |---|---|---|---|
-| `--gg-bg-app` | `#E6EAF0` | `#0C0D0E` | Fundo base da aplicação |
-| `--gg-bg-viewport` | `#EDF0F3` | `#101214` | Fundo do canvas WebGL (prancha clara / estúdio grafite) |
-| `--gg-bg-panel` | `#F8F9FB` | `#17191A` | Topbar, painéis laterais e modais |
+| `--gg-bg-app` | `#F6F5F1` | `#0C0D0E` | Fundo base da aplicação |
+| `--gg-bg-viewport` | `#E9E8E4` | `#101214` | Fundo do canvas WebGL (prancha clara / estúdio grafite) |
+| `--gg-bg-panel` | `#FDFDFB` | `#17191A` | Topbar, painéis laterais e modais |
 | `--gg-bg-elevated` | `rgba(255, 255, 255, 0.96)` | `rgba(23, 25, 26, 0.96)` | Toolbars flutuantes e badge de eixos |
-| `--gg-bg-subtle` | `#EDF0F3` | `#202223` | Inputs, badges neutros, hover leve |
-| `--gg-bg-active` | `#DFE5ED` | `#2A2D2F` | Estado ativo / hover pressionado |
-| `--gg-border-subtle` | `#D3DAE3` | `#343637` | Divisórias `1px` de painéis e seções |
-| `--gg-border-strong` | `#B4BFCE` | `rgba(241, 241, 238, 0.24)` | Bordas de controles, separadores e popups |
-| `--gg-text-primary` | `#111315` | `#F1F1EE` | Títulos, valores de medida, itens ativos |
-| `--gg-text-secondary` | `#3F4752` | `#B4B8B7` | Rótulos de propriedades, subtítulos, ícones padrão |
-| `--gg-text-muted` | `#525B66` | `#949897` | Metadados auxiliares (calibrado >= 4.5:1 AA) |
+| `--gg-bg-subtle` | `#E9E8E4` | `#202223` | Inputs, badges neutros, hover leve |
+| `--gg-bg-active` | `#E9E7E0` | `#2A2D2F` | Estado ativo / hover pressionado |
+| `--gg-border-subtle` | `#D9D8D3` | `#343637` | Divisórias `1px` de painéis e seções |
+| `--gg-border-strong` | `#AAA9A1` | `rgba(241, 241, 238, 0.24)` | Bordas de controles, separadores e popups |
+| `--gg-text-primary` | `#242627` | `#F1F1EE` | Títulos, valores de medida, itens ativos |
+| `--gg-text-secondary` | `#454A4C` | `#B4B8B7` | Rótulos de propriedades, subtítulos, ícones padrão |
+| `--gg-text-muted` | `#616668` | `#949897` | Metadados auxiliares (calibrado >= 4.5:1 AA) |
 
 ### 2.3 Estados semânticos e cena 3D
 
@@ -68,11 +68,9 @@ Os tokens são definidos via CSS Custom Properties em `geogenviewer/app/globals.
 | `--gg-scene-grid-minor` | `#DCE1E8` | `#202630` | Subdivisões da grade de referência |
 | `--gg-axis-x` / `y` / `z` | `#C94A4A` / `#3D8B5E` / `#3B79B8` | `#E06C6C` / `#57B07C` / `#5BAAD4` | Eixos de referência espacial (RGB padrão de CAD com saturação suavizada) |
 
-### 2.4 Integração recomendada com `globals.css` (Tailwind v4)
+### 2.4 Implementação da V0.9.14
 
-O projeto recém-criado já usa Tailwind v4 (`@import "tailwindcss";` e `@theme inline`). A implementação futura deve mapear os tokens acima dentro de `@theme inline` (ex.: `--color-panel: var(--gg-bg-panel); --color-accent: var(--gg-accent);`) e controlar o tema via atributo `data-theme="light" | "dark"` no `<html>` (respeitando `prefers-color-scheme` como padrão inicial caso não haja preferência salva localmente).
-
----
+Os tokens de `globals.css` são resolvidos via `light-dark()` e preferência de tema. A escala editorial, a prancha azul e a biblioteca estão detalhadas no [design system implementado](docs/DESIGN_SYSTEM.md).
 
 ## 3. Tipografia
 

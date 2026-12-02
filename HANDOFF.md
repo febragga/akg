@@ -1,36 +1,27 @@
-
 # GeoGenViewer — handoff
 
-- **Versão da aplicação:** `0.9.13`
-- **Data:** 02/12/2026
-- **Candidata:** V0.9.3 Architectural Interface Overhaul em `feat/v0.9.13-architectural-interface-overhaul`, sobre `main` (`237e3c1` / `0.9.12`).
-- **Responsável pelas decisões:** Fernando Braga
+- **Versão** `0.9.14`
+- **Data** 02/12/2026
+- **Branch** `feat/v0.9.14-editorial-redesign`, retomada a partir de `69efea4` (V0.9.13)
+- **Responsável pelas decisões** Fernando Braga
 
-## Estado
+## Candidata editorial
 
-A entrega `0.9.13` realiza uma revisão profunda de UI/UX seguindo o conceito **Architectural Editorial Interface — Precision Meets Simplicity**, orientada pela referência visual do Cura Ateliê, tokens em três camadas (`tweakcn`), `Better Interface`, `UI/UX Pro Max` e `motion` (`motion@^14.14.0` autorizado pelo responsável).
+A branch já continha pranchas dos modelos públicos e o script de geração. A sprint reaproveitou esse trabalho, corrigiu enquadramentos e integrou as imagens na home e em Exibição. A direção **Editorial de arquitetura** usa o pavilhão como figura principal, seis estudos de geometria e um manual com índice ancorado. Os estudos de composição e a revisão com Better Interface estão na [pesquisa de UX](UX_RESEARCH.md#7-v0914--auditoria-editorial-e-alternativas).
 
-Principais mudanças implementadas:
-- **Design system & tokens (`globals.css`, `motion-shell.tsx`, `layout.tsx`, `DESIGN_TOOLCHAIN.md`):** Consolidação em Primitivos -> Semânticos -> Componentes com `--gg-bg-rail`, `--gg-border-hairline` e `--gg-brand-ink`, cobertura completa do escopo Blueprint para portais e sistema claro, `<AppMotionProvider>` com `<MotionConfig reducedMotion="user">`, `@media (hover: hover)` e `overscroll-behavior: contain`. [Design System](docs/DESIGN_SYSTEM.md)
-- **Home Launchpad (`home-launchpad.tsx`, `home.css`):** Composição editorial aberta sobre malha técnica, remoção dos badges excessivos e compressão do estado vazio de recentes para uma linha discreta.
-- **Workspace 3D (`viewer-topbar.tsx`, `viewport-tools.tsx`, `viewer.tsx`, `viewer-panels.tsx`):** Indicador animado `layoutId="gg-ws-family-pill"`, trilho unificado `.gg-v05-tools` com separadores responsivos, preservação acessível do `<h1>` em mobile (`390×844`), persistência de painéis em `localStorage`, leitor discreto `.gg-viewport-status`, priorização de nomes na árvore (`@container` ocultando IDs truncados em larguras estreitas) e propriedades tabulares.
-- **Módulos funcionais (`explode-panel.tsx`, `assembly-panel.tsx`, `analytics-fields.tsx`, `analytics.css`, `documentation.css`):** Entrada suave em Explodir e Montagem, indicador técnico `Etapa X/Y`, grade capilar em Quantitativos, contorno editorial em miniaturas do Catálogo e correção de `landmark-unique` em `VirtualRows`. [Auditoria UI/UX](docs/UI_UX_AUDIT_V0.9.3.md) · [Visual Changelog](docs/VISUAL_CHANGELOG_V0.9.3.md)
+A topbar tem um seletor de workspace agrupado. A importação começa sem painéis laterais. A árvore dá mais espaço aos nomes dos elementos. As propriedades mostram o resumo da cena e agrupam dados técnicos numa seção expansível. Os refinamentos incluem a sequência segmentada de montagem, a grade virtualizada de catálogo, a apresentação de knolling, a leitura de quantitativos e o filtro pela legenda de comparação. A [arquitetura de interface](UI_ARCHITECTURE.md#8-v0914--home-e-superfícies-de-trabalho) lista os componentes e rotas.
 
-## Verificação local
+## Verificação
 
-Executado após a última edição em `02/12/2026`:
-- `npm --prefix geogenviewer run lint` -> passou (0 erros, 0 avisos)
-- `npm --prefix geogenviewer run typecheck` -> passou (0 erros)
-- `npm --prefix geogenviewer run test` -> **79/79** testes unitários aprovados
-- `npm --prefix geogenviewer run build` -> **8/8** rotas estáticas compiladas
-- Todas as 9 suítes Playwright (`test:ui`, `test:v05`, `test:v06`, `test:v07`, `test:v08`, `test:v09`, `test:v091`, `test:v0912`, `test:sprint-c`) -> **9/9 aprovadas (código de saída 0)** em Chrome + SwiftShader WebGL
-- Auditoria antes/depois (`v0913-before` -> `v0913-after`) em 7 resoluções (`2560×1440`, `1920×1080`, `1440×900`, `1366×768`, `1024×768`, `768×1024`, `390×844`): **0 erros de console/página, 0 overflow horizontal, 0 violações Axe WCAG A/AA**
+A validação usou Chrome 159 com SwiftShader, as demonstrações sintéticas e a compilação local da candidata.
 
-## Limitações documentadas
+- `npm run lint` e `npm run typecheck` passaram. `npm test` aprovou 79 de 79 testes e `npm run build` gerou as páginas estáticas.
+- Passaram `test:ui`, `test:v05`, `test:v06`, `test:v07`, `test:v08`, `test:v09`, `test:v091`, `test:v0912`, `test:v0914`, `test:sprint-c` e `node scripts/verify-sprint-b.mjs`.
+- `test:v0914` verificou desktop, tablet e celular em seis tamanhos de 320 a 1440 px, sem overflow horizontal. [Relatório do axe e da rede](geogenviewer/test-results/v0914/report.json) registra zero violações nas quatro telas auditadas, zero erros de página e nenhuma requisição externa observada. Um GLB local com nome longo preservou o título completo a 320 px.
+- `GEOGEN_V08_GPU=1 npm run test:v08` exercitou 100, 1.000 e 10.000 componentes com um contexto WebGL. Com 10.000 peças, carregamento e disposição levaram 1.006 ms, a primeira miniatura 531 ms e filtro com seleção 346 ms nesta máquina. [Evidência](geogenviewer/test-results/v08/browser.json)
 
-- **Cue Design:** Servidor MCP externo não autenticado/conectado nesta sessão offline; orientação mantida manualmente em `DESIGN_TOOLCHAIN.md`.
-- **Hardware físico:** Verificações em tablet e smartphone ocorreram em emulação (`1024×768`, `768×1024`, `390×844`); não substituem validação em iPad/smartphone físicos nem teste com a maquete privada da Casa Gerassi e o `GeoGenExporter` no Rhino 8.
+O commit `d6bb1e7` reúne a aplicação, as pranchas e a automação. Capturas da V0.9.13 estão em `geogenviewer/test-results/v0913-after/`. A V0.9.14 registra imagens e relatório em `geogenviewer/test-results/v0914/`. O comando `npm run showcase` em `geogenviewer/` reproduz as imagens públicas. O [design toolchain](DESIGN_TOOLCHAIN.md#6-v0914--captura-de-geometria-e-estudos) descreve as referências e o processo de geração.
 
 ## Continuidade
 
-Branch `feat/v0.9.13-architectural-interface-overhaul` pronta para inspeção visual e aprovação de Fernando Braga antes de qualquer merge para `main` ou push/deploy.
+Faltam a verificação em tablet físico, o ensaio com arquivo autorizado da Casa Gerassi e a homologação do GeoGenExporter no Rhino 8. O próximo passo é a revisão visual da candidata em dispositivo físico. Push, merge e deploy dependem da aprovação de Fernando Braga.

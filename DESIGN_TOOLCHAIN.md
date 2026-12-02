@@ -1,6 +1,7 @@
 # GeoGenViewer — Design Toolchain e Stack de Interface
 
-**Revisão:** 0.2 · 02/12/2026 (atualizado na V0.9.13 — Architectural Interface Overhaul)  
+**Revisão:** 0.3 · 02/12/2026 (atualizado na V0.9.14)
+
 **Responsável:** Antigravity (Product Design & Frontend Engineering)  
 **Objetivo:** registrar as ferramentas de design, servidores MCP, bibliotecas de interface e ferramentas de auditoria visual investigadas, instaladas ou rejeitadas, garantindo reprodutibilidade entre Antigravity e Codex.
 
@@ -13,6 +14,7 @@
 | **UI/UX Pro Max** | `ui-ux-pro-max-cli@2.5.0` ([nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), MIT) | Instalada localmente no repositório em `.agents/skills/ui-ux-pro-max/` | **Instalada (Local)** | Inteligência de UX, densidade CAD, regras de contraste, espaçamento touch (`>= 8px` entre alvos) e checklist de acessibilidade. **Regra:** suas paletas/fontes genéricas não sobrescrevem a identidade visual do portfólio. |
 | **Better Interface** | `jakubkrehel/skills` ([github.com/jakubkrehel/skills](https://github.com/jakubkrehel/skills)) | Instalada localmente em `.agents/skills/better-*` via `npx --yes skills add jakubkrehel/skills --all -y` | **Instalada (Local)** | Auditoria crítica multidisciplinar (`better-interface`, `better-accessibility`, `better-layout`, `better-writing`, `better-typography`, `better-colors`, `better-ui`, `better-motion`) com gatilhos WCAG 2.2 AA, alinhamento óptico, contenção de scroll e fallback de movimento reduzido. |
 | **tweakcn** | `jnsahaj/tweakcn` ([tweakcn.com](https://tweakcn.com/)) | Referência de arquitetura de tokens (sem dependência runtime) | **Referência aplicada** | Organização em três camadas (Primitivo → Semântico → Componente) consolidada diretamente nas CSS Custom Properties (`light-dark()`) de `geogenviewer/app/globals.css`. |
+| **Mobbin** | [Referências públicas de web](https://mobbin.com/explore/web) | Consulta no navegador | **Referência aplicada** | Padrões de navegação única, troca de vista e ações secundárias agrupadas para web e telas estreitas. |
 | **Cue Design** | `cuedesign.space` / `kit.cuedesign.space` | Documentação oficial consultada (`cuedesign.space/api/mcp`) | **Referência conceitual (MCP externo não conectado)** | Direção de polimento editorial e microinterações sem "AI slop". Nenhum servidor MCP remoto foi conectado para manter isolamento local-first e evitar dependência Tailwind/externa. |
 | **Superdesign** | `@superdesign/cli@0.14.0` ([superdesigndev/superdesign-skill](https://github.com/superdesigndev/superdesign-skill)) | Já presente localmente no repositório em `.agents/skills/superdesign/` | **Presente (Não autenticada)** | Mantida deslogada por política de privacidade (IC / Casa Gerassi) e sem envio de contexto para nuvem externa. |
 
@@ -88,3 +90,9 @@ A inspeção pública de [fernandobragaportfolio.com.br](https://www.fernandobra
 
 3. **Política para ferramentas externas (Superdesign / Figma):**
    Não executar `superdesign login`, `extract-website` em conteúdo privado ou configurar servidores MCP que enviem modelos da Casa Gerassi ou código da IC para serviços externos sem autorização explícita do Product Owner.
+
+## 6. V0.9.14 — Captura de geometria e estudos
+
+[Better Interface](https://github.com/jakubkrehel/skills) foi aplicada na inspeção e na revisão da home, importação e viewer. A consulta de design local usou `python .agents/skills/ui-ux-pro-max/scripts/search.py "architecture portfolio editorial exhibition" --design-system -p GeoGenViewer`. As referências públicas do [Mobbin](https://mobbin.com/explore/web), do [Cue Design](https://www.cuedesign.space/) e do [tweakcn](https://github.com/jnsahaj/tweakcn) informaram a navegação, economia visual e tokens. As alternativas de composição foram renderizadas localmente. As ferramentas externas aparecem como referências visuais, com CSS e componentes próprios no produto.
+
+Em `geogenviewer/`, execute `npm run build` e `npm run showcase`. O script `scripts/generate-showcase-plates.mjs` abre Chrome via Playwright, importa os GLBs e documentos sintéticos de `public/demos` e usa exportação PNG ou captura local da viewport para os overlays de inspeção e comparação. A saída em `public/showcase` inclui os três estados do pavilhão, os seis estudos e seis presets comparáveis. O fundo de captura é recortado para integrar os elementos à página e as cores da comparação vêm do próprio viewer. Use `GEOGEN_SHOWCASE_ORIGIN` para apontar para uma instância local já em execução. `npm run test:v0914` grava capturas e resultados do axe em `test-results/v0914/`.

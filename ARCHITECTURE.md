@@ -238,3 +238,9 @@ O catálogo usa virtualização, índice por importação e a mesma seleção se
 `documentation-v1.schema.json` versiona preferências, callouts e ajustes de layout para os três tipos de exportação. A identidade de documento compara projeto, revisão e SHA-256. Named Views de knolling adicionam o documento auxiliar como extensão opcional; registros V0.5–V0.7 continuam no mesmo domínio de preferência.
 
 [Auditoria V0.8](V08_KNOLLING_CATALOG_AUDIT.md) · [Documentação](V08_DOCUMENTATION_SPEC.md)
+
+## V0.9.14 — Pranchas editoriais e navegação do visualizador
+
+A home publica PNGs gerados a partir dos modelos públicos do próprio viewer. O componente exibe uma vista estática por vez e carrega as pranchas da biblioteca sob demanda com `next/image`. Foi considerada uma cena WebGL dedicada ao hero. Escolhemos as pranchas para dispensar contexto gráfico, carregamento de GLB e execução contínua na entrada do produto.
+
+O seletor nativo agrupado substitui barra de famílias e seletor concorrentes. A escolha conserva seleção por teclado, controles nativos de toque e as transições do estado existente. O layout suprime painéis quando não há modelo sem gravar essa condição como preferência. A montagem usa os intervalos do compilador existente e o catálogo virtualiza linhas de miniaturas. Ver [arquitetura da interface](UI_ARCHITECTURE.md) e [geração de pranchas](DESIGN_TOOLCHAIN.md).

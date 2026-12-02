@@ -100,3 +100,29 @@ Quando o Codex concluir a primeira fatia da v0.1 (`/viewer` com fixture sintéti
 1. **Desktop (`1440×900` e `1280×720`):** abertura de GLB local, feedback de erro com arquivo corrompido/não-GLB, troca por um segundo GLB sem vazamento visível, uso de teclado (`Tab`, `Enter`, `Esc`).
 2. **Tablet em emulação (`1024×768` paisagem e `768×1024` retrato) e tablet físico quando disponível:** medição real de alvos de toque (`>= 44px`), ausência de overflow horizontal e fluidez de órbita/pan/fit.
 3. **Smartphone em emulação (`390×844`):** verificação de que a toolbar e avisos não cobrem o modelo nem quebram a barra do navegador móvel (`100dvh`).
+
+## 7. V0.9.14 — Auditoria editorial e alternativas
+
+Na v0.9.13, a grade de fundo aparecia na página inteira, o hero e a biblioteca usavam desenhos abstratos e os seis estudos tinham o mesmo tratamento. A documentação exigia selecionar abas para ler as informações. No viewer a navegação por famílias competia com o seletor. As capturas de referência estão em `geogenviewer/test-results/v0913-after/`. O briefing desta sessão chegou como texto. A referência do Cura Ateliê foi recuperada pela descrição da revisão anterior.
+
+As três composições foram testadas em 1440×900 com o mesmo pavilhão e as mesmas ações. As capturas dos estudos estão disponíveis no workspace local. [Editorial](geogenviewer/test-results/v0914/direcao-a-editorial.png), [Exposição](geogenviewer/test-results/v0914/direcao-b-exposicao.png), [Minimalismo](geogenviewer/test-results/v0914/direcao-c-minimalismo.png).
+
+| Direção | Composição | Resultado |
+|---|---|---|
+| A · Editorial de arquitetura | Título em duas linhas à esquerda, prancha à direita e pares de estudos com larguras variadas | Permite ler a ação de abertura e examinar as peças na mesma tela. A variação de escala favorece pavilhão e comparação. |
+| B · Exposição digital | Título em faixa horizontal acima de uma prancha de largura integral e galeria em faixa contínua | A prancha ocupa quase toda a primeira tela e empurra a biblioteca para baixo. A projeção vertical do pavilhão fica pequena dentro de uma prancha muito larga. |
+| C · Minimalismo técnico | Moldura estreita, figura menor e índice de estudos em linhas | O índice facilita varredura rápida dos títulos, com menos área para ler as geometrias. |
+
+Foi escolhida **A**, com o índice ancorado no manual inspirado em C. A função principal continua visível no primeiro quadro, e as imagens podem ser ampliadas na biblioteca sem alterar o tempo de carregamento do modelo.
+
+### Segunda passagem Better Interface
+
+| Prioridade | Domínio | Evidência | Alteração |
+|---|---|---|---|
+| Alta | Layout | A altura mínima da figura impunha 323 px de largura interna a 320 px de viewport. | Fixação da largura disponível em `home.css` e verificação automatizada de overflow. |
+| Média | Acessibilidade e escrita | A abertura, a troca de vista e a leitura do manual precisavam de percursos diretos com teclado. | Link de salto, dois caminhos principais, estado `aria-pressed` nas vistas e links ancorados no manual. |
+| Média | Tipografia e acabamento | A árvore reservava espaço fixo para ações secundárias mesmo quando recolhidas visualmente. Os estilos gráficos tinham amostras abstratas. | Ações contextuais liberam largura nas linhas de componentes em repouso. O painel Exibição mostra seis capturas do mesmo pavilhão. |
+| Média | Cores | O tema claro da V0.9.13 usava superfícies predominantemente cinza-azuladas. | Papel natural no aplicativo, cinza neutro no viewport e azul técnico para ações e seleções. |
+| Baixa | Movimento | A entrada da página animava o conteúdo principal. | A primeira prancha aparece estática. Os controles representam o estado de forma persistente, inclusive com movimento reduzido. |
+
+A verificação em Chrome cobriu home, importação, viewport com pavilhão e operações representativas dos workspaces. Em seis tamanhos de tela, houve navegação por teclado e teste por toque emulado a 390 px. O axe passou nas quatro superfícies auditadas. A homologação em tablet físico e com o modelo autorizado da Casa Gerassi permanece pendente. [Resultados e capturas](HANDOFF.md#verificação)
