@@ -3,6 +3,7 @@ import "./globals.css";
 import "./analytics.css";
 import "./documentation.css";
 import "./home.css";
+import { AppMotionProvider } from "../src/features/viewer/components/motion-shell";
 import { GEOGEN_BRAND_BLUE, GEOGEN_VERSION_LABEL } from "../src/lib/geogen/version";
 
 export const metadata: Metadata = {
@@ -64,7 +65,9 @@ export default function RootLayout({
         <meta name="color-scheme" content="light dark" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <AppMotionProvider>{children}</AppMotionProvider>
+      </body>
     </html>
   );
 }

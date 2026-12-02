@@ -1,8 +1,8 @@
 # GeoGenViewer — Design Toolchain e Stack de Interface
 
-**Revisão:** 0.1 · 25/11/2026  
+**Revisão:** 0.2 · 02/12/2026 (atualizado na V0.9.13 — Architectural Interface Overhaul)  
 **Responsável:** Antigravity (Product Design & Frontend Engineering)  
-**Objetivo:** registrar as ferramentas de design, servidores MCP, bibliotecas de interface e ferramentas de auditoria visual investigadas, instaladas ou rejeitadas na Sprint 02.1, garantindo reprodutibilidade entre Antigravity e Codex.
+**Objetivo:** registrar as ferramentas de design, servidores MCP, bibliotecas de interface e ferramentas de auditoria visual investigadas, instaladas ou rejeitadas, garantindo reprodutibilidade entre Antigravity e Codex.
 
 ---
 
@@ -10,8 +10,11 @@
 
 | Ferramenta | Versão / Origem | Escopo e instalação | Status | Uso e restrições |
 |---|---|---|---|---|
-| **UI/UX Pro Max** | `ui-ux-pro-max-cli@2.5.0` ([nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), MIT) | Instalada localmente no repositório em `.agents/skills/ui-ux-pro-max/` via `npx --yes ui-ux-pro-max-cli@latest init --ai antigravity` (requer Python 3.x local; verificado `Python 3.15.2`) | **Instalada (Local)** | Inteligência de UX, densidade CAD, regras de contraste, espaçamento touch (`>= 8px` entre alvos) e checklist de acessibilidade. **Regra:** suas paletas/fontes genéricas não sobrescrevem a identidade visual do portfólio. |
-| **Superdesign** | `@superdesign/cli@0.14.0` ([superdesigndev/superdesign-skill](https://github.com/superdesigndev/superdesign-skill)) | Já presente localmente no repositório em `.agents/skills/superdesign/` | **Presente (Não autenticada)** | `superdesign auth status` retornou `not authenticated`. Geração/extração em nuvem exige `superdesign login` / créditos e envio de HTML/contexto para servidores externos. Mantida deslogada por política de privacidade (IC / Casa Gerassi) e sem autorização de autenticação externa. |
+| **UI/UX Pro Max** | `ui-ux-pro-max-cli@2.5.0` ([nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), MIT) | Instalada localmente no repositório em `.agents/skills/ui-ux-pro-max/` | **Instalada (Local)** | Inteligência de UX, densidade CAD, regras de contraste, espaçamento touch (`>= 8px` entre alvos) e checklist de acessibilidade. **Regra:** suas paletas/fontes genéricas não sobrescrevem a identidade visual do portfólio. |
+| **Better Interface** | `jakubkrehel/skills` ([github.com/jakubkrehel/skills](https://github.com/jakubkrehel/skills)) | Instalada localmente em `.agents/skills/better-*` via `npx --yes skills add jakubkrehel/skills --all -y` | **Instalada (Local)** | Auditoria crítica multidisciplinar (`better-interface`, `better-accessibility`, `better-layout`, `better-writing`, `better-typography`, `better-colors`, `better-ui`, `better-motion`) com gatilhos WCAG 2.2 AA, alinhamento óptico, contenção de scroll e fallback de movimento reduzido. |
+| **tweakcn** | `jnsahaj/tweakcn` ([tweakcn.com](https://tweakcn.com/)) | Referência de arquitetura de tokens (sem dependência runtime) | **Referência aplicada** | Organização em três camadas (Primitivo → Semântico → Componente) consolidada diretamente nas CSS Custom Properties (`light-dark()`) de `geogenviewer/app/globals.css`. |
+| **Cue Design** | `cuedesign.space` / `kit.cuedesign.space` | Documentação oficial consultada (`cuedesign.space/api/mcp`) | **Referência conceitual (MCP externo não conectado)** | Direção de polimento editorial e microinterações sem "AI slop". Nenhum servidor MCP remoto foi conectado para manter isolamento local-first e evitar dependência Tailwind/externa. |
+| **Superdesign** | `@superdesign/cli@0.14.0` ([superdesigndev/superdesign-skill](https://github.com/superdesigndev/superdesign-skill)) | Já presente localmente no repositório em `.agents/skills/superdesign/` | **Presente (Não autenticada)** | Mantida deslogada por política de privacidade (IC / Casa Gerassi) e sem envio de contexto para nuvem externa. |
 
 ---
 
@@ -40,6 +43,7 @@ Todas as bibliotecas instaladas foram verificadas previamente quanto à compatib
 | `react-resizable-panels` | `^4.24.3` | `4.24.3` | MIT | `dependencies` | Redimensionamento real por mouse e teclado (`Group`, `Panel`, `Separator`) para os painéis laterais `Estrutura` e `Propriedades` em desktop (`>= 1024px`) sem deformar o canvas WebGL. |
 | `vaul` | `^1.1.2` | `1.1.2` | MIT | `dependencies` | Bottom sheet com gesto de arraste e backdrop acessível para smartphone (`< 768px`), mesmo padrão adotado no portfólio de referência. |
 | `cmdk` | `^1.1.1` | `1.1.1` | MIT | `dependencies` | Paleta de comandos (`Ctrl+K` / `⌘K`) para acesso rápido por teclado aos comandos reais da v0.1, replicando a fluidez de interface do portfólio e do Linear. |
+| `motion` | `^14.14.0` | `14.14.0` | MIT | `dependencies` | Autorizada na V0.9.13 para transições seletivas de UI (`MotionConfig reducedMotion="user"`, indicadores animados `layoutId`, aparição suave de painéis e hero editorial em `120–240 ms`), isolada do loop Three.js/R3F. |
 | `playwright` | `^1.65.1` | `1.65.1` | Apache-2.0 | `devDependencies` | Execução isolada de Chromium/Chrome para validação visual multi-viewport e testes E2E sem depender da sessão principal do Chrome do usuário. |
 | `@axe-core/playwright` | `^4.14.1` | `4.14.1` | MPL-2.0 | `devDependencies` | Auditoria automatizada de acessibilidade WCAG 2.1 AA (contraste, rótulos, landmarks, semântica) integrada à verificação visual. |
 
@@ -48,8 +52,7 @@ Todas as bibliotecas instaladas foram verificadas previamente quanto à compatib
 | Biblioteca | Licença | Motivo da rejeição |
 |---|---|---|
 | **Radix UI (`@radix-ui/react-*`)** | MIT | Redundante com `@base-ui/react`; a regra explícita do portfólio de referência proíbe misturar Radix e Base UI para os mesmos primitivos. |
-| **shadcn/ui** | MIT | Pressupõe Tailwind CSS e estrutura de componentes copiados; o GeoGenViewer usa CSS puro com `light-dark()` e zero dependência de Tailwind no runtime. |
-| **Motion (`motion` / `framer-motion`)** | MIT | Transições nativas de CSS (`transform`/`opacity` com `--gg-ease-out` e `data-starting-style` do Base UI) cobrem tooltips, menus, dialogs e hover sem adicionar peso de JS ou risco de re-render próximo ao loop R3F. |
+| **shadcn/ui** | MIT | Pressupõe Tailwind CSS e estrutura de componentes copiados; o GeoGenViewer usa CSS puro com `light-dark()` e primitivos `@base-ui/react`. |
 | **Magic UI / Aceternity UI** | MIT / Variada | Voltadas a efeitos decorativos de landing pages SaaS (brilhos, gradientes, animações contínuas), incompatíveis com a sobriedade de um visualizador CAD. |
 
 ---
