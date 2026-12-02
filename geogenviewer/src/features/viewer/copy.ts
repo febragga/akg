@@ -42,8 +42,8 @@ export const copy = {
   axes: "Eixos da cena",
   help: "Arraste para mover a câmera. Clique ou toque para selecionar componentes. Shift/Ctrl + clique alterna multi-seleção. Setas com o canvas em foco deslocam a vista.",
   empty: "Abra um modelo 3D",
-  emptySubtitle:
-    "Selecione um .glb local (opcionalmente acompanhado do manifesto .json) ou arraste os arquivos diretamente para a área do viewport.",
+  demoLibrary: "Explorar demonstrações",
+  emptySubtitle: "Arraste um arquivo .glb para esta área ou selecione-o no dispositivo. Inclua o manifesto .json se estiver disponível.",
   dropHint: "Solte o arquivo .glb (e opcionalmente .json) para carregar localmente",
   local: "Os arquivos são processados 100% neste navegador.",
   reading: "Lendo arquivos…",
@@ -85,6 +85,8 @@ export const copy = {
     "Nenhuma geometria carregada. Abra um arquivo GLB local para consultar propriedades e métricas.",
   propertiesSceneSection: "Arquivo e cena",
   propertiesSelectionSection: "Componente selecionado",
+  propTechnical: "Dados técnicos",
+  propUnit: "Unidade de origem",
   propertiesNoSelectionHint:
     "Clique ou toque em um componente no viewport 3D ou na árvore de estrutura para inspecionar seus dados.",
   propertiesMultiTitle: "Seleção múltipla",

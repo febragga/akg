@@ -12,7 +12,7 @@ export function ViewerPopover({ label, title, icon, children, onOpenChange }: {
         {icon}<span>{label}</span>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner sideOffset={6} align="start" className="gg-v05-positioner" collisionPadding={8}>
+        <Popover.Positioner sideOffset={6} align="start" className="gg-v05-positioner" collisionPadding={12}>
           <Popover.Popup className="gg-v05-popover">
             <Popover.Title className="gg-v05-title">{title ?? label}</Popover.Title>
             <div className="gg-v05-fields">{children}</div>

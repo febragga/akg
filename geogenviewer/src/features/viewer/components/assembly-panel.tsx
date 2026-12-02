@@ -23,6 +23,7 @@ export function AssemblyPanel() {
   const [editing, setEditing] = useState(false);
   const slider = useRef<HTMLInputElement>(null);
   const timestamp = useRef<HTMLOutputElement>(null);
+  const steps = useRef<HTMLOListElement>(null);
   const playing = playback.status === "playing";
   const effectiveStep = timeline.schedule[solo ?? stepIndex];
 
@@ -30,13 +31,17 @@ export function AssemblyPanel() {
     function update() {
       const time = playbackTime(playback, timeline.total, performance.now());
       if (slider.current) slider.current.value = String(time);
+      if (steps.current && effectiveStep) {
+        const progress = (time - effectiveStep.start) / (effectiveStep.end - effectiveStep.start);
+        steps.current.style.setProperty("--gg-step-progress", `${Math.min(1, Math.max(0, progress)) * 100}%`);
+      }
       if (timestamp.current) timestamp.current.value = seconds.format(time) + " / " + seconds.format(timeline.total) + " s";
     }
     update();
     if (!playing) return;
     const timer = window.setInterval(update, 80);
     return () => window.clearInterval(timer);
-  }, [playback, playing, timeline]);
+  }, [effectiveStep, playback, playing, timeline]);
 
   function openEditor() {
     useAssembly.getState().pause();
@@ -77,6 +82,32 @@ export function AssemblyPanel() {
       </div>
       {timeline.total > 0 ? (
         <>
+          <ol className="gg-assembly__steps" aria-label={v05.sequence} ref={steps}>
+            {timeline.schedule.map(({ step, start, end }, index) => {
+              const active = index === (solo ?? stepIndex);
+              const duration = end - start;
+              return (
+                <li key={step.id} style={{ flexGrow: duration }}>
+                  <button
+                    type="button"
+                    aria-current={active ? "step" : undefined}
+                    data-complete={index < stepIndex || undefined}
+                    onClick={() => {
+                      const actions = useAssembly.getState();
+                      actions.pause();
+                      actions.seek(start);
+                    }}
+                  >
+                    <span className="gg-assembly__step-time gg-mono">
+                      {String(index + 1).padStart(2, "0")}
+                      <span>{seconds.format(start)} s</span>
+                    </span>
+                    <strong title={step.title}>{step.title}</strong>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
           <div className="gg-assembly__timeline">
             <div className="gg-assembly__buttons" role="group" aria-label="Controles de reprodução">
               {controls.map(({ label, Icon, action }) => (

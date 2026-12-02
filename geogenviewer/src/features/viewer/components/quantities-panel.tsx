@@ -356,6 +356,7 @@ export function QuantitiesPanel({ configs, onConfig, base, comparison, analysis,
       <Choice label={v07.visual} value={layout} options={quantitiesLayouts} onChange={onLayout} />
     </div>
     {layout !== "modelFocus" && <>
+      <QuantitiesSummary summary={summary} fabrication={fabrication} />
       <details open>
         <summary>{v07.scope} · {scopeLabels[config.scope]}</summary>
         <div className="gg-v07-grid">
@@ -371,10 +372,8 @@ export function QuantitiesPanel({ configs, onConfig, base, comparison, analysis,
             Ordem decrescente</label>
         </div>
       </details>
-      <QuantitiesSummary summary={summary} fabrication={fabrication} />
       {layout === "analytics" ? <Charts rows={rows} fabrication={analyzed} peers={peers} /> : rows.length > 0 ?
         <QuantityTable grouped={grouped} analysis={analyzed} selected={selected} onSelect={onSelect} /> : <p>{v07.noResults}</p>}
-      <FabricationControls key={revision.key} revision={revision} settings={config.settings} update={(settings: FabricationSettings) => patch({ settings })} />
       <details>
         <summary>{v07.export}</summary>
         <div className="gg-v07-actions">
@@ -383,6 +382,7 @@ export function QuantitiesPanel({ configs, onConfig, base, comparison, analysis,
           <FileButton label={v07.importAnalysis} onFiles={([file]) => void importDoc(file)} />
         </div>
       </details>
+      <FabricationControls key={revision.key} revision={revision} settings={config.settings} update={(settings: FabricationSettings) => patch({ settings })} />
       {error && <p role="alert" className="gg-v07-alert">{error}</p>}
     </>}
   </aside>;

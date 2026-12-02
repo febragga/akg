@@ -59,8 +59,7 @@ async function reveal(panel, summary) {
 }
 
 async function lab(page) {
-  await page.goto(origin + "/viewer", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Laboratório de revisões", exact: true }).click();
+  await page.goto(origin + "/viewer?demo=revisao", { waitUntil: "networkidle" });
   await compare(page).getByRole("heading", { name: "Diferenças", exact: true }).waitFor();
   await canvas(page).waitFor();
   await page.waitForFunction(() => document.documentElement.dataset.v07Contexts === "1");

@@ -256,12 +256,23 @@ function ComparisonInspection({ base, comparison, state, fail }: {
   </details>;
 }
 
-export function RevisionViewLabels({ state, compact }: { state: RevisionComparison; compact: boolean }) {
+export function RevisionViewLabels({ state, compact, base, comparison }: {
+  state: RevisionComparison; compact: boolean; base: Revision; comparison: Revision;
+}) {
   const { mode, side } = state.display;
+  const label = (which: Side) => {
+    const revision = which === "base" ? base : comparison;
+    const title = revision.scene.sceneGraph.projectTitle ?? revision.scene.sceneGraph.fileName;
+    return <span title={title}>
+      {sideLabels[which]} <strong>{revision.identity.revisionId ?? title}</strong>
+    </span>;
+  };
   if (mode === "side" && !compact) return <div className="gg-v07-view-labels gg-v07-view-labels--split">
-    <span>{v07.base}</span><span>{v07.comparison}</span>
+    {label("base")}{label("comparison")}
   </div>;
-  return <div className="gg-v07-view-labels"><span>{mode === "toggle" || mode === "side" ? sideLabels[side] : compareModeLabels[mode]}</span></div>;
+  return <div className="gg-v07-view-labels">{mode === "toggle" || mode === "side"
+    ? label(side)
+    : <span>{compareModeLabels[mode]}</span>}</div>;
 }
 
 export function ComparisonPanel({ base, comparison, state, compact, busy, baseOnLeft, error, onBase, onSecondary, onRemove,
@@ -367,9 +378,14 @@ export function ComparisonPanel({ base, comparison, state, compact, busy, baseOn
       {(state.ready || state.computing) && <div hidden={!state.ready}>
         <section aria-label={v07.differences}>
           <h3>{v07.differences}</h3>
-          <div className="gg-v07-legend" aria-label={v07.status}>
-            {statuses.map((status) => <span key={status}><i aria-hidden="true" style={{ background: state.display.colors[status] }} />
-              {diffSymbols[status]} {diffLabels[status]} {counts[status]}</span>)}
+          <div className="gg-v07-legend" role="group" aria-label={v07.status}>
+            {statuses.map((status) => (
+              <button key={status} type="button" aria-pressed={inputs.filter === status}
+                onClick={() => state.update({ filter: inputs.filter === status ? null : status })}>
+                <i aria-hidden="true" style={{ background: state.display.colors[status] }} />
+                <span>{diffLabels[status]} <strong className="gg-tabular">{counts[status]}</strong></span>
+              </button>
+            ))}
           </div>
           <div className="gg-v07-grid">
             <Choice label={v07.status} value={inputs.filter ?? "all"} options={filterChoices} onChange={(value) => state.update({ filter: value === "all" ? null : value })} />

@@ -102,7 +102,24 @@
 .gg-v07-revision dl dt { color: var(--gg-text-secondary); }
 .gg-v07-revision dl dd { overflow-wrap: anywhere; }
 .gg-v07-legend { display: flex; flex-wrap: wrap; gap: 5px 10px; color: var(--gg-text-secondary); }
-.gg-v07-legend span { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.gg-v07-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-block-size: var(--gg-target-size);
+  padding: 3px 6px;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: var(--gg-radius-sm);
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.gg-v07-legend button[aria-pressed="true"] {
+  border-color: var(--gg-accent);
+  background: var(--gg-accent-soft);
+  font-weight: 650;
+}
 .gg-v07-legend i { inline-size: 8px; block-size: 8px; border-radius: 2px; flex-shrink: 0; }
 .gg-v07-panel .gg-v07-candidates { padding-inline-start: 13px; }
 .gg-v07-candidates li + li { margin-block-start: 4px; }
@@ -224,4 +241,26 @@
   .gg-workspace[data-v07] .gg-viewport .gg-v05-tools { max-inline-size: calc(100% - 90px); }
   .gg-v07-panel .gg-btn--xs { min-block-size: 40px; }
   .gg-v07-diff-row { padding-inline: 4px; gap: 4px; }
+}
+
+
+.gg-v07-panel--quantities .gg-v07-table-scroll {
+  font-variant-numeric: tabular-nums;
+}
+
+.gg-workspace[data-v07-layout="tableFocus"] .gg-v07-virtual {
+  block-size: min(480px, 48dvh);
+}
+
+
+.gg-v07-view-labels > span {
+  max-inline-size: calc(100% - 16px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gg-v07-view-labels strong {
+  margin-inline-start: 4px;
+  font-family: var(--gg-font-mono);
 }

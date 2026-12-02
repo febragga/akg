@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { resolveDisplayProfile } from "./scene/display-profiles";
 import { componentLabel } from "../../lib/geogen/domain/component-identity.ts";
 import { Tooltip } from "@base-ui/react/tooltip";
@@ -44,8 +46,6 @@ import {
   CloseIcon,
   CubeIcon,
   FolderOpenIcon,
-  ManifestIcon,
-  PavilionIcon,
 } from "./components/icons";
 import { toggleColorScheme } from "./components/theme-toggle";
 import {
@@ -300,8 +300,8 @@ export function Viewer() {
   const setLeftOverride = useCallback((value: boolean | null) => writePanelPrefs({ left: value }), []);
   const setRightOverride = useCallback((value: boolean | null) => writePanelPrefs({ right: value }), []);
 
-  const leftOpen = !analytics && (leftOverride ?? isWideDesktop);
-  const rightOpen = !analytics && (rightOverride ?? isWideDesktop);
+  const leftOpen = Boolean(loaded) && !analytics && (leftOverride ?? isWideDesktop);
+  const rightOpen = Boolean(loaded) && !analytics && (rightOverride ?? isWideDesktop);
 
   const [mobileTab, setMobileTab] = useState<"structure" | "properties" | null>(
     null
@@ -1020,41 +1020,7 @@ export function Viewer() {
                 <span>{copy.open}</span>
               </button>
             </div>
-            <div className="gg-dropzone__demos" aria-label="Modelos de demonstração">
-              <button
-                type="button"
-                className="gg-btn gg-btn--secondary gg-btn--sm"
-                disabled={Boolean(status)}
-                onClick={() => void loadDemo("pavilion")}
-              >
-                <PavilionIcon size={14} strokeWidth={1.75} />
-                <span>{copy.demoExplode}</span>
-              </button>
-              <button type="button" className="gg-btn gg-btn--secondary gg-btn--sm" disabled={Boolean(status)} onClick={() => void loadDemo("inspection")}>
-                <CubeIcon size={14} strokeWidth={1.75} /><span>{v06.lab}</span>
-              </button>
-              <button
-                type="button"
-                className="gg-btn gg-btn--secondary gg-btn--sm"
-                disabled={Boolean(status)}
-                onClick={() => void loadDemo("contract")}
-              >
-                <ManifestIcon size={14} strokeWidth={1.75} />
-                <span>{copy.demoContract}</span>
-              </button>
-              <button
-                type="button"
-                className="gg-btn gg-btn--secondary gg-btn--sm"
-                disabled={Boolean(status)}
-                onClick={() => void loadDemo("basic")}
-              >
-                <CubeIcon size={14} strokeWidth={1.75} />
-                <span>{copy.demo}</span>
-              </button>
-              <button type="button" className="gg-btn gg-btn--secondary gg-btn--sm" disabled={Boolean(status) || secondary.busy}
-                onClick={loadRevisionLab}>{v07.revisionLab}</button>
-              <button type="button" className="gg-btn gg-btn--secondary gg-btn--sm" disabled={Boolean(status) || secondary.busy} onClick={loadCatalogLab}>{v08.lab}</button>
-            </div>
+            <Link className="gg-dropzone__library" href="/#demo-library">{copy.demoLibrary}</Link>
             <p className="gg-dropzone__privacy">{copy.local}</p>
           </section>
         </div>
@@ -1148,7 +1114,7 @@ export function Viewer() {
         </div>
       )}
 
-      {comparing && base && compared && <RevisionViewLabels state={comp} compact={compact} />}
+      {comparing && base && compared && <RevisionViewLabels state={comp} compact={compact} base={base} comparison={compared} />}
       {loaded && !lost && !comparing && !docUsingPeer && docs.isPrimary && (docs.annotations.length > 0 || docs.groups) &&
         <DocumentationOverlay revision={loaded.revision} annotations={docs.annotations} mask={docs.mask} groups={docs.groups} />}
 
@@ -1208,12 +1174,11 @@ export function Viewer() {
     <Tooltip.Provider delay={300}>
       <div className={`gg-app ${focusMode ? "gg-app--focus" : ""} ${workspace === "assembly" && loaded && !focusMode ? "gg-app--assembly" : ""}`}
         data-graphics-theme={visualMode ? modeProfile.theme : undefined}
+        data-workspace={workspace}
         data-analytics={analytics && !focusMode || undefined}>
         {!focusMode && (
           <ViewerTopbar
             modelName={loaded?.name}
-            revision={loaded?.scenePackage.sceneGraph.revisionId}
-            sceneMode={loaded?.scenePackage.sceneGraph.mode}
             isBusy={Boolean(status)}
             leftOpen={leftOpen || mobileTab === "structure"}
             rightOpen={rightOpen || mobileTab === "properties"}
@@ -1316,12 +1281,12 @@ export function Viewer() {
               if (step != null) useAssembly.getState().seek(docs.timeline.schedule[step]?.start ?? 0);
               handleFrameIds(ids);
             }}
-            onFit={handleFrameIds} />}
+            onFit={handleFrameIds} onPresent={() => setFocusMode(true)} />}
         </main>
 
         {loaded && workspace === "assembly" && !focusMode && <AssemblyPanel />}
 
-        {!focusMode && !analytics && (
+        {loaded && !focusMode && !analytics && (
           <MobileBottomSheet
             activeTab={mobileTab}
             onTabChange={setMobileTab}

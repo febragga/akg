@@ -294,7 +294,8 @@ export function StructureContent({
         } ${vis === "hidden" ? "gg-tree-row--hidden" : ""} ${
           dragOverKey === row.key ? "gg-tree-row--dragover" : ""
         }`}
-        style={{ paddingLeft: `${8 + row.depth * 14}px` }}
+        data-kind={row.kind}
+        style={{ paddingInlineStart: `${8 + Math.min(row.depth, 8) * 12}px` }}
         draggable={row.kind === "component" || isUserNode}
         onDragStart={(event) => {
           if (row.kind === "component") {
@@ -1587,10 +1588,18 @@ export function PropertiesContent({
           />
         </div>
         <dl className="gg-kv-list">
-          <div className="gg-kv-row gg-kv-row--stacked">
-            <dt>{copy.propFile}</dt>
-            <dd className="gg-kv-value-wrap">{sceneGraph.fileName}</dd>
-          </div>
+          {sceneGraph.revisionId && (
+            <div className="gg-kv-row">
+              <dt>{copy.propRevision}</dt>
+              <dd className="gg-mono gg-kv-value-wrap">{sceneGraph.revisionId}</dd>
+            </div>
+          )}
+          {sceneGraph.sourceUnit && (
+            <div className="gg-kv-row">
+              <dt>{copy.propUnit}</dt>
+              <dd>{sceneGraph.sourceUnit}</dd>
+            </div>
+          )}
           <div className="gg-kv-row">
             <dt>{copy.propMode}</dt>
             <dd>
@@ -1613,46 +1622,9 @@ export function PropertiesContent({
               <dd className="gg-kv-value-wrap">{sceneGraph.projectTitle}</dd>
             </div>
           )}
-          {sceneGraph.sourceApplication && (
-            <div className="gg-kv-row">
-              <dt>{copy.propSourceApp}</dt>
-              <dd>
-                {sceneGraph.sourceApplication}
-                {sceneGraph.sourceUnit ? ` (${sceneGraph.sourceUnit})` : ""}
-              </dd>
-            </div>
-          )}
-          {sceneGraph.diagnostics.sha256Verified !== null && (
-            <div className="gg-kv-row">
-              <dt>{copy.propShaVerified}</dt>
-              <dd className="gg-inline-status">
-                <VerifiedIcon size={13} strokeWidth={1.75} />
-                <span>{sceneGraph.diagnostics.sha256Verified ? copy.boolYes : copy.boolNo}</span>
-              </dd>
-            </div>
-          )}
-          <div className="gg-kv-row">
-            <dt>{copy.propMatchStrategy}</dt>
-            <dd className="gg-mono">{sceneGraph.diagnostics.nodeMatchStrategy}</dd>
-          </div>
-          <div className="gg-kv-row">
-            <dt>{copy.propSize}</dt>
-            <dd className="gg-mono gg-tabular">{formatBytes(sceneGraph.fileSizeBytes)}</dd>
-          </div>
           <div className="gg-kv-row">
             <dt>{copy.propComponents}</dt>
             <dd className="gg-mono gg-tabular">{sceneGraph.componentOrder.length}</dd>
-          </div>
-          <div className="gg-kv-row">
-            <dt>{copy.propMeshes}</dt>
-            <dd className="gg-mono gg-tabular">{sceneGraph.totalMeshes}</dd>
-          </div>
-          <div className="gg-kv-row">
-            <dt>{copy.propVerticesTriangles}</dt>
-            <dd className="gg-mono gg-tabular">
-              {formatNumber(sceneGraph.totalVertices, 0)} /{" "}
-              {formatNumber(sceneGraph.totalTriangles, 0)}
-            </dd>
           </div>
           <div className="gg-kv-row gg-kv-row--stacked">
             <dt>
@@ -1681,6 +1653,49 @@ export function PropertiesContent({
         <p className="gg-helper-note">
           {explodedBoundsMeters ? copy.propTemporaryExplodeNote : copy.propBoundsNote}
         </p>
+        <details className="gg-panel-disclosure">
+          <summary>{copy.propTechnical}</summary>
+          <dl className="gg-kv-list">
+            <div className="gg-kv-row gg-kv-row--stacked">
+              <dt>{copy.propFile}</dt>
+              <dd className="gg-kv-value-wrap">{sceneGraph.fileName}</dd>
+            </div>
+            {sceneGraph.sourceApplication && (
+              <div className="gg-kv-row">
+                <dt>{copy.propSourceApp}</dt>
+                <dd>{sceneGraph.sourceApplication}</dd>
+              </div>
+            )}
+            {sceneGraph.diagnostics.sha256Verified !== null && (
+              <div className="gg-kv-row">
+                <dt>{copy.propShaVerified}</dt>
+                <dd className="gg-inline-status">
+                  <VerifiedIcon size={13} strokeWidth={1.75} />
+                  <span>{sceneGraph.diagnostics.sha256Verified ? copy.boolYes : copy.boolNo}</span>
+                </dd>
+              </div>
+            )}
+            <div className="gg-kv-row">
+              <dt>{copy.propMatchStrategy}</dt>
+              <dd className="gg-mono">{sceneGraph.diagnostics.nodeMatchStrategy}</dd>
+            </div>
+            <div className="gg-kv-row">
+              <dt>{copy.propSize}</dt>
+              <dd className="gg-mono gg-tabular">{formatBytes(sceneGraph.fileSizeBytes)}</dd>
+            </div>
+            <div className="gg-kv-row">
+              <dt>{copy.propMeshes}</dt>
+              <dd className="gg-mono gg-tabular">{sceneGraph.totalMeshes}</dd>
+            </div>
+            <div className="gg-kv-row">
+              <dt>{copy.propVerticesTriangles}</dt>
+              <dd className="gg-mono gg-tabular">
+                {formatNumber(sceneGraph.totalVertices, 0)} /{" "}
+                {formatNumber(sceneGraph.totalTriangles, 0)}
+              </dd>
+            </div>
+          </dl>
+        </details>
       </section>
 
       <div className="gg-panel-note">

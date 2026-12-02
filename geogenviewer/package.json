@@ -1,6 +1,6 @@
 {
     "name": "geogenviewer",
-    "version": "0.9.13",
+    "version": "0.9.14",
     "private": true,
     "scripts": {
         "dev": "next dev",
@@ -17,6 +17,7 @@
         "test:v09": "node scripts/verify-v09.mjs",
         "test:v091": "node scripts/verify-v091.mjs",
         "test:v0912": "node scripts/verify-v0912.mjs",
+        "test:v0914": "node scripts/verify-v0914.mjs",
         "test:sprint-c": "node scripts/verify-sprint-c.mjs",
         "benchmark:v091": "node --expose-gc --experimental-strip-types scripts/benchmark-v091.mjs",
         "benchmark:v08": "node --expose-gc --experimental-strip-types scripts/benchmark-v08.mjs",
@@ -27,7 +28,8 @@
         "benchmark:v06": "node --experimental-strip-types scripts/benchmark-v06.mjs",
         "fixture:inspection": "node scripts/generate-inspection-lab.mjs",
         "benchmark:v05": "node --experimental-strip-types scripts/benchmark-v05.mjs",
-        "fixture": "node scripts/generate-demo.mjs"
+        "fixture": "node scripts/generate-demo.mjs",
+        "showcase": "node scripts/generate-showcase-plates.mjs"
     },
     "dependencies": {
         "@base-ui/react": "^1.9.0",
