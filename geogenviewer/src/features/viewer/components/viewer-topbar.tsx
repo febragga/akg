@@ -1,6 +1,7 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
+import { motion } from "motion/react";
 import Link from "next/link";
 import type { ViewerSceneGraph } from "../../../lib/geogen/domain/model";
 import { GEOGEN_VERSION_LABEL } from "../../../lib/geogen/version";
@@ -22,6 +23,7 @@ import {
   SidebarLeftIcon,
   SidebarRightIcon,
 } from "./icons";
+import { GG_SPRING_SNAPPY } from "./motion-shell";
 import { ThemeToggle } from "./theme-toggle";
 import { ActionTooltip } from "./ui-tooltip";
 
@@ -75,6 +77,7 @@ export function ViewerTopbar({
 }: ViewerTopbarProps) {
   const workspace = useViewerStore((state) => state.workspace);
   const setWorkspace = useViewerStore((state) => state.setWorkspace);
+
   return (
     <header className="gg-topbar" data-model={Boolean(modelName)}>
       <div className="gg-topbar__identity">
@@ -86,11 +89,17 @@ export function ViewerTopbar({
           <BrandMarkIcon className="gg-brand__mark" />
           <span className="gg-brand__name">{copy.title}</span>
         </Link>
-        <span className="gg-brand__version gg-mono" aria-hidden="true">{GEOGEN_VERSION_LABEL}</span>
+        <span className="gg-brand__version gg-mono" aria-hidden="true">
+          {GEOGEN_VERSION_LABEL}
+        </span>
         <span className="gg-topbar__divider" aria-hidden="true" />
         <div className="gg-topbar__model">
           <h1 className="gg-topbar__title">{modelName ?? copy.noModel}</h1>
-          {revision && <span className="gg-topbar__revision gg-mono" title={"Revisão " + revision}>{revision}</span>}
+          {revision && (
+            <span className="gg-topbar__revision gg-mono" title={"Revisão " + revision}>
+              {revision}
+            </span>
+          )}
           {modelName && (
             <span
               className={`gg-badge ${
@@ -120,17 +129,33 @@ export function ViewerTopbar({
                     if (!active) setWorkspace(family.primary);
                   }}
                 >
-                  {family.label}
+                  {active && (
+                    <motion.span
+                      layoutId="gg-ws-family-pill"
+                      className="gg-workspace-family-pill"
+                      transition={GG_SPRING_SNAPPY}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="gg-workspace-family-label">{family.label}</span>
                 </button>
               );
             })}
           </nav>
           <label className="gg-workspace-picker">
             <span className="visually-hidden">{v05.workspace}</span>
-            <select aria-label={v05.workspace} value={workspace} onChange={(event) => setWorkspace(event.currentTarget.value as Workspace)}>
+            <select
+              aria-label={v05.workspace}
+              value={workspace}
+              onChange={(event) => setWorkspace(event.currentTarget.value as Workspace)}
+            >
               {WORKSPACE_FAMILIES.map((family) => (
                 <optgroup key={family.id} label={family.label}>
-                  {family.items.map((id) => <option key={id} value={id}>{workspaces[id]}</option>)}
+                  {family.items.map((id) => (
+                    <option key={id} value={id}>
+                      {workspaces[id]}
+                    </option>
+                  ))}
                 </optgroup>
               ))}
             </select>
@@ -198,7 +223,7 @@ export function ViewerTopbar({
           <span className="gg-open-label-short">{copy.openShort}</span>
         </button>
 
-        <ActionTooltip label={copy.focusModeEnter}>
+        <ActionTooltip label={copy.focusModeEnter} shortcut="J">
           <button
             type="button"
             className="gg-btn gg-btn--ghost gg-btn--icon gg-hide-sm"
@@ -257,6 +282,14 @@ export function ViewerTopbar({
                   <Menu.Item
                     className="gg-menu-item"
                     disabled={isBusy}
+                    onClick={onLoadInspectionDemo}
+                  >
+                    <CubeIcon size={15} strokeWidth={1.75} />
+                    <span>{v06.lab}</span>
+                  </Menu.Item>
+                  <Menu.Item
+                    className="gg-menu-item"
+                    disabled={isBusy}
                     onClick={onLoadContractDemo}
                   >
                     <ManifestIcon size={15} strokeWidth={1.75} />
@@ -270,20 +303,15 @@ export function ViewerTopbar({
                     <CubeIcon size={15} strokeWidth={1.75} />
                     <span>{copy.demo}</span>
                   </Menu.Item>
-                  <Menu.Item className="gg-menu-item" disabled={isBusy} onClick={onLoadInspectionDemo}>
-                    <CubeIcon size={15} strokeWidth={1.75} /><span>{v06.lab}</span>
-                  </Menu.Item>
+                  <Menu.Separator className="gg-menu-sep" />
                   <Menu.Item className="gg-menu-item" onClick={onOpenCommand}>
                     <CommandIcon size={15} strokeWidth={1.75} />
-                    <span>{copy.commandTitle}</span>
+                    <span className="gg-menu-item__grow">{copy.commandTitle}</span>
+                    <span className="gg-tooltip__kbd">Ctrl+K</span>
                   </Menu.Item>
                   <Menu.Item className="gg-menu-item" onClick={onEnterFocusMode}>
                     <MaximizeIcon size={15} strokeWidth={1.75} />
                     <span>{copy.focusModeEnter}</span>
-                  </Menu.Item>
-                  <Menu.Item className="gg-menu-item" onClick={onOpenHelp}>
-                    <HelpIcon size={15} strokeWidth={1.75} />
-                    <span>{copy.controlsTitle}</span>
                   </Menu.Item>
                   {onOpenSettings && (
                     <Menu.Item className="gg-menu-item" onClick={onOpenSettings}>
@@ -291,14 +319,12 @@ export function ViewerTopbar({
                       <span>Configurações</span>
                     </Menu.Item>
                   )}
-                  <Menu.Separator className="gg-menu-sep" />
+                  <Menu.Item className="gg-menu-item" onClick={onOpenHelp}>
+                    <HelpIcon size={15} strokeWidth={1.75} />
+                    <span>{copy.controlsTitle}</span>
+                  </Menu.Item>
                   <Menu.Item className="gg-menu-item" onClick={onToggleTheme}>
-                    <span className="gg-menu-item__grow">
-                      {copy.themeSectionLabel}
-                    </span>
-                    <span className="gg-badge gg-badge--neutral">
-                      Claro / Escuro
-                    </span>
+                    <span>{copy.themeSectionLabel}</span>
                   </Menu.Item>
                 </Menu.Popup>
               </Menu.Positioner>

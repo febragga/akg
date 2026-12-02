@@ -98,6 +98,63 @@ const desktopLayoutStore = createMediaStore("(min-width: 1024px)");
 const compareCompactStore = createMediaStore("(max-width: 767px)");
 const emptyIds: string[] = [];
 
+const PANEL_PREFS_KEY = "geogen:v0913:panel-prefs";
+const PANEL_PREFS_EVENT = "geogen:panel-prefs";
+const DEFAULT_PANEL_PREFS: { left: boolean | null; right: boolean | null } = { left: null, right: null };
+let cachedRawPanelPrefs: string | null = null;
+let cachedPanelPrefs = DEFAULT_PANEL_PREFS;
+
+function readPanelPrefsSnapshot() {
+  if (typeof window === "undefined") return DEFAULT_PANEL_PREFS;
+  try {
+    const raw = window.localStorage.getItem(PANEL_PREFS_KEY);
+    if (raw === cachedRawPanelPrefs) return cachedPanelPrefs;
+    cachedRawPanelPrefs = raw;
+    if (!raw) {
+      cachedPanelPrefs = DEFAULT_PANEL_PREFS;
+      return cachedPanelPrefs;
+    }
+    const parsed = JSON.parse(raw) as { left?: unknown; right?: unknown };
+    cachedPanelPrefs = {
+      left: typeof parsed.left === "boolean" ? parsed.left : null,
+      right: typeof parsed.right === "boolean" ? parsed.right : null,
+    };
+    return cachedPanelPrefs;
+  } catch {
+    return DEFAULT_PANEL_PREFS;
+  }
+}
+
+function writePanelPrefs(patch: { left?: boolean | null; right?: boolean | null }) {
+  const prev = readPanelPrefsSnapshot();
+  const next = {
+    left: patch.left !== undefined ? patch.left : prev.left,
+    right: patch.right !== undefined ? patch.right : prev.right,
+  };
+  try {
+    const serialized = JSON.stringify(next);
+    window.localStorage.setItem(PANEL_PREFS_KEY, serialized);
+    cachedRawPanelPrefs = serialized;
+    cachedPanelPrefs = next;
+    window.dispatchEvent(new Event(PANEL_PREFS_EVENT));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const panelPrefsStore = {
+  subscribe(callback: () => void) {
+    window.addEventListener("storage", callback);
+    window.addEventListener(PANEL_PREFS_EVENT, callback);
+    return () => {
+      window.removeEventListener("storage", callback);
+      window.removeEventListener(PANEL_PREFS_EVENT, callback);
+    };
+  },
+  getSnapshot: readPanelPrefsSnapshot,
+  getServerSnapshot: () => DEFAULT_PANEL_PREFS,
+};
+
 function isKnownUserError(message: string): boolean {
   return /^(O arquivo|Selecione|O GLB|A versão|Exporte|A cena|Manifesto|Incompatibilidade|Conflito|Referência)/.test(
     message
@@ -233,8 +290,16 @@ export function Viewer() {
     desktopLayoutStore.getServerSnapshot
   );
 
-  const [leftOverride, setLeftOverride] = useState<boolean | null>(null);
-  const [rightOverride, setRightOverride] = useState<boolean | null>(null);
+  const panelPrefs = useSyncExternalStore(
+    panelPrefsStore.subscribe,
+    panelPrefsStore.getSnapshot,
+    panelPrefsStore.getServerSnapshot,
+  );
+  const leftOverride = panelPrefs.left;
+  const rightOverride = panelPrefs.right;
+  const setLeftOverride = useCallback((value: boolean | null) => writePanelPrefs({ left: value }), []);
+  const setRightOverride = useCallback((value: boolean | null) => writePanelPrefs({ right: value }), []);
+
   const leftOpen = !analytics && (leftOverride ?? isWideDesktop);
   const rightOpen = !analytics && (rightOverride ?? isWideDesktop);
 
@@ -694,7 +759,7 @@ export function Viewer() {
     if (next && !isDesktopLayout) {
       setRightOverride(false);
     }
-  }, [isDesktopLayout, isWideDesktop, leftOverride]);
+  }, [isDesktopLayout, isWideDesktop, leftOverride, setLeftOverride, setRightOverride]);
 
   const toggleRightPanel = useCallback(() => {
     if (window.matchMedia("(max-width: 767px)").matches) {
@@ -706,7 +771,7 @@ export function Viewer() {
     if (next && !isDesktopLayout) {
       setLeftOverride(false);
     }
-  }, [isDesktopLayout, isWideDesktop, rightOverride]);
+  }, [isDesktopLayout, isWideDesktop, rightOverride, setLeftOverride, setRightOverride]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -954,40 +1019,42 @@ export function Viewer() {
                 <FolderOpenIcon size={15} strokeWidth={1.75} />
                 <span>{copy.open}</span>
               </button>
+            </div>
+            <div className="gg-dropzone__demos" aria-label="Modelos de demonstração">
               <button
                 type="button"
-                className="gg-btn gg-btn--secondary"
+                className="gg-btn gg-btn--secondary gg-btn--sm"
                 disabled={Boolean(status)}
                 onClick={() => void loadDemo("pavilion")}
               >
-                <PavilionIcon size={15} strokeWidth={1.75} />
+                <PavilionIcon size={14} strokeWidth={1.75} />
                 <span>{copy.demoExplode}</span>
               </button>
-              <button type="button" className="gg-btn gg-btn--secondary" disabled={Boolean(status)} onClick={() => void loadDemo("inspection")}>
-                <CubeIcon size={15} strokeWidth={1.75} /><span>{v06.lab}</span>
+              <button type="button" className="gg-btn gg-btn--secondary gg-btn--sm" disabled={Boolean(status)} onClick={() => void loadDemo("inspection")}>
+                <CubeIcon size={14} strokeWidth={1.75} /><span>{v06.lab}</span>
               </button>
               <button
                 type="button"
-                className="gg-btn gg-btn--secondary"
+                className="gg-btn gg-btn--secondary gg-btn--sm"
                 disabled={Boolean(status)}
                 onClick={() => void loadDemo("contract")}
               >
-                <ManifestIcon size={15} strokeWidth={1.75} />
+                <ManifestIcon size={14} strokeWidth={1.75} />
                 <span>{copy.demoContract}</span>
               </button>
               <button
                 type="button"
-                className="gg-btn gg-btn--secondary"
+                className="gg-btn gg-btn--secondary gg-btn--sm"
                 disabled={Boolean(status)}
                 onClick={() => void loadDemo("basic")}
               >
-                <CubeIcon size={15} strokeWidth={1.75} />
+                <CubeIcon size={14} strokeWidth={1.75} />
                 <span>{copy.demo}</span>
               </button>
+              <button type="button" className="gg-btn gg-btn--secondary gg-btn--sm" disabled={Boolean(status) || secondary.busy}
+                onClick={loadRevisionLab}>{v07.revisionLab}</button>
+              <button type="button" className="gg-btn gg-btn--secondary gg-btn--sm" disabled={Boolean(status) || secondary.busy} onClick={loadCatalogLab}>{v08.lab}</button>
             </div>
-            <button type="button" className="gg-btn gg-btn--secondary" disabled={Boolean(status) || secondary.busy}
-              onClick={loadRevisionLab}>{v07.revisionLab}</button>
-            <button type="button" className="gg-btn gg-btn--secondary" disabled={Boolean(status) || secondary.busy} onClick={loadCatalogLab}>{v08.lab}</button>
             <p className="gg-dropzone__privacy">{copy.local}</p>
           </section>
         </div>
@@ -1090,6 +1157,18 @@ export function Viewer() {
           subscribeLiveFactor={subscribeLiveFactor}
           onClose={() => setExplodeOpen(false)}
         />
+      )}
+
+      {loaded && !lost && !focusMode && !comparing && isDesktopLayout && !analytics && (
+        <div className="gg-viewport-status gg-mono" aria-hidden="true">
+          <span>{selectedIds.length > 0 ? `${selectedIds.length} sel.` : `${effective.visible.length} vis.`}</span>
+          {explode.enabled && explode.factor > 1e-6 && (
+            <>
+              <span className="gg-viewport-status__dot" aria-hidden="true" />
+              <span>Expl. {Math.round(explode.factor * 100)}%</span>
+            </>
+          )}
+        </div>
       )}
 
       {loaded && (!analytics || (quantities && ownQuantity)) && (

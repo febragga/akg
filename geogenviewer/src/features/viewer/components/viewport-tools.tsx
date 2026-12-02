@@ -40,16 +40,36 @@ export function ViewportTools({ loaded, loadTime, onFit, onReset, comparison = f
         ))}
       </div>}
       <div className="gg-v05-tools" role="group" aria-label="Ferramentas da viewport">
-        <ViewerPopover label={v05.views} icon={<Layers2 size={15} />}><ViewOptions key={modelKey} loaded={loaded} comparison={comparison} documentation={documentation} /></ViewerPopover>
-        <ViewerPopover label={v05.filters} icon={<Filter size={15} />}><FilterOptions key={modelKey} loaded={loaded} onFit={onFit} /></ViewerPopover>
-        <ViewerPopover label={v05.display} title={v05.settings} icon={<SlidersHorizontal size={15} />}>
+        <ViewerPopover label={v05.views} icon={<Layers2 size={14} strokeWidth={1.75} aria-hidden="true" />}>
+          <ViewOptions key={modelKey} loaded={loaded} comparison={comparison} documentation={documentation} />
+        </ViewerPopover>
+        <span className="gg-v05-tools__sep" aria-hidden="true" />
+        <ViewerPopover label={v05.filters} icon={<Filter size={14} strokeWidth={1.75} aria-hidden="true" />}>
+          <FilterOptions key={modelKey} loaded={loaded} onFit={onFit} />
+        </ViewerPopover>
+        <span className="gg-v05-tools__sep" aria-hidden="true" />
+        <ViewerPopover label={v05.display} title={v05.settings} icon={<SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />}>
           <DisplayOptions count={loaded.sceneGraph.componentOrder.length} loadTime={loadTime} onReset={onReset} comparison={comparison} />
         </ViewerPopover>
-        {!comparison && <ViewerPopover label={v06.inspect} icon={<ScanLine size={15} />}>
-          <InspectionTools loaded={loaded} onFit={onFit} />
-        </ViewerPopover>}
-        {!comparison && summary && <ModelSummary {...summary} />}
-        {!comparison && <span className="gg-projection-indicator">{projection === "perspective" ? v05.perspective : v05.orthographic}</span>}
+        {!comparison && (
+          <>
+            <span className="gg-v05-tools__sep" aria-hidden="true" />
+            <ViewerPopover label={v06.inspect} icon={<ScanLine size={14} strokeWidth={1.75} aria-hidden="true" />}>
+              <InspectionTools loaded={loaded} onFit={onFit} />
+            </ViewerPopover>
+          </>
+        )}
+        {!comparison && summary && (
+          <>
+            <span className="gg-v05-tools__sep" aria-hidden="true" />
+            <ModelSummary {...summary} />
+          </>
+        )}
+        {!comparison && (
+          <span className="gg-projection-indicator">
+            {projection === "perspective" ? v05.perspective : v05.orthographic}
+          </span>
+        )}
       </div>
       <NavigationCube />
       {!comparison && <InspectionHint />}

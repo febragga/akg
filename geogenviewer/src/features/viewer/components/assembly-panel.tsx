@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, SkipBack, SkipForward, Square } from "lucide-react";
+import { motion } from "motion/react";
 import { playbackTime } from "../../../lib/geogen/assembly/timeline";
 import { useAssembly } from "../state/assembly-store";
 import { playbackLabels, v05 } from "../v05-copy";
 import { ActionTooltip } from "./ui-tooltip";
 import { AssemblyEditor } from "./assembly-editor";
+import { GG_PANEL_TRANSITION } from "./motion-shell";
 
 const seconds = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 
@@ -51,11 +53,24 @@ export function AssemblyPanel() {
     { label: v05.next, Icon: SkipForward, action: () => useAssembly.getState().advance(1) },
   ];
 
+  const activeStepNumber = (solo ?? stepIndex) + 1;
+
   return (
-    <section className="gg-assembly" aria-label={v05.sequence}>
+    <motion.section
+      className="gg-assembly"
+      aria-label={v05.sequence}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={GG_PANEL_TRANSITION}
+    >
       <div className="gg-assembly__header">
         <div className="gg-assembly__status">
           <h2>{v05.sequence}</h2>
+          {timeline.schedule.length > 0 && effectiveStep && (
+            <span className="gg-assembly__step gg-mono">
+              Etapa {activeStepNumber}/{timeline.schedule.length}
+            </span>
+          )}
           <span>{effectiveStep ? effectiveStep.step.title : playbackLabels[playback.status]}</span>
         </div>
         <button type="button" className="gg-btn gg-btn--secondary" onClick={openEditor} disabled={!source}>{v05.editor}</button>
@@ -90,6 +105,6 @@ export function AssemblyPanel() {
         </>
       ) : <p className="gg-v05-hint">{sourceIssue ?? (source ? v05.noAssembly : v05.noManifest)}</p>}
       {editing && source && <AssemblyEditor onClose={() => setEditing(false)} />}
-    </section>
+    </motion.section>
   );
 }
