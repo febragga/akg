@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { motion } from "motion/react";
 import type {
   ExplodeAxisCad,
   ExplodeGranularity,
@@ -8,6 +9,7 @@ import type {
   ExplodeScope,
 } from "../../../lib/geogen/explode/controller";
 import { copy } from "../copy";
+import { GG_PANEL_TRANSITION } from "./motion-shell";
 import { useViewerStore } from "../state/viewer-store";
 import {
   AxisIcon,
@@ -99,10 +101,13 @@ export function ExplodePanel({
   }
 
   return (
-    <section
+    <motion.section
       className="gg-explode-popover"
       aria-label={copy.explodeTitle}
       role="region"
+      initial={{ opacity: 0, y: 6, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={GG_PANEL_TRANSITION}
     >
       <div className="gg-explode-popover__head">
         <div className="gg-panel__title-group">
@@ -422,6 +427,6 @@ export function ExplodePanel({
           </span>
         </button>
       </div>
-    </section>
+    </motion.section>
   );
 }

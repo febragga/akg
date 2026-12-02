@@ -1,39 +1,27 @@
-
 # GeoGenViewer — handoff
 
-- **Versão da aplicação:** `0.9.12`
-- **Data:** 27/11/2026
-- **Candidata:** Sprint C em `fix/v0.9.12-sprint-c`, sobre `dc6d2e2` (Sprint B) e `0588b6d` (Sprint A).
-- **Responsável pelas decisões:** Fernando Braga
+- **Versão** `0.9.14`
+- **Data** 02/12/2026
+- **Branch** `feat/v0.9.14-editorial-redesign`, retomada a partir de `69efea4` (V0.9.13)
+- **Responsável pelas decisões** Fernando Braga
 
-## Estado
+## Candidata editorial
 
-A Sprint C audita a candidata V0.9.12 e corrige o descarte e a escala do GTAO, a exposição de Clay no PNG, as cores e espessura no Mono, a ordenação de Dither e o esquema nativo do Blueprint. [Auditoria e matriz](SPRINT_C_RELEASE_AUDIT.md) · [Desempenho](SPRINT_C_PERFORMANCE_REPORT.md)
+A branch já continha pranchas dos modelos públicos e o script de geração. A sprint reaproveitou esse trabalho, corrigiu enquadramentos e integrou as imagens na home e em Exibição. A direção **Editorial de arquitetura** usa o pavilhão como figura principal, seis estudos de geometria e um manual com índice ancorado. Os estudos de composição e a revisão com Better Interface estão na [pesquisa de UX](UX_RESEARCH.md#7-v0914--auditoria-editorial-e-alternativas).
 
-A Sprint B conclui os quatro modos gráficos no visualizador (`Mono 2.0`, `Blueprint` com tema dedicado da UI, `Dither` em shader Bayer `4×4`/`8×8` e `Clay` com iluminação de estúdio e `GTAOPass` sensível à escala), além do refinamento do menu **Exibição**, do **Resumo** tabular agrupado, dos cabeçalhos/callouts do **Knolling** e do viewport offscreen de exportação PNG. [Relatório Sprint B](SPRINT_B_DISPLAY_MODES_REPORT.md) · [Handoff dos modos gráficos](DISPLAY_MODES_HANDOFF.md)
+A topbar tem um seletor de workspace agrupado. A importação começa sem painéis laterais. A árvore dá mais espaço aos nomes dos elementos. As propriedades mostram o resumo da cena e agrupam dados técnicos numa seção expansível. Os refinamentos incluem a sequência segmentada de montagem, a grade virtualizada de catálogo, a apresentação de knolling, a leitura de quantitativos e o filtro pela legenda de comparação. A [arquitetura de interface](UI_ARCHITECTURE.md#8-v0914--home-e-superfícies-de-trabalho) lista os componentes e rotas.
 
-A Sprint A centraliza rótulos de componentes, acrescenta o Resumo à viewport e amplia a orientação e os títulos do Knolling, mantendo a migração de vistas legadas (`clay` → `mono`) e o contrato CAD JSON `1.0.0`.
+## Verificação
 
-A V0.9.11 remove os links públicos do GitHub da navegação da Home e da aba **Sobre** nas Configurações. A referência técnica `GEOGEN_REPO_URL` continua disponível e o contrato CAD JSON segue na versão `1.0.0`.
+A validação usou Chrome 159 com SwiftShader, as demonstrações sintéticas e a compilação local da candidata.
 
-A V0.9.1 preserva a home, o cubo SVG e o sistema visual anterior. Corrige domínio, persistência, importação, cancelamento e seleção/picking GPU. Mantém um Canvas por sessão de visualização e o contrato de manifesto CAD 1.0.0.
+- `npm run lint` e `npm run typecheck` passaram. `npm test` aprovou 79 de 79 testes e `npm run build` gerou as páginas estáticas.
+- Passaram `test:ui`, `test:v05`, `test:v06`, `test:v07`, `test:v08`, `test:v09`, `test:v091`, `test:v0912`, `test:v0914`, `test:sprint-c` e `node scripts/verify-sprint-b.mjs`.
+- `test:v0914` verificou desktop, tablet e celular em seis tamanhos de 320 a 1440 px, sem overflow horizontal. [Relatório do axe e da rede](geogenviewer/test-results/v0914/report.json) registra zero violações nas quatro telas auditadas, zero erros de página e nenhuma requisição externa observada. Um GLB local com nome longo preservou o título completo a 320 px.
+- `GEOGEN_V08_GPU=1 npm run test:v08` exercitou 100, 1.000 e 10.000 componentes com um contexto WebGL. Com 10.000 peças, carregamento e disposição levaram 1.006 ms, a primeira miniatura 531 ms e filtro com seleção 346 ms nesta máquina. [Evidência](geogenviewer/test-results/v08/browser.json)
 
-- [Auditoria](V091_ENGINEERING_AUDIT.md) · [Arquitetura](V091_ARCHITECTURE_REVIEW.md) · [Regressão e resultado do build](V091_REGRESSION_REPORT.md) · [Desempenho](V091_PERFORMANCE_REPORT.md)
-- [Limites e backlog](KNOWN_ISSUES.md) · [Checklist de homologação](V1_RELEASE_CANDIDATE_CHECKLIST.md)
-- [Entrega do Gemini](V09_IMPLEMENTATION_REPORT.md) · [Guia da V0.9](V09_USER_GUIDE.md)
-
-## Verificação local
-
-Na Sprint C, `lint`, `typecheck`, `test` (79 testes) e `build` passaram. A matriz gráfica rodou em SwiftShader e Intel/D3D11, com exportação em três resoluções e contagens de recursos estáveis após troca repetida de modos. As suítes Playwright históricas e o smoke específico da Sprint B também passaram. [Matriz](SPRINT_C_RELEASE_AUDIT.md) · [Perfil de desempenho](SPRINT_C_PERFORMANCE_REPORT.md)
-
-Na Sprint B, passaram `lint`, `typecheck`, `test` (`79/79` testes unitários), `build`, `verify-sprint-b.mjs` (capturas comparativas em `test-results/sprint-b/`, PNG 1920 px opaco/transparente, Axe WCAG A/AA sem violações) e todas as suítes Playwright existentes (`test:ui`, `test:v05` a `test:v0912`). [Relatório Sprint B](SPRINT_B_DISPLAY_MODES_REPORT.md)
-
-Na Sprint A, `lint`, `typecheck`, `test` (79 testes) e `build` passaram. O smoke test direcionado verifica importação, escopos do Resumo, preferência gráfica, exportação PNG e renomeação de etapas. [Regressões e limitações da V0.9.12](V0912_REGRESSION_REPORT.md)
-
-Na V0.9.11, `lint`, `typecheck`, `test` (73 testes) e `build` passaram. O smoke test no Chrome confirmou a ausência dos links, a navegação da Home em quatro resoluções e os dados restantes da aba **Sobre** em desktop. Os tamanhos de tablet e celular foram emulados.
-
-A regressão da V0.9.1 cobre os oito workspaces em sete suítes. Os perfis de navegador registram SwiftShader e GPU Intel/D3D11, com 2 draw calls em 10.000 ocorrências repetidas e um contexto na vista única. [Testes](V091_REGRESSION_REPORT.md) · [Amostras](V091_PERFORMANCE_REPORT.md)
+O commit `d6bb1e7` reúne a aplicação, as pranchas e a automação. Capturas da V0.9.13 estão em `geogenviewer/test-results/v0913-after/`. A V0.9.14 registra imagens e relatório em `geogenviewer/test-results/v0914/`. O comando `npm run showcase` em `geogenviewer/` reproduz as imagens públicas. O [design toolchain](DESIGN_TOOLCHAIN.md#6-v0914--captura-de-geometria-e-estudos) descreve as referências e o processo de geração.
 
 ## Continuidade
 
-O escopo permanece congelado até a homologação. O responsável tem o roteiro de validação com o GeoGenExporter no Rhino 8, a maquete autorizada da Casa Gerassi e tablet e smartphone físicos. [Checklist](V1_RELEASE_CANDIDATE_CHECKLIST.md)
+Faltam a verificação em tablet físico, o ensaio com arquivo autorizado da Casa Gerassi e a homologação do GeoGenExporter no Rhino 8. O próximo passo é a revisão visual da candidata em dispositivo físico. Push, merge e deploy dependem da aprovação de Fernando Braga.

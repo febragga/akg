@@ -58,8 +58,7 @@ async function instrument(context) {
 }
 
 async function open(page) {
-  await page.goto(origin + "/viewer", { waitUntil: "networkidle" });
-  await button(page, "Laboratório de catálogo").click();
+  await page.goto(origin + "/viewer?demo=catalog", { waitUntil: "networkidle" });
   await kit(page).getByRole("heading", { name: "Knolling", exact: true }).waitFor();
   await view(page).waitFor();
   await page.waitForFunction(() => document.documentElement.dataset.projection === "orthographic");

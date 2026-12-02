@@ -1,26 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import {
-  ArrowRight,
-  BookOpen,
-  Boxes,
-  Clock,
-  FolderOpen,
-  GitCompare,
-  Layers,
-  LayoutGrid,
-  Ruler,
-  ShieldCheck,
-  Trash2,
-} from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, FolderOpen } from "lucide-react";
 import { ThemeToggle } from "../viewer/components/theme-toggle";
 import { BrandMarkIcon } from "../viewer/components/icons";
-import {
-  GEOGEN_CONTRACT_VERSION,
-  GEOGEN_VERSION_LABEL,
-} from "../../lib/geogen/version";
+import { GEOGEN_CONTRACT_VERSION, GEOGEN_VERSION_LABEL } from "../../lib/geogen/version";
 import {
   clearRecentProjects,
   demoHrefFor,
@@ -28,275 +14,76 @@ import {
   type RecentProjectRecord,
 } from "./recent-projects";
 
-type ShowcaseMode = "assembled" | "exploded" | "knolling";
-type DocTopic = "guide" | "formats" | "exporter" | "privacy" | "limits" | "changelog";
-
-interface DemoEntry {
-  id: string;
-  title: string;
-  href: string;
-  modeLabel: string;
-  summary: string;
-  capabilities: string[];
-  visual: "structure" | "contract" | "pavilion" | "inspection" | "revision" | "catalog";
-}
-
-const DEMOS: DemoEntry[] = [
+const studies = [
   {
     id: "pavilion",
     title: "Pavilhão desmontável",
     href: "/viewer?demo=pavilhao",
-    modeLabel: "GLB + Manifesto",
-    summary: "Estrutura sintética em 18 peças com etapas de montagem, instâncias e vista explodida.",
-    capabilities: ["Explodir Z-up", "Montagem (6 etapas)", "Grupos sobrepostos"],
-    visual: "pavilion",
+    technique: "Vista explodida · Montagem",
+    description: "Acompanhe a montagem de 18 peças, das bases às lajes, em seis etapas.",
+    alt: "Axonometria com bases, pilares, conectores, vigas e lajes separados verticalmente.",
   },
   {
     id: "catalog",
-    title: "Laboratório de catálogo e knolling",
+    title: "Catálogo e knolling",
     href: "/viewer?demo=catalog",
-    modeLabel: "Knolling + Fichas",
-    summary: "15 ocorrências em duas revisões para disposição planar, miniaturas, callouts e pranchas A4/A3.",
-    capabilities: ["Knolling XY/XZ/YZ", "Catálogo", "Manual imprimível"],
-    visual: "catalog",
+    technique: "Disposição planar · Pranchas",
+    description: "Organize as ocorrências em uma prancha e consulte fichas por tipo de peça.",
+    alt: "Peças alinhadas em vista superior, com chamadas ligadas aos componentes.",
   },
   {
     id: "inspection",
     title: "Laboratório de inspeção",
     href: "/viewer?demo=inspecao",
-    modeLabel: "Corte + Medição",
-    summary: "Cubo de referência 100 mm, planos de corte em 3 eixos, snapping e captura técnica PNG.",
-    capabilities: ["Clipping X/Y/Z", "Medição local", "PNG técnico"],
-    visual: "inspection",
+    technique: "Cortes · Medições",
+    description: "Explore os planos de corte e compare medições à referência de 100 mm.",
+    alt: "Peças em axonometria com corte horizontal e medição de referência de 100 mm.",
   },
   {
     id: "revision",
-    title: "Comparação de protótipos",
+    title: "Comparação de revisões",
     href: "/viewer?demo=revisao",
-    modeLabel: "2 Revisões",
-    summary: "Par de revisões sintéticas com alinhamento, resolução manual de pares e quantitativos.",
-    capabilities: ["Diff em repouso", "Quantitativos", "Fabricação"],
-    visual: "revision",
+    technique: "Revisão base ↔ Revisão comparada",
+    description: "Compare dois protótipos lado a lado e localize peças revistas, incluídas e removidas.",
+    alt: "Protótipos lado a lado, com as categorias de alteração destacadas pela comparação.",
   },
   {
     id: "contract",
-    title: "Contrato v1.0.0",
+    title: "Contrato CAD",
     href: "/viewer?demo=contrato",
-    modeLabel: "Referência CAD",
-    summary: "Exemplo executável do manifesto CAD com cubo de 100 mm, proveniências e UserText.",
-    capabilities: ["SHA-256", "Proveniência CAD", "Camadas e tipos"],
-    visual: "contract",
+    technique: "Manifesto · Proveniência",
+    description: "Inspecione os dados CAD de um cubo de referência com arestas de 100 mm.",
+    alt: "Cubo de referência e componentes do exemplo de intercâmbio CAD.",
   },
   {
     id: "basic",
-    title: "Estrutura básica (GLB-only)",
+    title: "Estrutura básica",
     href: "/viewer?demo=1",
-    modeLabel: "GLB Básico",
-    summary: "8 componentes sem manifesto JSON para testar grupos e camadas personalizados do usuário.",
-    capabilities: ["Camadas do usuário", "Grupos do usuário", "Sem manifesto"],
-    visual: "structure",
+    technique: "GLB sem manifesto",
+    description: "Inspecione oito componentes e organize camadas e grupos no navegador.",
+    alt: "Axonometria da estrutura, com uma cobertura apoiada por pilares.",
   },
-];
+] as const;
 
-const DOC_TOPICS: { id: DocTopic; label: string }[] = [
-  { id: "guide", label: "Guia rápido" },
-  { id: "formats", label: "Formatos suportados" },
-  { id: "exporter", label: "GeoGenExporter" },
-  { id: "privacy", label: "Privacidade" },
-  { id: "limits", label: "Limitações" },
-  { id: "changelog", label: "Changelog" },
-];
+const heroViews = [
+  { id: "assembled", name: "Montado", alt: "Pavilhão com bases, pilares, vigas e cobertura montados." },
+  { id: "exploded", name: "Explodido", alt: "Pavilhão em axonometria explodida, com lajes, vigas, conectores, pilares e bases separados." },
+  { id: "knolling", name: "Organizado", alt: "Componentes do pavilhão dispostos lado a lado em um plano." },
+] as const;
 
-function DemoThumb({ kind }: { kind: DemoEntry["visual"] }) {
-  if (kind === "knolling" as never || kind === "catalog") {
-    return (
-      <svg viewBox="0 0 160 88" className="gg-demo-thumb" aria-hidden="true">
-        <rect x="14" y="14" width="38" height="24" rx="2" className="gg-svg-part" />
-        <rect x="60" y="14" width="38" height="24" rx="2" className="gg-svg-part gg-svg-part--accent" />
-        <rect x="106" y="14" width="38" height="24" rx="2" className="gg-svg-part" />
-        <rect x="14" y="48" width="58" height="24" rx="2" className="gg-svg-part" />
-        <rect x="80" y="48" width="64" height="24" rx="2" className="gg-svg-part" />
-      </svg>
-    );
-  }
-  if (kind === "inspection") {
-    return (
-      <svg viewBox="0 0 160 88" className="gg-demo-thumb" aria-hidden="true">
-        <rect x="38" y="20" width="44" height="44" className="gg-svg-part" />
-        <rect x="92" y="24" width="32" height="36" className="gg-svg-part gg-svg-part--accent" />
-        <line x1="22" y1="44" x2="142" y2="44" className="gg-svg-guide" />
-        <line x1="38" y1="72" x2="82" y2="72" className="gg-svg-measure" />
-      </svg>
-    );
-  }
-  if (kind === "revision") {
-    return (
-      <svg viewBox="0 0 160 88" className="gg-demo-thumb" aria-hidden="true">
-        <rect x="20" y="20" width="48" height="48" className="gg-svg-part" />
-        <rect x="92" y="20" width="48" height="48" className="gg-svg-part gg-svg-part--accent" />
-        <line x1="74" y1="44" x2="86" y2="44" className="gg-svg-measure" />
-      </svg>
-    );
-  }
-  if (kind === "contract" || kind === "structure") {
-    return (
-      <svg viewBox="0 0 160 88" className="gg-demo-thumb" aria-hidden="true">
-        <polygon points="34,30 80,14 126,30 80,46" className="gg-svg-part gg-svg-part--accent" />
-        <rect x="44" y="44" width="10" height="30" className="gg-svg-part" />
-        <rect x="106" y="44" width="10" height="30" className="gg-svg-part" />
-        <rect x="74" y="48" width="12" height="26" className="gg-svg-part" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 160 88" className="gg-demo-thumb" aria-hidden="true">
-      <polygon points="30,26 80,12 130,26 80,40" className="gg-svg-part gg-svg-part--accent" />
-      <line x1="80" y1="12" x2="80" y2="76" className="gg-svg-guide" />
-      <rect x="38" y="42" width="12" height="30" className="gg-svg-part" />
-      <rect x="74" y="42" width="12" height="30" className="gg-svg-part" />
-      <rect x="110" y="42" width="12" height="30" className="gg-svg-part" />
-      <rect x="32" y="72" width="96" height="6" className="gg-svg-part" />
-    </svg>
-  );
-}
-
-function GeometricShowcase() {
-  const [mode, setMode] = useState<ShowcaseMode>("exploded");
-
-  const slabOffset = mode === "assembled" ? 0 : mode === "exploded" ? -18 : 0;
-  const beamOffset = mode === "assembled" ? 0 : mode === "exploded" ? -8 : 0;
-  const pillarShift = mode === "exploded" ? 8 : 0;
-
-  return (
-    <aside className="gg-showcase" aria-label="Demonstração geométrica sintética">
-      <div className="gg-showcase__head">
-        <span className="gg-technical-label gg-section-index">
-          Fixture sintética · Pavilhão &amp; Knolling
-        </span>
-        <div className="gg-showcase__modes" role="group" aria-label="Estado da prévia">
-          {(
-            [
-              ["assembled", "Montado"],
-              ["exploded", "Explodido"],
-              ["knolling", "Knolling"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className="gg-seg-btn"
-              aria-pressed={mode === key}
-              onClick={() => setMode(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="gg-showcase__canvas">
-        <svg viewBox="0 0 420 260" className="gg-showcase__svg" role="img" aria-label="Representação técnica de estrutura desmontável">
-          {/* Reference CAD Grid */}
-          <g className="gg-showcase-grid">
-            <path d="M 30 198 L 210 248 L 390 198 L 210 148 Z" />
-            <line x1="120" y1="173" x2="300" y2="223" />
-            <line x1="120" y1="223" x2="300" y2="173" />
-          </g>
-
-          {mode === "knolling" ? (
-            <g className="gg-showcase-knolling">
-              {/* Planar organized components */}
-              <rect x="44" y="48" width="110" height="58" rx="3" className="gg-svg-part gg-svg-part--accent" />
-              <rect x="172" y="48" width="96" height="22" rx="3" className="gg-svg-part" />
-              <rect x="172" y="84" width="96" height="22" rx="3" className="gg-svg-part" />
-              <rect x="288" y="48" width="32" height="78" rx="3" className="gg-svg-part" />
-              <rect x="332" y="48" width="32" height="78" rx="3" className="gg-svg-part" />
-              <rect x="44" y="138" width="32" height="72" rx="3" className="gg-svg-part" />
-              <rect x="88" y="138" width="32" height="72" rx="3" className="gg-svg-part" />
-              <rect x="142" y="148" width="128" height="52" rx="3" className="gg-svg-part gg-svg-part--accent" />
-              <rect x="292" y="156" width="36" height="36" rx="3" className="gg-svg-part" />
-              <g className="gg-showcase-callout">
-                <line x1="99" y1="48" x2="112" y2="30" />
-                <rect x="112" y="18" width="76" height="18" rx="3" />
-                <text x="120" y="31">L-01 · LAJE</text>
-              </g>
-              <g className="gg-showcase-callout">
-                <line x1="220" y1="48" x2="232" y2="30" />
-                <rect x="232" y="18" width="84" height="18" rx="3" />
-                <text x="240" y="31">V-01 · VIGA ×2</text>
-              </g>
-            </g>
-          ) : (
-            <g>
-              {/* Foundation plate */}
-              <polygon points="96,192 210,224 324,192 210,160" className="gg-svg-part" />
-
-              {/* Explode dashed guides */}
-              {mode === "exploded" && (
-                <g className="gg-svg-guide">
-                  <line x1="138" y1="176" x2="138" y2="76" />
-                  <line x1="282" y1="176" x2="282" y2="76" />
-                  <line x1="210" y1="196" x2="210" y2="54" />
-                </g>
-              )}
-
-              {/* Left & Right Pillars */}
-              <g transform={`translate(${-pillarShift}, 0)`}>
-                <polygon points="128,112 142,116 142,174 128,170" className="gg-svg-part" />
-                <polygon points="142,116 152,112 152,170 142,174" className="gg-svg-part" />
-              </g>
-              <g transform={`translate(${pillarShift}, 0)`}>
-                <polygon points="268,112 282,116 282,174 268,170" className="gg-svg-part" />
-                <polygon points="282,116 292,112 292,170 282,174" className="gg-svg-part" />
-              </g>
-
-              {/* Beams */}
-              <g transform={`translate(0, ${beamOffset})`}>
-                <polygon points="122,98 210,122 298,98 210,74" className="gg-svg-part" />
-              </g>
-
-              {/* Roof slab */}
-              <g transform={`translate(0, ${slabOffset})`}>
-                <polygon points="104,76 210,106 316,76 210,46" className="gg-svg-part gg-svg-part--accent" />
-                <polygon points="104,76 210,106 210,116 104,86" className="gg-svg-part" />
-                <polygon points="210,106 316,76 316,86 210,116" className="gg-svg-part" />
-              </g>
-
-              {/* Callouts */}
-              <g className="gg-showcase-callout">
-                <circle cx="246" cy={72 + slabOffset} r="3" />
-                <line x1="246" y1={72 + slabOffset} x2="294" y2={38 + slabOffset * 0.4} />
-                <rect x="294" y={25 + slabOffset * 0.4} width="102" height="20" rx="3" />
-                <text x="302" y={39 + slabOffset * 0.4}>Laje · L-01</text>
-              </g>
-              <g className="gg-showcase-callout">
-                <circle cx={136 - pillarShift} cy="144" r="3" />
-                <line x1={136 - pillarShift} y1="144" x2="72" y2="144" />
-                <rect x="16" y="134" width="84" height="20" rx="3" />
-                <text x="24" y="148">Pilar · P-01</text>
-              </g>
-            </g>
-          )}
-        </svg>
-      </div>
-
-      <div className="gg-showcase__foot">
-        <span className="gg-mono">GLB 2.0 + JSON {GEOGEN_CONTRACT_VERSION} · WebGL único</span>
-        <Link
-          href={mode === "knolling" ? "/viewer?demo=catalog" : "/viewer?demo=pavilhao"}
-          className="gg-showcase__link"
-        >
-          <span>Abrir no visualizador</span>
-          <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
-        </Link>
-      </div>
-    </aside>
-  );
-}
+const topics = [
+  ["guia", "Guia rápido"],
+  ["formatos", "Formatos suportados"],
+  ["contrato", "Contrato de dados"],
+  ["exportador", "GeoGenExporter"],
+  ["privacidade", "Privacidade"],
+  ["limitacoes", "Limitações"],
+  ["changelog", "Changelog"],
+] as const;
 
 const EMPTY_RECENTS: RecentProjectRecord[] = [];
-let cachedRecentKey = "__init__";
-let cachedRecents: RecentProjectRecord[] = EMPTY_RECENTS;
+let cachedRecentKey: string | undefined;
+let cachedRecents = EMPTY_RECENTS;
 
 function subscribeRecents(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -307,7 +94,7 @@ function subscribeRecents(callback: () => void) {
   };
 }
 
-function getRecentsSnapshot(): RecentProjectRecord[] {
+function getRecentsSnapshot() {
   try {
     const raw = window.localStorage.getItem("geogen:v09:recent-projects") ?? "";
     if (raw !== cachedRecentKey) {
@@ -320,372 +107,200 @@ function getRecentsSnapshot(): RecentProjectRecord[] {
   }
 }
 
-export function HomeLaunchpad() {
-  const recent = useSyncExternalStore(
-    subscribeRecents,
-    getRecentsSnapshot,
-    () => EMPTY_RECENTS
-  );
-  const [docTopic, setDocTopic] = useState<DocTopic>("guide");
+function PavilionPlate() {
+  const [selected, setSelected] = useState(1);
+  const view = heroViews[selected];
 
   return (
-    <div className="gg-home-shell">
-      <header className="gg-home-header">
-        <div className="gg-brand">
-          <BrandMarkIcon className="gg-brand__mark" />
-          <span className="gg-brand__name">GeoGenViewer</span>
-          <span className="gg-badge gg-badge--accent gg-mono">{GEOGEN_VERSION_LABEL}</span>
+    <figure className="gg-home-plate">
+      <div className="gg-home-plate__drawing">
+        <span className="gg-home-plate__title">Pavilhão desmontável</span>
+        <Image
+          src={`/showcase/hero-${view.id}.png`}
+          alt={view.alt}
+          width={1600}
+          height={1120}
+          sizes="(max-width: 760px) 100vw, (max-width: 1500px) 62vw, 880px"
+          loading="eager"
+          fetchPriority={selected === 1 ? "high" : "auto"}
+        />
+        <span className="gg-home-plate__scale gg-mono" aria-hidden="true">18 peças · Axonometria</span>
+      </div>
+      <figcaption className="gg-home-plate__caption">
+        <span className="gg-home-plate__ref gg-mono">Fig. 01</span>
+        <div className="gg-home-plate__views" role="group" aria-label="Vista do pavilhão">
+          {heroViews.map((item, index) => (
+            <button type="button" key={item.id} aria-pressed={index === selected} onClick={() => setSelected(index)}>
+              {item.name}
+            </button>
+          ))}
         </div>
+      </figcaption>
+    </figure>
+  );
+}
 
-        <nav className="gg-home-nav" aria-label="Navegação principal">
-          <a href="#demo-library" className="gg-home-nav__link">
-            Demonstrações
-          </a>
-          <a href="#documentacao" className="gg-home-nav__link">
-            Documentação
-          </a>
-          <Link href="/viewer" className="gg-home-nav__link gg-home-nav__link--viewer">
-            Visualizador
-          </Link>
-          <ThemeToggle />
+function RecentProjects() {
+  const recent = useSyncExternalStore(subscribeRecents, getRecentsSnapshot, () => EMPTY_RECENTS);
+  if (recent.length === 0) return null;
+
+  return (
+    <section className="gg-home-recents" aria-labelledby="gg-recent-heading">
+      <div className="gg-home-recents__head">
+        <h2 id="gg-recent-heading">Projetos recentes</h2>
+        <button type="button" className="gg-home-text-link" onClick={() => {
+          if (window.confirm("Limpar a lista de projetos recentes deste navegador?")) {
+            clearRecentProjects();
+            window.dispatchEvent(new Event("geogen-recent-change"));
+          }
+        }}>
+          Limpar histórico
+        </button>
+      </div>
+      <ul>
+        {recent.map((item) => (
+          <li key={item.key}>
+            <Link href={demoHrefFor(item.demoKind)}>
+              <strong>{item.title}</strong>
+              <span>
+                {item.demoKind ? "Abrir demonstração" : "Selecionar arquivo local"} · {item.fileName}
+                {item.revisionId ? ` · ${item.revisionId}` : ""} · {item.componentCount} peças
+              </span>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function FieldManual() {
+  return (
+    <section id="documentacao" className="gg-home-manual" aria-labelledby="gg-doc-heading">
+      <div className="gg-home-manual__index">
+        <h2 id="gg-doc-heading">Documentação</h2>
+        <nav aria-label="Índice da documentação">
+          <ol>
+            {topics.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
+          </ol>
         </nav>
+      </div>
+      <div className="gg-home-manual__body">
+        <section id="guia" aria-labelledby="gg-doc-guide">
+          <h3 id="gg-doc-guide">Guia rápido</h3>
+          <ol>
+            <li>Abra um GLB local ou escolha uma demonstração.</li>
+            <li>Selecione uma peça na cena ou na árvore de estrutura. Use o seletor de workspace para explorar, montar, inspecionar e documentar.</li>
+            <li>Arraste para orbitar e use o cubo para mudar de vista. Pressione <kbd>F</kbd> para enquadrar, <kbd>R</kbd> para redefinir a vista, <kbd>V</kbd> para alternar quatro vistas, <kbd>J</kbd> para entrar no modo limpo e <kbd>Ctrl</kbd> + <kbd>K</kbd> ou <kbd>⌘</kbd> + <kbd>K</kbd> para abrir a paleta de comandos.</li>
+          </ol>
+        </section>
+        <section id="formatos" aria-labelledby="gg-doc-formats">
+          <h3 id="gg-doc-formats">Formatos suportados</h3>
+          <p>O <code>.glb</code> deve ser autocontido, em metros e com eixo Y para cima. O limite é de 100 MiB por arquivo. Abra o GLB sozinho ou junto de seu <code>manifest.json</code>.</p>
+          <p>Os documentos auxiliares guardam organização, inspeção, comparação, fabricação e documentação.</p>
+        </section>
+        <section id="contrato" aria-labelledby="gg-doc-contract">
+          <h3 id="gg-doc-contract">Contrato de dados</h3>
+          <p>O manifesto CAD v{GEOGEN_CONTRACT_VERSION} descreve camadas, grupos, materiais, dimensões com proveniência e etapas de montagem. O visualizador valida o JSON e pode verificar o SHA-256 do GLB associado.</p>
+        </section>
+        <section id="exportador" aria-labelledby="gg-doc-exporter">
+          <h3 id="gg-doc-exporter">GeoGenExporter</h3>
+          <p>O exportador em desenvolvimento para Rhino 8 usa RhinoCommon e relaciona ocorrências pelo campo <code>extras.geogenElementId</code>. A homologação no Rhino 8 está pendente. O visualizador aceita GLBs de outras origens.</p>
+        </section>
+        <section id="privacidade" aria-labelledby="gg-doc-privacy">
+          <h3 id="gg-doc-privacy">Privacidade</h3>
+          <p>Os arquivos são processados no navegador. O histórico de projetos guarda somente metadados locais. As demonstrações são modelos sintéticos públicos.</p>
+        </section>
+        <section id="limitacoes" aria-labelledby="gg-doc-limits">
+          <h3 id="gg-doc-limits">Limitações</h3>
+          <p>Medições sobre a malha GLB são aproximadas e têm proveniência indicada. Edição NURBS, análise estrutural e validação física de encaixes estão fora do escopo. Faltam verificações com tablet físico, Rhino 8 e o arquivo autorizado da Casa Gerassi.</p>
+        </section>
+        <section id="changelog" aria-labelledby="gg-doc-changelog">
+          <h3 id="gg-doc-changelog">Changelog</h3>
+          <p><strong>{GEOGEN_VERSION_LABEL}</strong> · Página inicial com pranchas dos modelos, navegação do visualizador simplificada e refinamentos nos workspaces.</p>
+          <p><strong>v0.9.12–v0.9.13</strong> · Modos gráficos Mono, Blueprint, Dither e Clay, cubo de navegação e revisão da interface.</p>
+        </section>
+      </div>
+    </section>
+  );
+}
+
+export function HomeLaunchpad() {
+  return (
+    <div className="gg-home-shell">
+      <a className="gg-home-skip" href="#conteudo">Ir ao conteúdo</a>
+      <header className="gg-home-header">
+        <Link href="/" className="gg-brand" aria-label="GeoGenViewer, início">
+          <BrandMarkIcon className="gg-brand__mark" aria-hidden="true" />
+          <span>GeoGenViewer</span>
+        </Link>
+        <nav className="gg-home-nav" aria-label="Navegação principal">
+          <a href="#demo-library">Demonstrações</a>
+          <a href="#documentacao">Documentação</a>
+          <Link href="/viewer">Visualizador <ArrowUpRight size={14} aria-hidden="true" /></Link>
+        </nav>
+        <ThemeToggle />
       </header>
 
-      <main className="gg-home-main">
-        {/* Hero */}
+      <main id="conteudo" className="gg-home-main" tabIndex={-1}>
         <section className="gg-home-hero" aria-labelledby="gg-hero-title">
           <div className="gg-home-hero__copy">
-            <p className="gg-section-index gg-technical-label">
-              Geometria computacional · Fabricação digital
-            </p>
-            <h1 id="gg-hero-title" className="gg-home-hero__title">
-              Da geometria à montagem.
-            </h1>
-            <p className="gg-home-hero__lead">
-              Visualize, inspecione, compare revisões, organize em grupos e camadas personalizadas,
-              gere knolling e produza documentação técnica diretamente no navegador — com
-              processamento 100% local.
-            </p>
-
+            <h1 id="gg-hero-title">Da geometria<br />à montagem.</h1>
+            <p>Explore modelos 3D, inspecione componentes e acompanhe sequências de montagem no navegador.</p>
             <div className="gg-home-actions">
               <Link href="/viewer?open=1" className="gg-btn gg-btn--primary">
-                <FolderOpen size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Abrir modelo local</span>
+                <FolderOpen size={17} aria-hidden="true" /> Abrir modelo
               </Link>
-              <a href="#demo-library" className="gg-btn gg-btn--secondary">
-                <LayoutGrid size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Explorar demonstrações</span>
+              <a href="#demo-library" className="gg-home-text-link">
+                Explorar demonstrações <ArrowDown size={16} aria-hidden="true" />
               </a>
-              <Link href="/viewer?demo=pavilhao" className="gg-btn gg-btn--ghost">
-                <Boxes size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Pavilhão demo</span>
-              </Link>
             </div>
-
-            <dl className="gg-home-capabilities">
-              <div>
-                <dt>
-                  <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
-                  Privacidade local
-                </dt>
-                <dd>Nenhum GLB ou manifesto é enviado para servidores externos.</dd>
-              </div>
-              <div>
-                <dt>
-                  <Layers size={14} strokeWidth={1.75} aria-hidden="true" />
-                  Organização do usuário
-                </dt>
-                <dd>Camadas hierárquicas e grupos sobrepostos mesmo em GLB sem manifesto.</dd>
-              </div>
-              <div>
-                <dt>
-                  <Ruler size={14} strokeWidth={1.75} aria-hidden="true" />
-                  Inspeção e documentação
-                </dt>
-                <dd>Cortes em 3 eixos, medições, fichas A4/A3, knolling e catálogo.</dd>
-              </div>
-            </dl>
           </div>
-
-          <GeometricShowcase />
+          <PavilionPlate />
         </section>
 
-        {/* Demo Library */}
-        <section id="demo-library" className="gg-home-section" aria-labelledby="gg-demo-heading">
-          <div className="gg-home-section__head">
-            <div>
-              <p className="gg-section-index gg-technical-label">Fixtures sintéticas</p>
-              <h2 id="gg-demo-heading" className="gg-home-section__title">
-                Biblioteca de demonstrações
-              </h2>
-            </div>
-            <span className="gg-home-section__meta">
-              Modelos sintéticos públicos para teste imediato em desktop e tablet
-            </span>
-          </div>
+        <RecentProjects />
 
-          <div className="gg-demo-grid">
-            {DEMOS.map((demo) => (
-              <Link key={demo.id} href={demo.href} className="gg-demo-card">
-                <DemoThumb kind={demo.visual} />
-                <div className="gg-demo-card__body">
-                  <div className="gg-demo-card__top">
-                    <h3>{demo.title}</h3>
-                    <span className="gg-badge gg-badge--neutral gg-mono">{demo.modeLabel}</span>
+        <section id="demo-library" className="gg-home-studies" aria-labelledby="gg-demo-heading">
+          <div className="gg-home-studies__intro">
+            <h2 id="gg-demo-heading">Estudos de geometria</h2>
+            <p>Seis modelos públicos para explorar montagem, inspeção e documentação.</p>
+          </div>
+          <ol className="gg-home-studies__list">
+            {studies.map((study, index) => (
+              <li key={study.id} data-study={study.id}>
+                <article className="gg-study">
+                  <div className="gg-study__visual">
+                    <Image
+                      src={`/showcase/demo-${study.id}.png`}
+                      alt={study.alt}
+                      width={1600}
+                      height={1000}
+                      sizes={index === 0 || index === 3 ? "(max-width: 760px) 100vw, 60vw" : "(max-width: 760px) 100vw, 40vw"}
+                    />
                   </div>
-                  <p>{demo.summary}</p>
-                  <div className="gg-demo-card__chips">
-                    {demo.capabilities.map((cap) => (
-                      <span key={cap} className="gg-badge gg-badge--accent">
-                        {cap}
-                      </span>
-                    ))}
+                  <div className="gg-study__caption">
+                    <span className="gg-study__number gg-mono">{String(index + 1).padStart(2, "0")}</span>
+                    <div>
+                      <h3><Link href={study.href}>{study.title}</Link></h3>
+                      <p>{study.description}</p>
+                      <span className="gg-study__technique">{study.technique}</span>
+                    </div>
+                    <ArrowUpRight className="gg-study__arrow" size={19} aria-hidden="true" />
                   </div>
-                </div>
-              </Link>
+                </article>
+              </li>
             ))}
-          </div>
+          </ol>
         </section>
 
-        {/* Recent Projects (lightweight metadata only) */}
-        <section className="gg-home-section" aria-labelledby="gg-recent-heading">
-          <div className="gg-home-section__head">
-            <div>
-              <p className="gg-section-index gg-technical-label">Sessão local</p>
-              <h2 id="gg-recent-heading" className="gg-home-section__title">
-                Projetos recentes
-              </h2>
-            </div>
-            {recent.length > 0 && (
-              <button
-                type="button"
-                className="gg-btn gg-btn--ghost gg-btn--xs"
-                onClick={() => {
-                  clearRecentProjects();
-                  window.dispatchEvent(new Event("geogen-recent-change"));
-                }}
-              >
-                <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>Limpar histórico</span>
-              </button>
-            )}
-          </div>
-
-          {recent.length === 0 ? (
-            <p className="gg-home-empty">
-              Nenhum acesso recente registrado neste navegador. Apenas metadados leves (nome, revisão e
-              data) são salvos localmente — arquivos GLB privados nunca são armazenados automaticamente.
-            </p>
-          ) : (
-            <div className="gg-recent-grid">
-              {recent.map((item) => (
-                <Link
-                  key={item.key}
-                  href={demoHrefFor(item.demoKind)}
-                  className="gg-recent-card"
-                >
-                  <div className="gg-recent-card__head">
-                    <strong>{item.title}</strong>
-                    <span className="gg-badge gg-badge--neutral gg-mono">
-                      {item.revisionId ?? (item.mode === "manifest-full" ? "Manifesto" : "GLB")}
-                    </span>
-                  </div>
-                  <span className="gg-recent-card__meta gg-mono">
-                    {item.fileName} · {item.componentCount} peças
-                    {item.sha256Prefix ? ` · ${item.sha256Prefix}` : ""}
-                  </span>
-                  <span className="gg-recent-card__time">
-                    <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
-                    <span>
-                      {new Date(item.lastOpenedAt).toLocaleString("pt-BR", {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                      })}
-                    </span>
-                    <span className="gg-recent-card__action">
-                      {item.demoKind ? "Abrir demo" : "Selecionar arquivo local"}
-                    </span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Compact Documentation & Contract Reference */}
-        <section id="documentacao" className="gg-home-section" aria-labelledby="gg-doc-heading">
-          <div className="gg-home-section__head">
-            <div>
-              <p className="gg-section-index gg-technical-label">Referência técnica</p>
-              <h2 id="gg-doc-heading" className="gg-home-section__title">
-                Documentação e contrato
-              </h2>
-            </div>
-            <div className="gg-doc-tabs" role="tablist" aria-label="Tópicos de documentação">
-              {DOC_TOPICS.map((topic) => (
-                <button
-                  key={topic.id}
-                  type="button"
-                  role="tab"
-                  className="gg-tab"
-                  aria-selected={docTopic === topic.id}
-                  onClick={() => setDocTopic(topic.id)}
-                >
-                  {topic.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="gg-doc-panel" role="tabpanel" aria-label={DOC_TOPICS.find((t) => t.id === docTopic)?.label}>
-            {docTopic === "guide" && (
-              <div className="gg-doc-columns">
-                <div>
-                  <h3>1. Abrir modelos locais ou demonstrações</h3>
-                  <p>
-                    Carregue um arquivo <code>.glb</code> isoladamente (modo básico) ou em conjunto com seu{" "}
-                    <code>manifest.json</code> v{GEOGEN_CONTRACT_VERSION}. Todos os dados permanecem no dispositivo.
-                  </p>
-                </div>
-                <div>
-                  <h3>2. Explorar, organizar e documentar</h3>
-                  <p>
-                    Use o menu de workspaces no topo (<code>Explorar</code>, <code>Explodir</code>,{" "}
-                    <code>Montagem</code>, <code>Inspecionar</code>, <code>Comparar</code>,{" "}
-                    <code>Quantitativos</code>, <code>Knolling</code> e <code>Catálogo</code>) ou abra a paleta
-                    com <kbd>Ctrl+K</kbd>.
-                  </p>
-                </div>
-                <div>
-                  <h3>3. Navegação 3D e teclado</h3>
-                  <p>
-                    Arraste para orbitar, clique no Navigation Cube para orientações exatas e pressione{" "}
-                    <kbd>F</kbd> (enquadrar), <kbd>R</kbd> (redefinir), <kbd>V</kbd> (4 vistas) ou <kbd>J</kbd>{" "}
-                    (modo limpo).
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {docTopic === "formats" && (
-              <div className="gg-doc-columns">
-                <div>
-                  <h3>glTF 2.0 Binário (.glb)</h3>
-                  <p>
-                    Malhas tesselladas em espaço Y-up (metros), autocontidas, sem buffers/imagens externos e
-                    até 100 MiB por arquivo. Modelos com ocorrências repetidas utilizam batching GPU automático.
-                  </p>
-                </div>
-                <div>
-                  <h3>Manifesto CAD v{GEOGEN_CONTRACT_VERSION}</h3>
-                  <p>
-                    JSON validado por schema estrito (layers, grupos, materiais, dimensões com proveniência,
-                    etapas de montagem e verificação opcional SHA-256).
-                  </p>
-                </div>
-                <div>
-                  <h3>Organização e documentos auxiliares</h3>
-                  <p>
-                    <code>organization.json</code> v1.0.0 persiste camadas e grupos criados pelo usuário, além dos
-                    schemas independentes de inspeção (V0.6), comparação/fabricação (V0.7) e documentação (V0.8).
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {docTopic === "exporter" && (
-              <div className="gg-doc-columns">
-                <div>
-                  <h3>GeoGenExporter (Rhino 8 / Python)</h3>
-                  <p>
-                    Em desenvolvimento paralelo para RhinoCommon (contrato CAD {GEOGEN_CONTRACT_VERSION},
-                    conversão de eixos <code>(x, z, -y)</code> e vínculo via <code>extras.geogenElementId</code>).
-                  </p>
-                </div>
-                <div>
-                  <h3>Status de homologação</h3>
-                  <p>
-                    O pacote do plugin ainda aguarda homologação prática em Rhino 8 e por isso não há download de
-                    instalador publicado nesta versão. O visualizador opera plenamente com GLBs de outras origens.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {docTopic === "privacy" && (
-              <div className="gg-doc-columns">
-                <div>
-                  <h3>Processamento 100% no navegador</h3>
-                  <p>
-                    Arquivos abertos em <code>/viewer</code> nunca são enviados pela rede. Referências externas em
-                    GLBs são bloqueadas e textos importados são sanitizados contra execução de scripts ou CSV
-                    injection.
-                  </p>
-                </div>
-                <div>
-                  <h3>Dados da Casa Gerassi protegidos</h3>
-                  <p>
-                    Nenhuma geometria privada da pesquisa acadêmica é versionada em <code>public/</code> ou no
-                    histórico recente.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {docTopic === "limits" && (
-              <div className="gg-doc-columns">
-                <div>
-                  <h3>Escopo explícito</h3>
-                  <p>
-                    O GeoGenViewer não executa edição NURBS, análise estrutural, validação física de tolerâncias de
-                    encaixe nem substitui CAD/BIM completos. Medições sobre malha GLB são aproximadas e exibem sua
-                    proveniência.
-                  </p>
-                </div>
-                <div>
-                  <h3>Homologações pendentes</h3>
-                  <p>
-                    Testes em tablet físico real, execução prática do GeoGenExporter no Rhino 8 e validação com
-                    arquivo autorizado da Casa Gerassi permanecem pendentes antes da V1.0.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {docTopic === "changelog" && (
-              <div className="gg-doc-columns">
-                <div>
-                  <h3>{GEOGEN_VERSION_LABEL} · Atual</h3>
-                  <p>
-                    Nova identidade triangular (#3B82F6), nova home launchpad, Navigation Cube 3D sólido, sistema
-                    de grupos e camadas personalizadas com undo/redo e persistência, instancing GPU e refinamento de UX.
-                  </p>
-                </div>
-                <div>
-                  <h3>v0.8.0 · v0.7.0 · v0.6.0</h3>
-                  <p>
-                    Knolling, Catálogo e fichas A4/A3 (V0.8); Comparação de revisões e Quantitativos (V0.7); Cortes,
-                    snapping e medições espaciais (V0.6).
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
+        <FieldManual />
       </main>
 
       <footer className="gg-home-footer">
-        <div className="gg-home-footer__left">
-          <BookOpen size={13} strokeWidth={1.75} aria-hidden="true" />
-          <span>
-            GeoGenViewer {GEOGEN_VERSION_LABEL} · Estudo de caso inicial: maquete desmontável da Casa Gerassi
-            (pesquisa FAU-USP · sem dados privados publicados).
-          </span>
-        </div>
-        <div className="gg-home-footer__right gg-mono">
-          <GitCompare size={13} strokeWidth={1.75} aria-hidden="true" />
-          <span>Contrato CAD v{GEOGEN_CONTRACT_VERSION}</span>
-        </div>
+        <p>GeoGenViewer {GEOGEN_VERSION_LABEL} · Pesquisa FAU-USP sobre a maquete desmontável da Casa Gerassi.</p>
+        <Link href="/viewer" className="gg-home-text-link">Abrir visualizador <ArrowRight size={16} aria-hidden="true" /></Link>
       </footer>
     </div>
   );

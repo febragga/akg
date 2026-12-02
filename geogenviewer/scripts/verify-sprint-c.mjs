@@ -198,10 +198,12 @@ try {
   if (!baseline) assert.ok(report.exports["mono-1280"].colors.includes("151515"));
   await page.screenshot({ path: join(output, "mono-viewport.png") });
   const mono = await open(page);
+  await mono.getByText("Ajustes de Mono", { exact: true }).click();
   await mono.getByRole("checkbox", { name: /Inverter/ }).check();
   await close(page);
   const inverted = await png(page, "mono-invertido-1920", 1920, false);
   const restored = await open(page);
+  await restored.getByText("Ajustes de Mono", { exact: true }).click();
   await restored.getByRole("checkbox", { name: /Inverter/ }).uncheck();
   await close(page);
   const afterInvert = await png(page, "mono-normal-1920", 1920, false);
@@ -212,6 +214,7 @@ try {
   await settings(page, "blueprint", "balanced");
   await reset(page);
   const blueprint = await open(page);
+  await blueprint.getByText("Ajustes de Blueprint", { exact: true }).click();
   assert.equal(await appRoot.getAttribute("data-graphics-theme"), "blueprint");
   const blueprintTheme = await appRoot.evaluate((node) => getComputedStyle(node).getPropertyValue("--gg-bg-panel").trim());
   const theme = blueprint.getByRole("checkbox", { name: "Aplicar tema Blueprint na interface", exact: true });
@@ -234,6 +237,7 @@ try {
   const secondDither = await png(page, "dither-4-repetido-1280", 1280, true);
   assert.ok(firstDither.equals(secondDither), "Dither deve ser idêntico para a mesma pose");
   const dither = await open(page);
+  await dither.getByText("Ajustes de Dither", { exact: true }).click();
   await button(dither, "Bayer 8×8").click();
   await close(page);
   const thirdDither = await png(page, "dither-8-1280", 1280, true);
@@ -258,11 +262,13 @@ try {
   await png(page, "clay-ortografica-1280", 1280, true);
   await settings(page, "clayStudio", "performance");
   const clayLow = await open(page);
+  await clayLow.getByText("Ajustes de Clay", { exact: true }).click();
   const exposure = clayLow.getByRole("slider", { name: /^Exposição/ });
   await exposure.press("Home");
   await close(page);
   const dark = await png(page, "clay-performance-exposicao-baixa", 1280, true);
   const clayHigh = await open(page);
+  await clayHigh.getByText("Ajustes de Clay", { exact: true }).click();
   await clayHigh.getByRole("slider", { name: /^Exposição/ }).press("End");
   await close(page);
   const bright = await png(page, "clay-performance-exposicao-alta", 1280, true);

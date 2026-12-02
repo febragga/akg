@@ -117,8 +117,8 @@ try {
   await page.screenshot({ path: join(afterDir, "01-home-dark.png"), fullPage: true });
 
   await page.getByRole("button", { name: "Explodido" }).click();
-  await page.getByRole("button", { name: "Knolling" }).click();
-  await page.getByRole("tab", { name: "GeoGenExporter" }).click();
+  await page.getByRole("button", { name: "Organizado", exact: true }).click();
+  await page.getByRole("link", { name: "GeoGenExporter", exact: true }).click();
 
   await page.locator(".gg-home-header .gg-theme-toggle").click();
   await page.waitForFunction(() => getComputedStyle(document.documentElement).colorScheme === "light");
@@ -183,7 +183,9 @@ try {
 
   // Context menu from Component row
   await page.getByRole("tab", { name: "Componentes" }).click();
-  await page.locator('.gg-tree-row button[aria-label^="Ações para"]').first().click();
+  const componentRow = page.locator('.gg-tree-row[data-kind="component"]').first();
+  await componentRow.hover();
+  await componentRow.getByRole("button", { name: /^Ações para / }).click();
   await page.getByRole("menu", { name: "Menu de ações do componente" }).waitFor();
   await page.screenshot({ path: join(afterDir, "12-user-org-context-menu.png") });
   await page.getByRole("menuitemradio", { name: /Camada Teste V09/ }).click();
@@ -197,7 +199,8 @@ try {
   report.userOrganization.verified = true;
 
   // 5. Settings Dialog & Independent Viewport Background
-  await page.getByRole("button", { name: "Configurações" }).click();
+  await page.getByRole("button", { name: "Mais ações" }).click();
+  await page.getByRole("menuitem", { name: "Configurações", exact: true }).click();
   await page.getByRole("heading", { name: "Configurações do GeoGenViewer" }).waitFor();
   await page.getByRole("combobox", { name: /Fundo da viewport 3D/ }).selectOption("white");
   assert.equal(await page.locator(".gg-viewport").getAttribute("data-background"), "white");
@@ -217,7 +220,7 @@ try {
   // 7. Home Recent Projects check after opening demo
   await page.goto(origin, { waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "Projetos recentes" }).waitFor();
-  await page.locator(".gg-recent-card").first().waitFor();
+  await page.locator(".gg-home-recents li a").first().waitFor();
 
   // 8. Responsive sweep across 6 resolutions (1920, 1440, 1280, 1024, 768, 390)
   const viewports = [

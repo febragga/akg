@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import {
@@ -25,9 +26,11 @@ const featuredModes: { id: DisplayMode; hint: string }[] = [
   { id: "blueprint", hint: "Cianotipia" },
   { id: "dither", hint: "Reticulado" },
   { id: "clayStudio", hint: "Estúdio + AO" },
+  { id: "shaded", hint: "Cores do modelo" },
+  { id: "technical", hint: "Desenho de arestas" },
 ];
 const secondaryModes: DisplayMode[] = [
-  "shaded", "material", "technical", "wireframe", "xray", "layer", "category", "semanticMaterial",
+  "material", "wireframe", "xray", "layer", "category", "semanticMaterial",
 ];
 
 export function DisplayOptions({ count, loadTime, onReset, comparison = false }: {
@@ -84,7 +87,7 @@ export function DisplayOptions({ count, loadTime, onReset, comparison = false }:
     setStatus("");
     try {
       const viewport = document.querySelector(".gg-viewport");
-      const background = viewport ? getComputedStyle(viewport).backgroundColor : "#edf0f3";
+      const background = viewport ? getComputedStyle(viewport).backgroundColor : "#e9e8e4";
       const blob = await access.capture({ width: resolution, transparent, background });
       downloadFile(blob, "geogenviewer.png");
     } catch (error) {
@@ -107,7 +110,13 @@ export function DisplayOptions({ count, loadTime, onReset, comparison = false }:
               aria-pressed={settings.mode === id}
               onClick={() => preferences({ displayMode: id })}
             >
-              <span className={`gg-display-swatch gg-display-swatch--${id}`} aria-hidden="true" />
+              <Image
+                className="gg-display-swatch"
+                src={`/showcase/mode-${id}.png`}
+                alt=""
+                width={114}
+                height={72}
+              />
               <span className="gg-display-preset__text">
                 <strong>{displayModes[id]}</strong>
                 <small>{hint}</small>
@@ -128,263 +137,6 @@ export function DisplayOptions({ count, loadTime, onReset, comparison = false }:
         </select>
       </label>
 
-      {!comparison && settings.mode === "mono" && (
-        <section className="gg-display-mode-card" aria-label="Ajustes de Mono">
-          <div className="gg-display-mode-card__head">
-            <strong>Mono 2.0</strong>
-            <button type="button" className="gg-mini-link-btn" onClick={() => resetActiveMode("mono")} title={v05.resetMode}>
-              <RotateCcw size={12} aria-hidden="true" />
-              <span>Padrão</span>
-            </button>
-          </div>
-          <label className="gg-display-check">
-            <input
-              type="checkbox"
-              checked={monoOpts.invert ?? monoDefaults.invert}
-              onChange={(event) => {
-                const invert = event.currentTarget.checked;
-                patchMono({
-                  invert,
-                  surfaceColor: undefined,
-                  edgeColor: undefined,
-                  backgroundColor: undefined,
-                });
-              }}
-            />
-            <span>{v05.invertPalette}</span>
-          </label>
-          <label className="gg-display-range">
-            <span>{v05.edgeWidth} · {(profile.edges?.width ?? monoDefaults.edgeWidth).toFixed(2)} px</span>
-            <input
-              type="range"
-              min="0.75"
-              max="3"
-              step="0.25"
-              value={profile.edges?.width ?? monoDefaults.edgeWidth}
-              onChange={(event) => patchMono({ edgeWidth: event.currentTarget.valueAsNumber })}
-            />
-          </label>
-          <div className="gg-display-colors">
-            <label>
-              <span>{v05.surfaceColor}</span>
-              <input
-                type="color"
-                value={profile.material?.color ?? monoDefaults.surfaceColor}
-                onChange={(event) => patchMono({ surfaceColor: event.currentTarget.value })}
-              />
-            </label>
-            <label>
-              <span>{v05.edgeColor}</span>
-              <input
-                type="color"
-                value={profile.edges?.color ?? monoDefaults.edgeColor}
-                onChange={(event) => patchMono({ edgeColor: event.currentTarget.value })}
-              />
-            </label>
-            <label>
-              <span>{v05.backgroundColor}</span>
-              <input
-                type="color"
-                value={profile.backgroundColor ?? monoDefaults.backgroundColor}
-                onChange={(event) => patchMono({ backgroundColor: event.currentTarget.value })}
-              />
-            </label>
-          </div>
-        </section>
-      )}
-
-      {!comparison && settings.mode === "blueprint" && (
-        <section className="gg-display-mode-card" aria-label="Ajustes de Blueprint">
-          <div className="gg-display-mode-card__head">
-            <strong>Blueprint</strong>
-            <button type="button" className="gg-mini-link-btn" onClick={() => resetActiveMode("blueprint")} title={v05.resetMode}>
-              <RotateCcw size={12} aria-hidden="true" />
-              <span>Padrão</span>
-            </button>
-          </div>
-          <label className="gg-display-check">
-            <input
-              type="checkbox"
-              checked={blueprintOpts.grid ?? blueprintDefaults.grid}
-              onChange={(event) => patchBlueprint({ grid: event.currentTarget.checked })}
-            />
-            <span>{v05.blueprintGrid}</span>
-          </label>
-          <label className="gg-display-check">
-            <input
-              type="checkbox"
-              checked={blueprintOpts.syncUiTheme ?? blueprintDefaults.syncUiTheme}
-              onChange={(event) => patchBlueprint({ syncUiTheme: event.currentTarget.checked })}
-            />
-            <span>{v05.blueprintUiTheme}</span>
-          </label>
-          <div className="gg-display-colors">
-            <label>
-              <span>{v05.surfaceColor}</span>
-              <input
-                type="color"
-                value={profile.material?.color ?? blueprintDefaults.surfaceColor}
-                onChange={(event) => patchBlueprint({ surfaceColor: event.currentTarget.value })}
-              />
-            </label>
-            <label>
-              <span>{v05.edgeColor}</span>
-              <input
-                type="color"
-                value={profile.edges?.color ?? blueprintDefaults.edgeColor}
-                onChange={(event) => patchBlueprint({ edgeColor: event.currentTarget.value })}
-              />
-            </label>
-            <label>
-              <span>{v05.backgroundColor}</span>
-              <input
-                type="color"
-                value={profile.backgroundColor ?? blueprintDefaults.backgroundColor}
-                onChange={(event) => patchBlueprint({ backgroundColor: event.currentTarget.value })}
-              />
-            </label>
-          </div>
-        </section>
-      )}
-
-      {!comparison && settings.mode === "dither" && (
-        <section className="gg-display-mode-card" aria-label="Ajustes de Dither">
-          <div className="gg-display-mode-card__head">
-            <strong>Dither</strong>
-            <button type="button" className="gg-mini-link-btn" onClick={() => resetActiveMode("dither")} title={v05.resetMode}>
-              <RotateCcw size={12} aria-hidden="true" />
-              <span>Padrão</span>
-            </button>
-          </div>
-          <div className="gg-display-segmented" role="group" aria-label={v05.ditherMatrix}>
-            {([4, 8] as const).map((size) => (
-              <button
-                key={size}
-                type="button"
-                className="gg-seg-btn"
-                aria-pressed={ditherOpts.matrixSize === size}
-                onClick={() => patchDither({ matrixSize: size })}
-              >
-                Bayer {size}×{size}
-              </button>
-            ))}
-          </div>
-          <label className="gg-display-range">
-            <span>{v05.ditherIntensity} · {Math.round(ditherOpts.intensity * 100)}%</span>
-            <input
-              type="range"
-              min="0.2"
-              max="1"
-              step="0.05"
-              value={ditherOpts.intensity}
-              onChange={(event) => patchDither({ intensity: event.currentTarget.valueAsNumber })}
-            />
-          </label>
-          <label className="gg-display-range">
-            <span>{v05.ditherContrast} · {Math.round(ditherOpts.contrast * 100)}%</span>
-            <input
-              type="range"
-              min="0.6"
-              max="2"
-              step="0.05"
-              value={ditherOpts.contrast}
-              onChange={(event) => patchDither({ contrast: event.currentTarget.valueAsNumber })}
-            />
-          </label>
-          <label className="gg-display-range">
-            <span>{v05.ditherScale} · {ditherOpts.pixelScale}×</span>
-            <input
-              type="range"
-              min="1"
-              max="4"
-              step="0.5"
-              value={ditherOpts.pixelScale}
-              onChange={(event) => patchDither({ pixelScale: event.currentTarget.valueAsNumber })}
-            />
-          </label>
-          <div className="gg-v05-checks gg-v05-checks--columns">
-            <label>
-              <input
-                type="checkbox"
-                checked={ditherOpts.edges}
-                onChange={(event) => patchDither({ edges: event.currentTarget.checked })}
-              />
-              {v05.ditherEdges}
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={ditherOpts.invert}
-                onChange={(event) => patchDither({ invert: event.currentTarget.checked })}
-              />
-              {v05.invertPalette}
-            </label>
-          </div>
-          <div className="gg-display-colors gg-display-colors--2">
-            <label>
-              <span>{v05.darkTone}</span>
-              <input
-                type="color"
-                value={ditherOpts.darkColor}
-                onChange={(event) => patchDither({ darkColor: event.currentTarget.value })}
-              />
-            </label>
-            <label>
-              <span>{v05.lightTone}</span>
-              <input
-                type="color"
-                value={ditherOpts.lightColor}
-                onChange={(event) => patchDither({ lightColor: event.currentTarget.value })}
-              />
-            </label>
-          </div>
-        </section>
-      )}
-
-      {!comparison && settings.mode === "clayStudio" && (
-        <section className="gg-display-mode-card" aria-label="Ajustes de Clay">
-          <div className="gg-display-mode-card__head">
-            <strong>Clay</strong>
-            <button type="button" className="gg-mini-link-btn" onClick={() => resetActiveMode("clayStudio")} title={v05.resetMode}>
-              <RotateCcw size={12} aria-hidden="true" />
-              <span>Padrão</span>
-            </button>
-          </div>
-          <label className="gg-display-range">
-            <span>{v05.exposure} · {Math.round(displayExposure(settings) * 100)}%</span>
-            <input
-              type="range"
-              min="0.25"
-              max="2"
-              step="0.05"
-              value={displayExposure(settings)}
-              onChange={(event) => patchClay({ exposure: event.currentTarget.valueAsNumber })}
-            />
-          </label>
-          <label className="gg-display-range">
-            <span>{v05.aoIntensity} · {Math.round((clayOpts.aoIntensity ?? clayDefaults.aoIntensity) * 100)}%</span>
-            <input
-              type="range"
-              min="0"
-              max="1.5"
-              step="0.05"
-              value={clayOpts.aoIntensity ?? clayDefaults.aoIntensity}
-              onChange={(event) => patchClay({ aoIntensity: event.currentTarget.valueAsNumber })}
-            />
-          </label>
-          <div className="gg-display-colors gg-display-colors--2">
-            <label>
-              <span>{v05.surfaceColor}</span>
-              <input
-                type="color"
-                value={profile.material?.color ?? clayDefaults.surfaceColor}
-                onChange={(event) => patchClay({ surfaceColor: event.currentTarget.value })}
-              />
-            </label>
-          </div>
-        </section>
-      )}
-
       <label>{v05.background}
         <select value={settings.background} onChange={(event) => patch({ background: event.currentTarget.value as DisplaySettings["background"] })}>
           <option value="theme">Tema</option><option value="white">Branco</option><option value="dark">Grafite</option>
@@ -398,6 +150,275 @@ export function DisplayOptions({ count, loadTime, onReset, comparison = false }:
           </label>
         ))}
       </div>
+      {!comparison && settings.mode === "mono" && (
+        <details className="gg-display-mode-settings">
+          <summary>Ajustes de Mono</summary>
+          <div className="gg-display-mode-card">
+            <div className="gg-display-mode-card__head">
+              <strong>Mono 2.0</strong>
+              <button type="button" className="gg-mini-link-btn" onClick={() => resetActiveMode("mono")} title={v05.resetMode}>
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>Padrão</span>
+              </button>
+            </div>
+            <label className="gg-display-check">
+              <input
+                type="checkbox"
+                checked={monoOpts.invert ?? monoDefaults.invert}
+                onChange={(event) => {
+                  const invert = event.currentTarget.checked;
+                  patchMono({
+                    invert,
+                    surfaceColor: undefined,
+                    edgeColor: undefined,
+                    backgroundColor: undefined,
+                  });
+                }}
+              />
+              <span>{v05.invertPalette}</span>
+            </label>
+            <label className="gg-display-range">
+              <span>{v05.edgeWidth} · {(profile.edges?.width ?? monoDefaults.edgeWidth).toFixed(2)} px</span>
+              <input
+                type="range"
+                min="0.75"
+                max="3"
+                step="0.25"
+                value={profile.edges?.width ?? monoDefaults.edgeWidth}
+                onChange={(event) => patchMono({ edgeWidth: event.currentTarget.valueAsNumber })}
+              />
+            </label>
+            <div className="gg-display-colors">
+              <label>
+                <span>{v05.surfaceColor}</span>
+                <input
+                  type="color"
+                  value={profile.material?.color ?? monoDefaults.surfaceColor}
+                  onChange={(event) => patchMono({ surfaceColor: event.currentTarget.value })}
+                />
+              </label>
+              <label>
+                <span>{v05.edgeColor}</span>
+                <input
+                  type="color"
+                  value={profile.edges?.color ?? monoDefaults.edgeColor}
+                  onChange={(event) => patchMono({ edgeColor: event.currentTarget.value })}
+                />
+              </label>
+              <label>
+                <span>{v05.backgroundColor}</span>
+                <input
+                  type="color"
+                  value={profile.backgroundColor ?? monoDefaults.backgroundColor}
+                  onChange={(event) => patchMono({ backgroundColor: event.currentTarget.value })}
+                />
+              </label>
+            </div>
+          </div>
+        </details>
+      )}
+
+      {!comparison && settings.mode === "blueprint" && (
+        <details className="gg-display-mode-settings">
+          <summary>Ajustes de Blueprint</summary>
+          <div className="gg-display-mode-card">
+            <div className="gg-display-mode-card__head">
+              <strong>Blueprint</strong>
+              <button type="button" className="gg-mini-link-btn" onClick={() => resetActiveMode("blueprint")} title={v05.resetMode}>
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>Padrão</span>
+              </button>
+            </div>
+            <label className="gg-display-check">
+              <input
+                type="checkbox"
+                checked={blueprintOpts.grid ?? blueprintDefaults.grid}
+                onChange={(event) => patchBlueprint({ grid: event.currentTarget.checked })}
+              />
+              <span>{v05.blueprintGrid}</span>
+            </label>
+            <label className="gg-display-check">
+              <input
+                type="checkbox"
+                checked={blueprintOpts.syncUiTheme ?? blueprintDefaults.syncUiTheme}
+                onChange={(event) => patchBlueprint({ syncUiTheme: event.currentTarget.checked })}
+              />
+              <span>{v05.blueprintUiTheme}</span>
+            </label>
+            <div className="gg-display-colors">
+              <label>
+                <span>{v05.surfaceColor}</span>
+                <input
+                  type="color"
+                  value={profile.material?.color ?? blueprintDefaults.surfaceColor}
+                  onChange={(event) => patchBlueprint({ surfaceColor: event.currentTarget.value })}
+                />
+              </label>
+              <label>
+                <span>{v05.edgeColor}</span>
+                <input
+                  type="color"
+                  value={profile.edges?.color ?? blueprintDefaults.edgeColor}
+                  onChange={(event) => patchBlueprint({ edgeColor: event.currentTarget.value })}
+                />
+              </label>
+              <label>
+                <span>{v05.backgroundColor}</span>
+                <input
+                  type="color"
+                  value={profile.backgroundColor ?? blueprintDefaults.backgroundColor}
+                  onChange={(event) => patchBlueprint({ backgroundColor: event.currentTarget.value })}
+                />
+              </label>
+            </div>
+          </div>
+        </details>
+      )}
+
+      {!comparison && settings.mode === "dither" && (
+        <details className="gg-display-mode-settings">
+          <summary>Ajustes de Dither</summary>
+          <div className="gg-display-mode-card">
+            <div className="gg-display-mode-card__head">
+              <strong>Dither</strong>
+              <button type="button" className="gg-mini-link-btn" onClick={() => resetActiveMode("dither")} title={v05.resetMode}>
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>Padrão</span>
+              </button>
+            </div>
+            <div className="gg-display-segmented" role="group" aria-label={v05.ditherMatrix}>
+              {([4, 8] as const).map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  className="gg-seg-btn"
+                  aria-pressed={ditherOpts.matrixSize === size}
+                  onClick={() => patchDither({ matrixSize: size })}
+                >
+                  Bayer {size}×{size}
+                </button>
+              ))}
+            </div>
+            <label className="gg-display-range">
+              <span>{v05.ditherIntensity} · {Math.round(ditherOpts.intensity * 100)}%</span>
+              <input
+                type="range"
+                min="0.2"
+                max="1"
+                step="0.05"
+                value={ditherOpts.intensity}
+                onChange={(event) => patchDither({ intensity: event.currentTarget.valueAsNumber })}
+              />
+            </label>
+            <label className="gg-display-range">
+              <span>{v05.ditherContrast} · {Math.round(ditherOpts.contrast * 100)}%</span>
+              <input
+                type="range"
+                min="0.6"
+                max="2"
+                step="0.05"
+                value={ditherOpts.contrast}
+                onChange={(event) => patchDither({ contrast: event.currentTarget.valueAsNumber })}
+              />
+            </label>
+            <label className="gg-display-range">
+              <span>{v05.ditherScale} · {ditherOpts.pixelScale}×</span>
+              <input
+                type="range"
+                min="1"
+                max="4"
+                step="0.5"
+                value={ditherOpts.pixelScale}
+                onChange={(event) => patchDither({ pixelScale: event.currentTarget.valueAsNumber })}
+              />
+            </label>
+            <div className="gg-v05-checks gg-v05-checks--columns">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={ditherOpts.edges}
+                  onChange={(event) => patchDither({ edges: event.currentTarget.checked })}
+                />
+                {v05.ditherEdges}
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={ditherOpts.invert}
+                  onChange={(event) => patchDither({ invert: event.currentTarget.checked })}
+                />
+                {v05.invertPalette}
+              </label>
+            </div>
+            <div className="gg-display-colors gg-display-colors--2">
+              <label>
+                <span>{v05.darkTone}</span>
+                <input
+                  type="color"
+                  value={ditherOpts.darkColor}
+                  onChange={(event) => patchDither({ darkColor: event.currentTarget.value })}
+                />
+              </label>
+              <label>
+                <span>{v05.lightTone}</span>
+                <input
+                  type="color"
+                  value={ditherOpts.lightColor}
+                  onChange={(event) => patchDither({ lightColor: event.currentTarget.value })}
+                />
+              </label>
+            </div>
+          </div>
+        </details>
+      )}
+
+      {!comparison && settings.mode === "clayStudio" && (
+        <details className="gg-display-mode-settings">
+          <summary>Ajustes de Clay</summary>
+          <div className="gg-display-mode-card">
+            <div className="gg-display-mode-card__head">
+              <strong>Clay</strong>
+              <button type="button" className="gg-mini-link-btn" onClick={() => resetActiveMode("clayStudio")} title={v05.resetMode}>
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>Padrão</span>
+              </button>
+            </div>
+            <label className="gg-display-range">
+              <span>{v05.exposure} · {Math.round(displayExposure(settings) * 100)}%</span>
+              <input
+                type="range"
+                min="0.25"
+                max="2"
+                step="0.05"
+                value={displayExposure(settings)}
+                onChange={(event) => patchClay({ exposure: event.currentTarget.valueAsNumber })}
+              />
+            </label>
+            <label className="gg-display-range">
+              <span>{v05.aoIntensity} · {Math.round((clayOpts.aoIntensity ?? clayDefaults.aoIntensity) * 100)}%</span>
+              <input
+                type="range"
+                min="0"
+                max="1.5"
+                step="0.05"
+                value={clayOpts.aoIntensity ?? clayDefaults.aoIntensity}
+                onChange={(event) => patchClay({ aoIntensity: event.currentTarget.valueAsNumber })}
+              />
+            </label>
+            <div className="gg-display-colors gg-display-colors--2">
+              <label>
+                <span>{v05.surfaceColor}</span>
+                <input
+                  type="color"
+                  value={profile.material?.color ?? clayDefaults.surfaceColor}
+                  onChange={(event) => patchClay({ surfaceColor: event.currentTarget.value })}
+                />
+              </label>
+            </div>
+          </div>
+        </details>
+      )}
+
       <label>{v05.light} · {Math.round(settings.light * 100)}%
         <input type="range" min="0.2" max="2" step="0.05" value={settings.light} onChange={(event) => patch({ light: Number(event.currentTarget.value) })} />
       </label>

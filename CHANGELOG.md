@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.14] · 02/12/2026 — Candidata editorial
+
+- Home com três vistas reais do pavilhão, biblioteca de seis estudos e documentação indexada.
+- Seletor agrupado de workspace, entrada dedicada à importação, tema claro em papel natural e miniaturas de representação geradas no viewer.
+- Timeline com etapas do manifesto, grade virtualizada de catálogo, apresentação de knolling, hierarquia revisada em quantitativos e filtro pela legenda de comparação.
+
 ## [0.9.12] · 27/11/2026 — Candidata à homologação
 
 - **Sprint C:** corrige o descarte de materiais do GTAO, evita invalidar seu programa a cada quadro e mantém o raio e a espessura de oclusão proporcionais ao modelo.

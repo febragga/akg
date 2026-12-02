@@ -183,6 +183,7 @@ try {
 
   // Check Exibição popover with Mono open
   await button(page, "Exibição").click();
+  await dialog(page, "Apresentação").getByText("Ajustes de Mono", { exact: true }).click();
   await dialog(page, "Apresentação").getByText("Mono 2.0").waitFor();
   await page.screenshot({ path: join(output, "01b-exibicao-mono.png") });
   await page.keyboard.press("Escape");
@@ -204,6 +205,7 @@ try {
   // Test unsyncing Blueprint UI theme and re-syncing
   await button(page, "Exibição").click();
   const bpDialog = dialog(page, "Apresentação");
+  await bpDialog.getByText("Ajustes de Blueprint", { exact: true }).click();
   const syncToggle = bpDialog.getByRole("checkbox", { name: "Aplicar tema Blueprint na interface", exact: true });
   await syncToggle.uncheck();
   assert.equal(await page.locator(".gg-app").getAttribute("data-graphics-theme"), null);

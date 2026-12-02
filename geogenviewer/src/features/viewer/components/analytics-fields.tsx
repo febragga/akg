@@ -66,7 +66,7 @@ export function VirtualRows<T>({ rows, label, rowHeight = 40, activeIndex = -1, 
     }
   }, [activeIndex, rowHeight]);
 
-  return <div ref={viewport} className="gg-v07-virtual" role={table ? "rowgroup" : "region"} tabIndex={0} aria-label={table ? undefined : label}
+  return <div ref={viewport} className="gg-v07-virtual" role={table ? "rowgroup" : "group"} tabIndex={0} aria-label={table ? undefined : label}
     onScroll={(event) => setScroll(event.currentTarget.scrollTop)}>
     <div role="presentation" style={{ height: rows.length * rowHeight, position: "relative" }}>
       <div role="presentation" style={{ position: "absolute", top: start * rowHeight, left: 0, right: 0 }}>

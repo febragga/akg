@@ -4,6 +4,8 @@ import type { LayoutMode, Orientation } from "../../lib/geogen/documentation/kno
 import type { CalloutKind, Leader } from "../../lib/geogen/documentation/callouts";
 
 export const v08 = {
+  presentation: "Apresentação",
+  presentPlate: "Apresentar prancha",
   knolling: "Knolling", catalog: "Catálogo", lab: "Laboratório de catálogo", labTitle: "Laboratório sintético de catálogo",
   layout: "Configurar disposição", mode: "Modo de disposição", plane: "Plano CAD", group: "Agrupar por", sort: "Ordenar por",
   renameSteps: "Renomear etapas ou categorias",

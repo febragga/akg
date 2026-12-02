@@ -123,6 +123,7 @@ try {
   await button(page, "Exibição").click();
   await display.getByRole("checkbox", { name: "Plano de chão", exact: true }).check();
   await display.getByRole("checkbox", { name: "Sombras", exact: true }).check();
+  await display.getByText("Ajustes de Clay", { exact: true }).click();
   const exposure = display.getByRole("slider", { name: /^Exposição/ });
   await exposure.press("ArrowRight");
   assert.equal(await exposure.inputValue(), "1.05");
@@ -160,6 +161,7 @@ try {
   assert.equal(await choice(dialog(page, "Apresentação"), "Exibição").inputValue(), "dither");
   assert.equal(await choice(dialog(page, "Apresentação"), "Qualidade gráfica").inputValue(), "performance");
   await choice(display, "Exibição").selectOption("clayStudio");
+  await display.getByText("Ajustes de Clay", { exact: true }).click();
   assert.equal(await exposure.inputValue(), "1.05");
   await page.keyboard.press("Escape");
   await workspace(page, "knolling");

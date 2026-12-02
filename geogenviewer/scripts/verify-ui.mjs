@@ -159,7 +159,7 @@ async function main() {
         path.join(appDir, "public/demos/contrato-exemplo.glb"),
         path.join(appDir, "public/demos/contrato-exemplo.manifest.json"),
       ]);
-    await page.locator(".gg-topbar__model .gg-badge", { hasText: /GLB \+ Manifesto/i }).waitFor({ timeout: 10000 });
+    await page.locator(".gg-drawer--right .gg-badge", { hasText: /GLB \+ Manifesto/i }).waitFor({ timeout: 10000 });
     await page.waitForTimeout(300);
 
     const searchInput = page.locator('.gg-input--search').first();
@@ -195,12 +195,12 @@ async function main() {
       ]);
     await page.getByRole("button", { name: /Abrir somente o GLB/i }).waitFor({ timeout: 5000 });
     await page.getByRole("button", { name: /Abrir somente o GLB/i }).click();
-    await page.locator(".gg-topbar__model .gg-badge", { hasText: /GLB Básico/i }).waitFor({ timeout: 5000 });
+    await page.locator(".gg-drawer--right .gg-badge", { hasText: /GLB Básico/i }).waitFor({ timeout: 5000 });
     await page.waitForTimeout(200);
 
     // V0.4 UI Audit: Load Pavilion demo, exercise Exploded View controls & capture states
     await page.goto(`${baseUrl}/viewer?demo=pavilhao`, { waitUntil: "networkidle" });
-    await page.locator(".gg-topbar__model .gg-badge", { hasText: /GLB \+ Manifesto/i }).waitFor({ timeout: 10000 });
+    await page.locator(".gg-drawer--right .gg-badge", { hasText: /GLB \+ Manifesto/i }).waitFor({ timeout: 10000 });
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(outDir, "12-v04-pavilion-assembled.png") });
 

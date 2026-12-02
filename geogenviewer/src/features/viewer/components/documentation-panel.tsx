@@ -70,8 +70,9 @@ function KnollingMotion() {
   </div>;
 }
 
-function KnollingControls({ docs, settings, selected, onFit }: {
-  docs: DocumentationWorkspace; settings: DocumentationSettings; selected: CatalogEntry | undefined; onFit: () => void;
+function KnollingControls({ docs, settings, selected, onFit, onPresent }: {
+  docs: DocumentationWorkspace; settings: DocumentationSettings; selected: CatalogEntry | undefined;
+  onFit: () => void; onPresent: () => void;
 }) {
   const layout = settings.layout;
   const units = docs.revision?.scene.sceneGraph.displayUnit ?? "mm";
@@ -109,13 +110,18 @@ function KnollingControls({ docs, settings, selected, onFit }: {
     </details>
     <div className="gg-v07-actions"><button type="button" className={actionClass}
       onClick={() => { useKnollingMotion.getState().set(1); onFit(); }}>{v08.generate}</button></div>
-    <div className="gg-v07-grid">
-      <Choice label="Câmera do knolling" value={view} options={projections} onChange={(next) => { setView(next); usePresentation.getState().access?.preset(next); }} />
-      <div className="gg-v07-actions"><button type="button" className={actionClass} onClick={onFit}>{v08.fit}</button></div>
-      {([["labels", v08.showLabels], ["groups", v08.showGroups], ["quantities", v08.showQuantities]] as const).map(([key, label]) =>
-        <label className="gg-v07-check" key={key}><input type="checkbox" checked={settings[key]}
-          onChange={(event) => { const checked = event.currentTarget.checked; docs.change((old) => ({ ...old, [key]: checked })); }} />{label}</label>)}
-    </div>
+    <section className="gg-v08-presentation" aria-labelledby="gg-knolling-presentation">
+      <h3 id="gg-knolling-presentation">{v08.presentation}</h3>
+      <div className="gg-v07-grid">
+        <Choice label="Câmera do knolling" value={view} options={projections} onChange={(next) => { setView(next); usePresentation.getState().access?.preset(next); }} />
+        <div className="gg-v07-actions"><button type="button" className={actionClass} onClick={onFit}>{v08.fit}</button></div>
+        {([["labels", v08.showLabels], ["groups", v08.showGroups], ["quantities", v08.showQuantities]] as const).map(([key, label]) =>
+          <label className="gg-v07-check" key={key}><input type="checkbox" checked={settings[key]}
+            onChange={(event) => { const checked = event.currentTarget.checked; docs.change((old) => ({ ...old, [key]: checked })); }} />{label}</label>)}
+      </div>
+      <button type="button" className={actionClass} disabled={!docs.layout.value || Boolean(docs.layout.error)}
+        onClick={() => { useKnollingMotion.getState().set(1); onFit(); onPresent(); }}>{v08.presentPlate}</button>
+    </section>
     {layout.mode === "assembly" && <details>
       <summary>{v08.renameSteps}</summary>
       <div className="gg-v07-grid">
@@ -232,7 +238,15 @@ function ItemList({ docs, revision, knolling, renderer, onSelect }: {
     }), [docs.items, placed, settings.group, view]);
   const selected = new Set(docs.selected);
   const showImages = view === "cards";
-  const height = showImages ? (settings.density === "detailed" ? 100 : settings.density === "comfortable" ? 88 : 72) : 44;
+  const height = showImages ? (settings.density === "detailed" ? 156 : settings.density === "comfortable" ? 138 : 120) : 44;
+  const cardRows = useMemo(() => {
+    if (!showImages) return [];
+    const rows: CatalogItem[][] = [];
+    for (let index = 0; index < items.length; index += 2) {
+      rows.push(items.slice(index, index + 2));
+    }
+    return rows;
+  }, [items, showImages]);
   const activeIndex = docs.selected.length ? items.findIndex((item) => item.members.some((row) => row.occurrence.id === docs.selected[0])) : -1;
   const columns = settings.columns;
   const gridStyle = { gridTemplateColumns: "minmax(145px, 1.1fr) " + columns.map(() => "minmax(100px, 1fr)").join(" "),
@@ -255,7 +269,7 @@ function ItemList({ docs, revision, knolling, renderer, onSelect }: {
       {showImages && <Thumbnail renderer={renderer} revision={revision} id={row.occurrence.id} style={settings.thumbnail} />}
       <span className="gg-v08-item__text"><strong title={name}>{name}</strong>
         <small>{metadata}</small></span>
-      <span>× {item.quantity}</span>
+      <span className="gg-v08-item__quantity gg-mono">× {item.quantity}</span>
     </button>;
   };
   return <section aria-label={v08.parts}>
@@ -267,7 +281,11 @@ function ItemList({ docs, revision, knolling, renderer, onSelect }: {
         </div>
         <VirtualRows rows={items} table label={v08.catalog} rowHeight={height} activeIndex={activeIndex} render={render} />
       </div>
-    </div> : <VirtualRows rows={items} label={v08.parts} rowHeight={height} activeIndex={activeIndex} render={render} />}
+    </div> : showImages ? <VirtualRows rows={cardRows} label={v08.parts}
+      rowHeight={height} activeIndex={Math.floor(activeIndex / 2)}
+      render={(row) => <div className="gg-v08-card-row" key={row[0].key}>
+        {row.map((item, column) => render(item, column))}
+      </div>} /> : <VirtualRows rows={items} label={v08.parts} rowHeight={height} activeIndex={activeIndex} render={render} />}
   </section>;
 }
 
@@ -324,10 +342,10 @@ function CalloutControls({ docs, selected, settings }: { docs: DocumentationWork
   </details>;
 }
 
-export function DocumentationPanel({ docs, peer, knolling, renderer, counterpart, onSelect, onIsolate, onLocate, onFit }: {
+export function DocumentationPanel({ docs, peer, knolling, renderer, counterpart, onSelect, onIsolate, onLocate, onFit, onPresent }: {
   docs: DocumentationWorkspace; peer: Revision | null; knolling: boolean; renderer: RenderDocumentationImage | null;
   counterpart: Counterpart; onSelect: (ids: string[]) => void; onIsolate: (ids: string[]) => void;
-  onLocate: (ids: string[], step?: number | null) => void; onFit: (ids?: string[]) => void;
+  onLocate: (ids: string[], step?: number | null) => void; onFit: (ids?: string[]) => void; onPresent: () => void;
 }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -386,7 +404,7 @@ export function DocumentationPanel({ docs, peer, knolling, renderer, counterpart
 
   return <aside ref={root} className="gg-v07-panel gg-v08-panel" aria-label={title}>
     <header className="gg-v07-panel-title"><Boxes size={17} aria-hidden="true" /><h2>{title}</h2></header>
-    {knolling ? <KnollingControls docs={docs} settings={settings} selected={selected} onFit={() => onFit()} /> :
+    {knolling ? <KnollingControls docs={docs} settings={settings} selected={selected} onFit={() => onFit()} onPresent={onPresent} /> :
       <CatalogControls docs={docs} settings={settings.catalog} peer={peer} />}
     <ItemList docs={docs} revision={revision} knolling={knolling} renderer={renderer} onSelect={onSelect} />
     <details>
