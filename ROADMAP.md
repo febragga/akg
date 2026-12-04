@@ -1,8 +1,26 @@
 # GeoGenViewer — roadmap
 
-**Revisão** 0.8.0 · 26/11/2026
+**Revisão** V0.10 · 04/12/2026
 
-**Estado** Versão `0.8.0` consolidada na branch `main`. Validação do `GeoGenExporter` no Rhino 8 real, teste em tablet físico e inspeção com modelo real autorizado da Casa Gerassi permanecem pendentes. Revisão de UI (incluindo cabeçalho da home) e otimização de 10k draw calls/poses/rótulos previstas para V0.9.
+**Estado** Base estável local `main` na V0.9.14. A fundação AKG V0.10 segue na branch `feat/v0.10-akg-core-foundation`. Homologação do GeoGenExporter no Rhino 8, ensaio em tablet físico e teste com modelo autorizado da Casa Gerassi continuam pendentes.
+
+## Roadmap AKG
+
+| Fase | Versão | Entrega |
+|---|---|---|
+| Núcleo e interoperabilidade | V0.10 | Registro e adaptador GLB/glTF, geometria e semântica, capacidades, perfis e ciclo de recursos, estudos IFC/3DM/SKP, exportação estática e estratégias offline e cloud |
+| Núcleo e interoperabilidade | V0.11 | Rhino 3DM, layers, GUIDs, blocos, materiais, curvas, render meshes, metadados e diagnóstico de geometria parcial |
+| Núcleo e interoperabilidade | V0.12 | OpenBIM, IFC2x3 e IFC4, investigação IFC4.3, relações espaciais, psets/Qto, inspeção BIM e filtros |
+| Núcleo e interoperabilidade | V0.13 | SketchUp SKP, grupos/componentes, instâncias, tags, materiais, texturas, cenas e diagnóstico |
+| Núcleo e interoperabilidade | V0.14 | Cache e representações processadas, persistência, carregamento progressivo e avaliação de pacote de projeto |
+| Experiência arquitetônica | V0.15 | Markup, Walk, Presentation, BIM Explorer/Quantify/Compare e federação inicial |
+| Experiência arquitetônica | V0.16 | Interação tablet, toque e caneta, modos portrait e landscape e apresentação |
+| Experiência arquitetônica | V0.17 | PWA, Android Alpha, arquivos e compartilhamento nativos, offline e atualização |
+| Projetos conectados | V0.18 | Biblioteca e sincronização opcionais, autorização, revisões, dados offline |
+| Projetos conectados | V0.19 | PDF e desenhos associados, issues, avaliação BCF, apresentação integrada |
+| Consolidação | V1.0 | Web e Android, GLB/glTF, 3DM, SKP e IFC obrigatórios, toolkit, projetos conectados, estabilidade e GeoGen |
+
+O [relatório V0.10](docs/v010/TECHNICAL_REPORT.md) registra critérios e validação. Os marcos históricos abaixo preservam a sequência da entrega GeoGen.
 
 ## 1. Prioridade
 
@@ -19,8 +37,8 @@ Entregar um visualizador capaz de demonstrar o protótipo da Casa Gerassi em tab
 | v0.6 | Corte, medições e documentação técnica | P1 | Implementado localmente |
 | v0.7 | Protótipos, comparações e quantitativos | P2 | Implementado e consolidado na `main` (`v0.7.0`). Ver [relatório](V07_IMPLEMENTATION_REPORT.md). |
 | v0.8 | Knolling, catálogo e documentação | P2 | Implementado e consolidado na `main` (`v0.8.0`). Ver [relatório](V08_IMPLEMENTATION_REPORT.md). |
-| v0.9 | Desempenho, robustez e acessibilidade | P1 | A fazer |
-| v1.0 | Publicação estável e validação | P1 | A fazer |
+| v0.9 | Desempenho, robustez e acessibilidade | P1 | Candidata editorial na main, homologação em dispositivo pendente |
+| v1.0 | Consolidação web e Android com quatro formatos | P1 | Planejada no roadmap AKG |
 | v2.x | Parametrização e novos adaptadores | Futuro | Backlog |
 
 Responsividade, segurança e testes são transversais desde a primeira versão; v0.9 é uma rodada de consolidação, não o primeiro teste mobile.
@@ -124,7 +142,7 @@ A sprint amplia o marco de montagem anterior com gestão de vistas, filtros e mo
 ## 3. Backlog futuro
 
 - Suporte direto a `.3dm` via biblioteca compatível (avaliar fidelidade, tamanho, blocos, WASM e custo de integração).
-- Importadores IFC, Blender e Grasshopper; interoperabilidade e versionamento de modelos.
+- Conectores adicionais para Blender e Grasshopper e evolução do versionamento de modelos após os adaptadores prioritários do roadmap AKG.
 - PWA offline, armazenamento local opcional, compartilhamento autenticado e links por projeto.
 - Rhino Compute ou serviço paramétrico, sujeito a licenciamento, custo e segurança.
 - Integração com agentes de IA por ferramentas bem delimitadas; nunca execução arbitrária de scripts enviados.

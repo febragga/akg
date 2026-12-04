@@ -3069,13 +3069,15 @@ body:has(.gg-app[data-graphics-theme="blueprint"]) .gg-tree-row--dragover {
   line-height: 1.45;
 }
 .gg-v05-error { color: var(--gg-danger, var(--gg-text-primary)); }
-.gg-v05-stats {
+.gg-v05-stats,
+.gg-import-stats {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 4px 12px;
   margin: 2px 0;
 }
-.gg-v05-stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+.gg-v05-stats dd,
+.gg-import-stats dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 .gg-assembly {
   display: grid;

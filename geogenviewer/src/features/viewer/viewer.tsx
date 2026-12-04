@@ -18,14 +18,12 @@ import {
 } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { maxGlbBytes } from "../../lib/geogen/importers/glb";
+import { modelImportRegistry, type ImportedScene } from "../../lib/geogen/importers/akg-gltf";
+import type { ImportProgress } from "../../lib/akg/import";
+import { modelFilePattern, readLocalBytes } from "./state/local-model-file";
 import { defaultHiddenIds, hiddenByFilters, visibleIds } from "../../lib/geogen/domain/visibility";
 import { captureRevision, type Revision } from "../../lib/geogen/revisions/revision";
 import { catalogEntries } from "../../lib/geogen/documentation/catalog";
-import {
-  importGlbBasicPackage,
-  importGlbWithManifestPackage,
-  type LoadedScenePackage,
-} from "../../lib/geogen/importers/package";
 import {
   ManifestValidationError,
   maxManifestBytes,
@@ -156,7 +154,7 @@ const panelPrefsStore = {
 };
 
 function isKnownUserError(message: string): boolean {
-  return /^(O arquivo|Selecione|O GLB|A versão|Exporte|A cena|Manifesto|Incompatibilidade|Conflito|Referência)/.test(
+  return /^(O arquivo|O modelo|Selecione|O GLB|O glTF|A versão|Exporte|A cena|Manifesto|Incompatibilidade|Conflito|Referência|Formato)/.test(
     message
   );
 }
@@ -175,13 +173,16 @@ export function Viewer() {
   const dragDepthRef = useRef(0);
 
   const [loaded, setLoaded] = useState<{
-    scenePackage: LoadedScenePackage;
+    scenePackage: ImportedScene;
     revision: Revision;
     name: string;
     id: number;
     loadTime: number;
   }>();
   const [status, setStatus] = useState("");
+  const reportImportProgress = useCallback(({ phase }: ImportProgress) => {
+    if (phase !== "complete") setStatus(copy.importStages[phase]);
+  }, []);
   const [error, setError] = useState("");
   const [pendingFallback, setPendingFallback] = useState<PendingFallback | null>(
     null
@@ -337,6 +338,7 @@ export function Viewer() {
   useEffect(() => () => {
     requestRef.current += 1;
     abortRef.current?.abort();
+    useAppSettings.getState().clearModelPerformance();
   }, []);
 
   useEffect(() => {
@@ -362,13 +364,19 @@ export function Viewer() {
 
   const activatePackage = useCallback(
     (
-      scenePackage: LoadedScenePackage,
+      scenePackage: ImportedScene,
       displayName: string,
       id: number,
       captured?: Revision,
       demoKind: RecentDemoKind = null
     ) => {
-      const revision = captured ?? captureRevision(scenePackage);
+      let revision: Revision;
+      try {
+        revision = captured ?? captureRevision(scenePackage);
+      } catch (error) {
+        scenePackage.dispose();
+        throw error;
+      }
       const priorWorkspace = useViewerStore.getState().workspace;
       useAssembly.getState().initialize(scenePackage.manifest ?? null);
       useOrganizationStore.getState().initializeForRevision(scenePackage.sceneGraph, {
@@ -379,8 +387,9 @@ export function Viewer() {
       });
       usePresentation.getState().resetViews();
       useAppSettings.getState().evaluateLargeModel(
-        scenePackage.sceneGraph.totalTriangles,
-        scenePackage.sceneGraph.componentOrder.length
+        scenePackage.complexity.triangles,
+        scenePackage.sceneGraph.componentOrder.length,
+        scenePackage.complexity,
       );
       useInspection.getState().load(scenePackage);
       setLoaded({ scenePackage, revision, name: displayName, id, loadTime: performance.now() - loadStartedAt.current });
@@ -409,21 +418,24 @@ export function Viewer() {
   const openFiles = useCallback(
     async (files: File[]) => {
       abortRef.current?.abort();
-      abortRef.current = null;
+      const controller = new AbortController();
+      abortRef.current = controller;
       const id = ++requestRef.current;
       setStatus("");
       loadStartedAt.current = performance.now();
       setError("");
       setPendingFallback(null);
 
-      const glbFiles = files.filter((f) => f.name.toLowerCase().endsWith(".glb"));
+      const glbFiles = files.filter((file) => modelFilePattern.test(file.name));
       const jsonFiles = files.filter((f) => f.name.toLowerCase().endsWith(".json") && f.name.toLowerCase() !== "export_report.json");
 
       if (glbFiles.length === 0 && jsonFiles.length > 0) {
+        abortRef.current = null;
         setError(copy.jsonNeedsGlb);
         return;
       }
       if (glbFiles.length !== 1 || jsonFiles.length > 1) {
+        abortRef.current = null;
         setError(copy.onlyOneGlbWarning);
         return;
       }
@@ -438,18 +450,17 @@ export function Viewer() {
           throw new Error(copy.tooLarge);
         }
 
-        const glbBytes = await glbFile.arrayBuffer();
-        const jsonBytes = jsonFile ? await jsonFile.arrayBuffer() : null;
+        const [glbBytes, jsonBytes] = await Promise.all([
+          readLocalBytes(glbFile, controller.signal),
+          jsonFile ? readLocalBytes(jsonFile, controller.signal) : null,
+        ]);
+        const options = { signal: controller.signal, onProgress: reportImportProgress };
         if (id !== requestRef.current) return;
 
         setStatus(copy.decoding);
         if (jsonBytes) {
           try {
-            const pkg = await importGlbWithManifestPackage(
-              glbBytes,
-              jsonBytes,
-              glbFile.name
-            );
+            const pkg = await modelImportRegistry.open({ bytes: glbBytes, manifest: jsonBytes, name: glbFile.name }, options);
             if (id !== requestRef.current) {
               pkg.dispose();
               return;
@@ -475,7 +486,7 @@ export function Viewer() {
           return;
         }
 
-        const pkg = await importGlbBasicPackage(glbBytes, glbFile.name);
+        const pkg = await modelImportRegistry.open({ bytes: glbBytes, name: glbFile.name }, options);
         if (id !== requestRef.current) {
           pkg.dispose();
           return;
@@ -487,14 +498,20 @@ export function Viewer() {
           setError(isKnownUserError(message) ? message : copy.invalid);
         }
       } finally {
-        if (id === requestRef.current) setStatus("");
+        if (id === requestRef.current) {
+          abortRef.current = null;
+          setStatus("");
+        }
       }
     },
-    [activatePackage]
+    [activatePackage, reportImportProgress]
   );
 
   const openBasicFallback = useCallback(async () => {
     if (!pendingFallback) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     const id = ++requestRef.current;
     loadStartedAt.current = performance.now();
     const { fileName, glbBytes } = pendingFallback;
@@ -502,7 +519,8 @@ export function Viewer() {
     setError("");
     setStatus(copy.decoding);
     try {
-      const pkg = await importGlbBasicPackage(glbBytes, fileName);
+      const pkg = await modelImportRegistry.open({ bytes: glbBytes, name: fileName },
+        { signal: controller.signal, onProgress: reportImportProgress });
       if (id !== requestRef.current) {
         pkg.dispose();
         return;
@@ -514,9 +532,12 @@ export function Viewer() {
         setError(isKnownUserError(message) ? message : copy.invalid);
       }
     } finally {
-      if (id === requestRef.current) setStatus("");
+      if (id === requestRef.current) {
+        abortRef.current = null;
+        setStatus("");
+      }
     }
-  }, [activatePackage, pendingFallback]);
+  }, [activatePackage, pendingFallback, reportImportProgress]);
 
   const cancelActiveLoad = useCallback(() => {
     requestRef.current += 1;
@@ -544,7 +565,8 @@ export function Viewer() {
           });
           if (id !== requestRef.current || controller.signal.aborted) return;
           setStatus(copy.decoding);
-          const pkg = await importGlbBasicPackage(glbBytes, "estrutura.glb");
+          const pkg = await modelImportRegistry.open({ bytes: glbBytes, name: "estrutura.glb" },
+            { signal: controller.signal, onProgress: reportImportProgress });
           if (id !== requestRef.current || controller.signal.aborted) {
             pkg.dispose();
             return;
@@ -577,11 +599,8 @@ export function Viewer() {
         ]);
         if (id !== requestRef.current || controller.signal.aborted) return;
         setStatus(copy.decoding);
-        const pkg = await importGlbWithManifestPackage(
-          glbBytes,
-          jsonBytes,
-          fileName
-        );
+        const pkg = await modelImportRegistry.open({ bytes: glbBytes, manifest: jsonBytes, name: fileName },
+          { signal: controller.signal, onProgress: reportImportProgress });
         if (id !== requestRef.current || controller.signal.aborted) {
           pkg.dispose();
           return;
@@ -606,7 +625,7 @@ export function Viewer() {
         }
       }
     },
-    [activatePackage]
+    [activatePackage, reportImportProgress]
   );
 
   const loadRevisionLab = useCallback(() => {
@@ -658,6 +677,8 @@ export function Viewer() {
     setReversed(false);
     if (!removePrimary) { secondary.release(); return; }
     const remaining = secondary.release(false);
+    abortRef.current?.abort();
+    abortRef.current = null;
     const id = ++requestRef.current;
     setStatus("");
     setError("");
@@ -668,6 +689,7 @@ export function Viewer() {
     } else {
       setLoaded(undefined);
       setSceneGraph(null);
+      useAppSettings.getState().clearModelPerformance();
       useAssembly.getState().initialize(null);
       useInspection.getState().load(null);
       usePresentation.getState().resetViews();
@@ -1199,7 +1221,7 @@ export function Viewer() {
 
         <input
           type="file"
-          accept=".glb,model/gltf-binary,.json,application/json"
+          accept=".glb,.gltf,model/gltf-binary,model/gltf+json,.json,application/json"
           multiple
           aria-label={copy.open}
           ref={inputRef}

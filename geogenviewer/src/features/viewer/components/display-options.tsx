@@ -15,9 +15,12 @@ import {
   type DitherModeOptions,
   type MonoModeOptions,
 } from "../scene/display-profiles";
-import { usePresentation, type DisplayMode, type DisplaySettings, type GraphicsQuality } from "../state/presentation-store";
+import { usePresentation, type DisplayMode, type DisplaySettings } from "../state/presentation-store";
+import type { PerformanceProfile } from "../../../lib/akg/performance";
+import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
+import { ImportDiagnostics, performanceProfiles } from "./import-diagnostics";
 import { useAppSettings } from "../state/settings-store";
-import { displayModes, qualities, v05 } from "../v05-copy";
+import { displayModes, v05 } from "../v05-copy";
 import { downloadFile } from "./download-file";
 
 const switches = ["grid", "axes", "ground", "shadows", "edges"] as const;
@@ -33,12 +36,14 @@ const secondaryModes: DisplayMode[] = [
   "material", "wireframe", "xray", "layer", "category", "semanticMaterial",
 ];
 
-export function DisplayOptions({ count, loadTime, onReset, comparison = false }: {
-  count: number; loadTime: number; onReset: () => void; comparison?: boolean;
+export function DisplayOptions({ model, loadTime, onReset, comparison = false }: {
+  model: ImportedScene; loadTime: number; onReset: () => void; comparison?: boolean;
 }) {
   const settings = usePresentation((state) => state.display);
   const patch = usePresentation((state) => state.patchDisplay);
   const preferences = useAppSettings((state) => state.patchPreferences);
+  const chosenProfile = useAppSettings((state) => state.graphicsQuality);
+  const largeModelReason = useAppSettings((state) => state.largeModelReason);
   const access = usePresentation((state) => state.access);
   const [transparent, setTransparent] = useState(false);
   const [resolution, setResolution] = useState(1920);
@@ -426,21 +431,24 @@ export function DisplayOptions({ count, loadTime, onReset, comparison = false }:
         <input type="range" min="0.1" max="1" step="0.05" value={settings.opacity} onChange={(event) => patch({ opacity: Number(event.currentTarget.value) })} />
       </label>
       <label>{v05.quality}
-        <select value={settings.quality} onChange={(event) => preferences({ graphicsQuality: event.currentTarget.value as GraphicsQuality })}>
-          {Object.entries(qualities).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+        <select value={chosenProfile} onChange={(event) => preferences({ graphicsQuality: event.currentTarget.value as PerformanceProfile })}>
+          {Object.entries(performanceProfiles).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
         </select>
       </label>
       <div className="gg-v05-checks">
         <label><input type="checkbox" checked={diagnostics} onChange={(event) => setDiagnostics(event.currentTarget.checked)} />{v05.diagnostics}</label>
-        {diagnostics && <dl className="gg-v05-stats">
+        {diagnostics && <>
+        <ImportDiagnostics model={model} chosen={chosenProfile} applied={settings.quality} largeModelReason={largeModelReason} />
+        <dl className="gg-v05-stats">
           <dt>FPS em atividade</dt><dd>{stats?.fps ? Math.round(stats.fps) : "—"}</dd>
           <dt>Draw calls</dt><dd>{stats?.draws ?? "—"}</dd>
           <dt>Triângulos</dt><dd>{stats?.triangles ?? "—"}</dd>
           <dt>Geometrias</dt><dd>{stats?.geometries ?? "—"}</dd>
           <dt>Materiais</dt><dd>{stats?.materials ?? "—"}</dd>
-          <dt>Componentes</dt><dd>{count}</dd>
+          <dt>Componentes</dt><dd>{model.sceneGraph.componentOrder.length}</dd>
           <dt>Carga do modelo</dt><dd>{Math.round(loadTime)} ms</dd>
-        </dl>}
+        </dl>
+        </>}
       </div>
       <h3 className="gg-v05-subtitle">{v05.exportPng}</h3>
       <label>{v05.resolution}

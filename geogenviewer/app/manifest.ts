@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
 import { GEOGEN_BRAND_BLUE } from "../src/lib/geogen/version";
+import { product } from "../src/lib/akg/product";
+
+export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "GeoGenViewer",
-    short_name: "GeoGenViewer",
+    name: product.publicName,
+    short_name: product.publicName,
     description:
       "Visualizador web local para modelos arquitetônicos, geometria computacional, montagem e fabricação digital.",
     start_url: "/",

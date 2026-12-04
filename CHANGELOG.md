@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0] · 04/12/2026 — Fundação AKG
+
+- Registro de importadores para GLB e glTF autocontido, com fases, cancelamento e limites de pré-validação.
+- Projeção de geometria e semântica escopadas, capacidades por modelo e diagnóstico no menu Exibição.
+- Perfil Automático por complexidade e atividade do renderer, com seleção manual de Eco, Equilibrada e Alta definição.
+- Exportação estática opcional e laboratório separado para IFC, 3DM e SKP. [Relatório técnico](docs/v010/TECHNICAL_REPORT.md)
+
 ## [0.9.14] · 02/12/2026 — Candidata editorial
 
 - Home com três vistas reais do pavilhão, biblioteca de seis estudos e documentação indexada.

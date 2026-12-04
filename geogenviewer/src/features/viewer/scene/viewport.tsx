@@ -25,6 +25,8 @@ import { activeClipping, InspectionScene } from "./inspection-scene";
 import { AssemblyPose } from "../../../lib/geogen/assembly/pose";
 import { useAssembly } from "../state/assembly-store";
 import { usePresentation } from "../state/presentation-store";
+import { useAppSettings } from "../state/settings-store";
+import { createFrameMonitor } from "../../../lib/akg/performance";
 import { useOrganizationStore } from "../state/organization-store";
 import { resolveOrganizationView } from "../../../lib/geogen/organization/operations";
 import { useViewerStore } from "../state/viewer-store";
@@ -55,7 +57,7 @@ function ViewportLighting({ target, sphere, span }: { target: Object3D; sphere: 
   const lightRef = useRef<DirectionalLight>(null);
   const budget = graphicBudget(settings.quality, layout !== "single" && maximized === null ? 2 : 1, width < 640);
   const profile = resolveDisplayProfile(settings);
-  const shadows = settings.shadows && !profile.unlit;
+  const shadows = settings.shadows && settings.quality !== "performance" && !profile.unlit;
   const lighting = profile.lighting ?? defaultLighting;
   const radius = profile.shadows?.radius ?? 1;
   const shadowSize = budget.shadowSize;
@@ -772,6 +774,23 @@ class RenderBoundary extends Component<
   }
 }
 
+function ObservePerformance() {
+  const selected = useAppSettings((state) => state.graphicsQuality);
+  const ceiling = useAppSettings((state) => state.automaticCeiling);
+  const monitor = useMemo(() => selected === "auto" ? createFrameMonitor(ceiling) : null, [ceiling, selected]);
+  const invalidate = useThree((state) => state.invalidate);
+  useFrame((_, delta) => {
+    if (!monitor) return;
+    const sample = monitor.sample(delta, performance.now(), ceiling);
+    const presentation = usePresentation.getState();
+    if (sample && presentation.display.quality !== sample.quality) {
+      presentation.patchDisplay({ quality: sample.quality });
+      invalidate();
+    }
+  });
+  return null;
+}
+
 export default function Viewport({
   scenePackage,
   command,
@@ -861,10 +880,11 @@ export default function Viewport({
         fallback={fallback}
         frameloop="demand"
         dpr={budget.dpr === 1 ? 1 : [1, budget.dpr]}
-        shadows={settings.shadows && (!profile.unlit || comparison) ? { type: PCFShadowMap } : false}
+        shadows={settings.shadows && settings.quality !== "performance" && (!profile.unlit || comparison) ? { type: PCFShadowMap } : false}
         role="region"
         aria-label="Modelo tridimensional"
       >
+        <ObservePerformance key={scenePackage.model.scene.uuid} />
         <DocumentationRenderer attach={onDocumentationRenderer} />
         {comparison ? <ComparisonScene {...comparison} command={command} acceptCommand={acceptCommand} mode={mode} onContextLost={onContextLost} /> : <>
         <ViewportLighting target={lightTarget} sphere={sphere} span={span} />

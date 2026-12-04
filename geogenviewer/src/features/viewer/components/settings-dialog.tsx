@@ -7,7 +7,9 @@ import {
 } from "../../../lib/geogen/version";
 import { clearRecentProjects, readRecentProjects } from "../../home/recent-projects";
 import { useOrganizationStore } from "../state/organization-store";
-import { usePresentation, type GraphicsQuality } from "../state/presentation-store";
+import { usePresentation } from "../state/presentation-store";
+import type { PerformanceProfile } from "../../../lib/akg/performance";
+import { performanceProfiles } from "./import-diagnostics";
 import {
   useAppSettings,
   type DisplayUnitSystem,
@@ -49,6 +51,7 @@ export function SettingsDialog({
   const resetPreferences = useAppSettings((s) => s.resetPreferences);
 
   const display = usePresentation((s) => s.display);
+  const chosenProfile = useAppSettings((s) => s.graphicsQuality);
   const patchDisplay = usePresentation((s) => s.patchDisplay);
   const syncTarget = usePresentation((s) => s.syncTarget);
   const syncZoom = usePresentation((s) => s.syncZoom);
@@ -206,14 +209,12 @@ export function SettingsDialog({
               <label>
                 Qualidade gráfica do renderer
                 <select
-                  value={display.quality}
+                  value={chosenProfile}
                   onChange={(event) =>
-                    useAppSettings.getState().patchPreferences({ graphicsQuality: event.currentTarget.value as GraphicsQuality })
+                    useAppSettings.getState().patchPreferences({ graphicsQuality: event.currentTarget.value as PerformanceProfile })
                   }
                 >
-                  <option value="performance">Desempenho (DPR 1x, ideal para modelos grandes)</option>
-                  <option value="balanced">Equilibrada (DPR até 1.5x)</option>
-                  <option value="high">Alta definição (DPR até 2x)</option>
+                  {Object.entries(performanceProfiles).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
               </label>
               <label className="gg-settings-check">

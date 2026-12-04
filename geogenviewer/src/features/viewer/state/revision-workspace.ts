@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { maxGlbBytes } from "../../../lib/geogen/importers/glb";
-import { importGlbBasicPackage, importGlbWithManifestPackage } from "../../../lib/geogen/importers/package";
+import { modelImportRegistry, type ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
+import { modelFilePattern, readLocalBytes } from "./local-model-file";
 import { maxManifestBytes } from "../../../lib/geogen/validation/manifest";
 import { prepareDiff, type Diff, type DiffStatus } from "../../../lib/geogen/revisions/diff";
 import type { InspectionEntry } from "../../../lib/geogen/revisions/inspection";
@@ -29,12 +30,14 @@ export interface CompareDisplay {
 const initialDisplay: CompareDisplay = { mode: "side", side: "base", visible: { base: true, comparison: true },
   opacity: { base: 1, comparison: 0.58 }, colors: diffColors, semantic: true, context: false, sync: true, isolate: false };
 
+type ImportedRevision = Revision & { scene: ImportedScene };
+
 export function useSecondaryRevision() {
-  const current = useRef<Revision | null>(null);
+  const current = useRef<ImportedRevision | null>(null);
   const token = useRef(0);
   const abort = useRef<AbortController | null>(null);
   const retired = useRef<Revision[]>([]);
-  const [revision, setRevision] = useState<Revision | null>(null);
+  const [revision, setRevision] = useState<ImportedRevision | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => () => {
@@ -72,10 +75,10 @@ export function useSecondaryRevision() {
     try {
       const { glb, manifest, name } = await read(controller.signal);
       if (request !== token.current) return;
-      const scene = manifest ? await importGlbWithManifestPackage(glb, manifest, name) : await importGlbBasicPackage(glb, name);
+      const scene = await modelImportRegistry.open({ name, bytes: glb, manifest: manifest ?? undefined }, { signal: controller.signal });
       if (request !== token.current) { scene.dispose(); return; }
-      let next: Revision;
-      try { next = captureRevision(scene); } catch (cause) { scene.dispose(); throw cause; }
+      let next: ImportedRevision;
+      try { next = { ...captureRevision(scene), scene }; } catch (cause) { scene.dispose(); throw cause; }
       const previous = current.current;
       current.current = next;
       setRevision(next);
@@ -91,13 +94,13 @@ export function useSecondaryRevision() {
   }
 
   async function files(files: File[]) {
-    return load(async () => {
-      const glbs = files.filter((file) => /\.glb$/i.test(file.name));
+    return load(async (signal) => {
+      const glbs = files.filter((file) => modelFilePattern.test(file.name));
       const manifests = files.filter((file) => /\.json$/i.test(file.name) && file.name !== "export_report.json");
-      if (glbs.length !== 1 || manifests.length > 1) throw new Error("Selecione um GLB e, opcionalmente, um manifesto.");
+      if (glbs.length !== 1 || manifests.length > 1) throw new Error("Selecione um GLB ou glTF autocontido. O manifesto acompanha apenas o GLB.");
       const [file] = glbs, [json] = manifests;
       if (file.size > maxGlbBytes || (json && json.size > maxManifestBytes)) throw new Error("Arquivo excede o limite de importação.");
-      const [glb, manifest] = await Promise.all([file.arrayBuffer(), json?.arrayBuffer() ?? null]);
+      const [glb, manifest] = await Promise.all([readLocalBytes(file, signal), json ? readLocalBytes(json, signal) : null]);
       return { glb, manifest, name: file.name };
     });
   }
