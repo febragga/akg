@@ -27,6 +27,7 @@ import { ActionTooltip } from "./ui-tooltip";
 interface ViewerTopbarProps {
   modelName?: string;
   partialImport?: boolean;
+  experimentalImport?: boolean;
   isBusy: boolean;
   leftOpen: boolean;
   rightOpen: boolean;
@@ -54,6 +55,7 @@ const WORKSPACE_FAMILIES: { id: string; label: string; items: Workspace[] }[] = 
 export function ViewerTopbar({
   modelName,
   partialImport,
+  experimentalImport,
   isBusy,
   leftOpen,
   rightOpen,
@@ -88,6 +90,7 @@ export function ViewerTopbar({
         <span className="gg-topbar__divider" aria-hidden="true" />
         <div className="gg-topbar__model">
           <h1 className="gg-topbar__title" title={modelName}>{modelName ?? copy.noModel}</h1>
+          {experimentalImport && <span className="gg-badge gg-badge--neutral gg-topbar__experimental" title="Importação SketchUp experimental">Experimental</span>}
           {partialImport && <span className="gg-badge gg-badge--neutral" title="Importação com limitações">{copy.rhinoPartialShort}</span>}
         </div>
       </div>

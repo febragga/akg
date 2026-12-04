@@ -1,11 +1,19 @@
 # GeoGenViewer — handoff
 
-- **Versão** `0.12.0` · Fundação OpenBIM
+- **Versão** `0.13.0` · Importação SketchUp experimental
 - **Data** 04/12/2026
-- **Branch** `feat/v0.12-openbim-foundation`, a partir de `7835712` (candidata V0.11)
+- **Branch** `feat/v0.13-sketchup-native-import`, a partir de `b08e29e` (candidata V0.12)
 - **Responsável pelas decisões** Fernando Braga
 
-## Entrega AKG V0.12
+## Entrega AKG V0.13
+
+A abertura de SKP clássico e VFF usa OpenSKP 1.8.0 em Worker local sob demanda. O renderer existente recebe geometrias de definição compartilhadas, ocorrências selecionáveis, materiais por lado e arestas nativas. A árvore mostra componentes e tags. Há inspetor, cenas importadas, quantitativos por definição e diagnóstico JSON.
+
+A API C do SketchUp 2026 conferiu dez arquivos, incluindo furo, espelhamento e repetição. A candidata passou lint, tipos, 106 testes, regressões de GLB, Rhino e IFC, builds padrão e estático e smoke em quatro tamanhos com Chrome e Edge. As capturas, medições e relatórios brutos ficam em `geogenviewer/test-results/v013/`. [Relatório técnico e matriz de aceite](docs/v013/TECHNICAL_REPORT.md)
+
+**Continuidade.** A V0.14 pode experimentar um cache versionado por fonte, política e recursos, com pré-processamento desktop e carregamento progressivo. Tablet físico, Android WebView, abertura offline e fidelidade de cenas, texturas complexas e comparação SKP ainda precisam de validação ou implementação. O benchmark SKP de 10.000 ocorrências mostrou compartilhamento de buffers e custo elevado de chamadas de desenho. O próximo protótipo deve medir batching que preserve seleção, lados e arestas.
+
+## Histórico AKG V0.12
 
 O viewer abre IFC2x3 e IFC4 localmente, com web-ifc em Worker sob demanda. Entidades, GlobalIds, estrutura espacial, tipos, Psets, Qtos, materiais e relações continuam acessíveis mesmo quando o objeto carece de geometria. O Explorer e o Inspector BIM reutilizam os painéis existentes. Quantitativos usam valores declarados e cobertura, com CSV, e a visualização temática reaproveita as cores do renderer.
 

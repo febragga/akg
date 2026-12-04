@@ -2182,7 +2182,7 @@ a {
 
 @media (max-width: 920px) {
   .gg-cmd-trigger,
-  .gg-topbar__model .gg-badge {
+  .gg-topbar__model .gg-badge:not(.gg-topbar__experimental) {
     display: none;
   }
 }

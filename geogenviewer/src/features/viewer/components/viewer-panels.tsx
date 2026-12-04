@@ -3,7 +3,7 @@
 import { componentIdentity, componentLabel } from "../../../lib/geogen/domain/component-identity.ts";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Drawer } from "vaul";
-import { IfcExplorer, IfcInspector } from "./ifc-panels";
+import dynamic from "next/dynamic";
 import {
   computeVisibilityState,
   type ComponentRecord,
@@ -599,7 +599,7 @@ export function StructureContent({
             {(
               [
                 ["hierarchy", copy.treeTabComponents],
-                ["layers", bim ? "Espacial" : copy.treeTabLayers],
+                ["layers", bim ? "Espacial" : sceneGraph?.mode === "skp" ? "Tags" : copy.treeTabLayers],
                 ["groups", bim ? "Classes" : copy.treeTabGroups],
               ] as [TreeTab, string][]
             ).map(([tabKey, tabLabel]) => (
@@ -816,7 +816,7 @@ export function StructureContent({
             <span className="gg-tree-meta-bar__summary">
               {sceneGraph.mode === "manifest-full"
                 ? copy.structureLoadedManifestSummary
-                : sceneGraph.mode === "rhino" ? copy.modeRhino : sceneGraph.mode === "ifc" ? copy.modeIfc : copy.structureLoadedBasicSummary}
+                : sceneGraph.mode === "rhino" ? copy.modeRhino : sceneGraph.mode === "ifc" ? copy.modeIfc : sceneGraph.mode === "skp" ? "SketchUp · experimental" : copy.structureLoadedBasicSummary}
               {" · "}
               <span className="gg-mono">{sceneGraph.componentOrder.length}</span>
             </span>
@@ -1359,6 +1359,10 @@ function SingleComponentDetails({
   );
 }
 
+const IfcExplorer = dynamic(() => import("./ifc-panels").then((module) => module.IfcExplorer));
+const IfcInspector = dynamic(() => import("./ifc-panels").then((module) => module.IfcInspector));
+const SkpInspector = dynamic(() => import("./sketchup-panels").then((module) => module.SkpInspector));
+
 export function PropertiesContent({
   onFrameIds,
 }: {
@@ -1367,6 +1371,7 @@ export function PropertiesContent({
   const sceneGraph = useViewerStore((s) => s.sceneGraph);
   const selectedIds = useViewerStore((s) => s.selectedIds);
   const explodedBoundsMeters = useViewerStore((s) => s.explodedBoundsMeters);
+  const skp = useViewerStore((s) => s.skp);
   const bim = useViewerStore((state) => state.bim);
   const select = useViewerStore((s) => s.select);
   const clearSelection = useViewerStore((s) => s.clearSelection);
@@ -1390,6 +1395,7 @@ export function PropertiesContent({
 
   if (selectedIds.length === 1) {
     const comp = sceneGraph.components[selectedIds[0]];
+    if (comp && skp?.skp) return <SkpInspector model={skp} component={comp.id} onFrameIds={onFrameIds} />;
     if (comp && bim?.ifc) return <IfcInspector key={bim.data.scope.modelId + comp.id} model={bim} component={comp.id} onFrameIds={onFrameIds} />;
     if (comp) {
       return (

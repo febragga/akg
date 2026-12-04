@@ -84,7 +84,7 @@ export class SceneDisplay {
         id: loaded.resolveComponentId(obj),
       });
     });
-    if (batchHost) {
+    if (batchHost && loaded.sceneGraph.mode !== "skp") {
       this.batches = new InstancedBatchManager(
         loaded.model.scene,
         batchHost,
@@ -179,6 +179,7 @@ export class SceneDisplay {
       this.fatEdgeMaterial.linewidth = edgeWidth;
     }
 
+    const sourceEdges = this.loaded.sceneGraph.mode === "skp";
     const batchActive = Boolean(this.batches?.active);
     if (this.batches?.active) {
       this.batches.applyDisplayAndVisibility({
@@ -212,6 +213,7 @@ export class SceneDisplay {
       if (!isManagedBatch) {
         object.visible = entry.visible && (id === null || (!hidden.has(id) && (!isolated || isolated.has(id))));
       }
+      if (sourceEdges && (object.userData.skpBoundary && mode !== "wireframe" && !showProfileEdges || object.isMesh && mode === "wireframe")) object.visible = false;
       const highlight: Highlight = id && selected.has(id) ? "selected" : id && id === hovered ? "hovered" : "";
       const color = (id ? overrides?.get(id) : undefined) ?? this.semanticColor(id, mode, organization);
       const key = [settingsKey, highlight, future, color?.getHexString()].join(":");
@@ -221,7 +223,7 @@ export class SceneDisplay {
         entry.key = key;
       }
 
-      const showEdges = object.visible && !future && showProfileEdges;
+      const showEdges = !sourceEdges && object.visible && !future && showProfileEdges;
       if (showEdges && object.isMesh && !entry.edges) {
         const geometry = object.geometry;
         let edge = this.edges.get(geometry);

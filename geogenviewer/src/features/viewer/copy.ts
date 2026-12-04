@@ -68,7 +68,7 @@ export const copy = {
   demoName: "Estrutura sintética · cubo de 100 mm",
   invalid: "Não foi possível abrir o modelo. Verifique os arquivos e tente novamente.",
   tooLarge: "O arquivo excede o limite permitido.",
-  onlyOneGlbWarning: "Selecione um GLB, glTF autocontido 3DM ou IFC. O manifesto JSON acompanha apenas o GLB.",
+  onlyOneGlbWarning: "Selecione um GLB, glTF autocontido, 3DM, IFC ou SKP. O manifesto JSON acompanha apenas o GLB.",
   jsonNeedsGlb: "Para carregar um manifesto .json, envie também o arquivo .glb correspondente.",
   manifestFailedChoiceTitle: "Manifesto inválido ou incompatível",
   manifestOpenBasicFallback: "Abrir somente o GLB (modo básico)",

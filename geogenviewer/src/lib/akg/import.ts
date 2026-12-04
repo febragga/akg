@@ -28,6 +28,7 @@ export interface ImportContext {
   readonly limits: ImportLimits;
   readonly scope?: ModelScope;
   readonly timeoutMs?: number;
+  readonly retainedBytes?: number;
 }
 
 export interface ImportResourceHandle {

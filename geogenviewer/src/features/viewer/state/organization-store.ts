@@ -160,7 +160,7 @@ export const useOrganizationStore = create<OrganizationState>((set, get) => {
       const empty = createEmptyOrganization(binding);
       // GLB-only models start directly ready for user layers when no CAD layers exist
       const hasCadHierarchy =
-        sceneGraph.mode === "manifest-full" &&
+        (sceneGraph.mode === "manifest-full" || sceneGraph.mode === "skp") &&
         (Object.keys(sceneGraph.layers).length > 0 || Object.keys(sceneGraph.groups).length > 0);
       set({
         binding,

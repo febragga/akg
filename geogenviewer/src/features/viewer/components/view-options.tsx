@@ -105,7 +105,7 @@ export function ViewOptions({ loaded, comparison = false, documentation }: {
           </button>
         </div>
       )}
-      {Boolean(loaded.data.namedViews?.length) && <label>{copy.rhinoImportedViews}
+      {Boolean(loaded.data.namedViews?.length) && <label>{loaded.skp ? "Cenas do SketchUp" : copy.rhinoImportedViews}
         <select disabled={!access} value="" onChange={(event) => {
           const imported = loaded.data.namedViews?.find((entry) => entry.id === event.currentTarget.value);
           if (!imported) return;
@@ -115,9 +115,16 @@ export function ViewOptions({ loaded, comparison = false, documentation }: {
           access?.apply({ position: [...imported.position], target: [...imported.target], up: [...imported.up],
             projection: imported.projection, verticalFovDeg: imported.projection === "perspective" ? fov : undefined,
             height: imported.height && imported.height > 0 ? imported.height : viewHeightAtDistance(distance, fov) });
+          const sourceScene = loaded.skp?.views[Number(imported.id.slice("skp-view-".length))];
+          if (sourceScene?.useTags) {
+            const hiddenTags = new Set(sourceScene.hiddenTags);
+            const hiddenIds = [...loaded.skp!.byComponent].filter(([, entry]) =>
+              entry.authoredHidden || entry.tagChain.some((tag) => hiddenTags.has(tag))).map(([id]) => id);
+            useViewerStore.setState({ hiddenIds, hiddenGroupKeys: [], isolatedIds: null, beforeIsolation: null });
+          }
           useInspection.setState({ viewName: imported.name });
         }}>
-          <option value="">{copy.rhinoChooseView}</option>
+          <option value="">{loaded.skp ? "Escolher cena importada" : copy.rhinoChooseView}</option>
           {loaded.data.namedViews?.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
         </select>
       </label>}

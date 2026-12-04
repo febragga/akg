@@ -1,6 +1,10 @@
 # GeoGenViewer — arquitetura de software
 
-**Revisão:** fundação OpenBIM V0.12 · 04/12/2026
+**Revisão:** interoperabilidade arquitetônica V0.13 · 04/12/2026
+
+## Importador SketchUp SKP
+
+O adaptador SketchUp usa OpenSKP em Worker JavaScript descartável. A pré-validação limita o tamanho e o contêiner. A extração preserva contornos, materiais por lado, arestas e referências a definições. A normalização projeta uma cena Three.js a partir de buffers por definição e publica entidades e relações escopadas. O modelo original permanece em polegadas, com transformação explícita para metros e eixo Y no viewer. A decisão, os limites e o plano de representação processada constam no [ADR V0.13](docs/v013/SKETCHUP_IMPORT.md).
 
 ## Importador IFC
 

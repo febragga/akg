@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.13.0] · 04/12/2026 — Importação nativa SketchUp experimental
+
+- Abre SKP clássico e VFF compatíveis localmente com OpenSKP em Worker sob demanda.
+- Preserva componentes, ocorrências, tags, faces com furos e materiais por lado. Integra cenas, inspeção, quantitativos geométricos e diagnóstico JSON ao viewer existente.
+- Verifica o corpus com a API C do SketchUp e documenta a preparação do motor de projetos V0.14. [Relatório técnico](docs/v013/TECHNICAL_REPORT.md)
+
 ## [0.12.0] · 04/12/2026 — Fundação OpenBIM
 
 - Abre IFC2x3 e IFC4 localmente com web-ifc em Worker sob demanda. Preserva entidades, relações, unidades, GlobalIds e geometrias compartilhadas.

@@ -89,8 +89,8 @@ test("glTF autocontido usa o mesmo caminho e bloqueia recursos externos e dados 
   document.buffers[0].uri = "https://example.invalid/model.bin";
   await assert.rejects(modelImportRegistry.open(input()), /conter todos os buffers/);
   await assert.rejects(modelImportRegistry.open({ name: "bad.gltf", bytes: bufferFor("{") }), /glTF 2.0 válido/);
-  await assert.rejects(modelImportRegistry.open({ name: "future.skp", bytes: bufferFor("future model") }),
-    { code: "UNSUPPORTED_FORMAT" });
+  await assert.rejects(modelImportRegistry.open({ name: "bad.skp", bytes: bufferFor("invalid model") }),
+    /cabeçalho SketchUp inválido/);
 });
 
 test("cancelamento encerra resultados atrasados e limpeza real ocorre uma única vez", async () => {
