@@ -7,6 +7,7 @@ import { usePresentation } from "../state/presentation-store";
 import { v05 } from "../v05-copy";
 import { v06 } from "../v06-copy";
 import { InspectionHint, InspectionTools } from "./inspection-tools";
+import { InteractionOverlay } from "./interaction-tools";
 import { DisplayOptions } from "./display-options";
 import { FilterOptions } from "./filter-options";
 import { NavigationCube } from "./navigation-cube";
@@ -51,7 +52,7 @@ export function ViewportTools({ loaded, loadTime, onFit, onReset, comparison = f
         <ViewerPopover label={v05.display} title={v05.settings} icon={<SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />}>
           <DisplayOptions model={loaded} loadTime={loadTime} onReset={onReset} comparison={comparison} />
         </ViewerPopover>
-        {!comparison && (loaded.capabilities.measurement !== "unavailable" || loaded.capabilities.sectioning !== "unavailable") && (
+        {!comparison && loaded.capabilities.geometry !== "unavailable" && (
           <>
             <span className="gg-v05-tools__sep" aria-hidden="true" />
             <ViewerPopover label={v06.inspect} icon={<ScanLine size={14} strokeWidth={1.75} aria-hidden="true" />}>
@@ -72,7 +73,7 @@ export function ViewportTools({ loaded, loadTime, onFit, onReset, comparison = f
         )}
       </div>
       <NavigationCube />
-      {!comparison && <InspectionHint />}
+      {!comparison && <><InspectionHint /><InteractionOverlay /></>}
     </>
   );
 }

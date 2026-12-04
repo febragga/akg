@@ -66,7 +66,7 @@ import { v06 } from "./v06-copy";
 import { usePresentation } from "./state/presentation-store";
 import { useEffectiveVisibility } from "./state/visibility-state";
 import { connectViewportScopes } from "./state/viewport-scopes";
-import { useViewerStore } from "./state/viewer-store";
+import { allowsWorkspace, useViewerStore } from "./state/viewer-store";
 import { useRevisionComparison, useSecondaryRevision, type Side } from "./state/revision-workspace";
 import { v07, changeLabels } from "./v07-copy";
 import { v08 } from "./v08-copy";
@@ -321,7 +321,7 @@ export function Viewer() {
   const setLeftOverride = useCallback((value: boolean | null) => writePanelPrefs({ left: value }), []);
   const setRightOverride = useCallback((value: boolean | null) => writePanelPrefs({ right: value }), []);
 
-  const leftOpen = Boolean(loaded) && !analytics && (leftOverride ?? isWideDesktop);
+  const leftOpen = Boolean(loaded) && !analytics && (leftOverride ?? (isWideDesktop || workspace === "bim"));
   const rightOpen = Boolean(loaded) && !analytics && (rightOverride ?? isWideDesktop);
 
   const [mobileTab, setMobileTab] = useState<"structure" | "properties" | null>(
@@ -904,7 +904,7 @@ export function Viewer() {
       } else if (key === "e" && loaded && !lost) {
         event.preventDefault();
         const viewer = useViewerStore.getState();
-        if (!viewer.bim && viewer.sceneGraph?.mode !== "skp" && !viewer.sceneGraph?.representationPartial) setExplodeOpen(!viewer.explodeOpen);
+        if (allowsWorkspace(viewer.sceneGraph, "explode", viewer.capabilities)) setExplodeOpen(!viewer.explodeOpen);
       } else if (key === "v" && loaded && !lost) {
         event.preventDefault();
         const views = usePresentation.getState();
@@ -919,7 +919,10 @@ export function Viewer() {
         event.preventDefault();
         toggleRightPanel();
       } else if (event.key === "Escape") {
-        if (useInspection.getState().tool === "measure") {
+        if (["box", "precision", "navigate"].includes(useInspection.getState().tool)) {
+          event.preventDefault();
+          useInspection.getState().setTool("selection");
+        } else if (useInspection.getState().tool === "measure") {
           event.preventDefault();
           const inspection = useInspection.getState();
           if (inspection.draft) inspection.cancel();
@@ -1233,7 +1236,7 @@ export function Viewer() {
           onIsolateSelected={() => isolateIds(selectedIds)}
           onShowAll={showAll}
           onClearSelection={clearSelection}
-          onToggleExplode={loaded?.scenePackage.ifc || loaded?.scenePackage.skp || loaded?.scenePackage.sceneGraph.representationPartial ? undefined : () => setExplodeOpen(!explodeOpen)}
+          onToggleExplode={loaded && allowsWorkspace(loaded.scenePackage.sceneGraph, "explode", loaded.scenePackage.capabilities) ? () => setExplodeOpen(!explodeOpen) : undefined}
           onCommand={(next) => {
             if (next.kind === "fit") {
               issueCommand({

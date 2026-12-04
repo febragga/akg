@@ -95,6 +95,18 @@ export class SceneDisplay {
     }
   }
 
+  *selectionObjects(excluded: (id: string) => boolean) {
+    for (const { object, id } of this.objects) {
+      if (!id || excluded(id)) continue;
+      const visible = this.batches?.active && this.batches.isManaged(object)
+        ? Boolean(object.userData.ggInstancedVisible) : object.visible;
+      if (!visible) continue;
+      let parent = object.parent;
+      while (parent?.visible) parent = parent.parent;
+      if (!parent) yield { object, id };
+    }
+  }
+
   intersections(raycaster: Raycaster): Intersection[] {
     this.pickables.length = 0;
     for (const { object, id } of this.objects) {

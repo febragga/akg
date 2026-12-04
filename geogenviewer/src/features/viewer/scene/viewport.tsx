@@ -20,6 +20,10 @@ import {
 } from "three";
 import { clippedBounds, firstVisibleHit, sectionAt } from "../../../lib/geogen/inspection/sections";
 import { snapOnHit } from "../../../lib/geogen/inspection/snapping";
+import { queryRegion, rectangle, selectionChange } from "../../../lib/akg/interaction/selection";
+import { chooseSnap, geometryOnHit } from "../../../lib/akg/interaction/precision";
+import { useInteraction } from "../state/interaction-store";
+import { bindBoxInput } from "./box-input";
 import { useInspection } from "../state/inspection-store";
 import { activeClipping, InspectionScene } from "./inspection-scene";
 import { AssemblyPose } from "../../../lib/geogen/assembly/pose";
@@ -409,6 +413,8 @@ function SceneController({
       ];
       const changed = inputs.some((value, index) => value !== last[index]);
       if (changed) {
+        const selectionChanged = last.length > 0 && last[4] !== scope.selectedIds;
+        const highlightStart = selectionChanged ? performance.now() : 0;
         last = inputs;
         const userFilterOrg = resolveOrganizationView(scenePackage.sceneGraph, { ...org, activeSource: "user" });
         const filterOrg = { ...userFilterOrg, source: scenePackage.sceneGraph.mode === "ifc" ? "cad" as const : org.activeSource };
@@ -421,6 +427,8 @@ function SceneController({
         }
         const displaySettings = technical ? { ...view.display, mode: "technical" as const } : view.display;
         sceneDisplay.apply(displaySettings, new Set(selection ? scope.selectedIds : []), hovered, denied, scope.isolatedIds ? new Set(scope.isolatedIds) : null, ghosts, sameModel ? scene.bimColors ?? undefined : undefined, filterOrg);
+        if (selectionChanged) gl.domElement.dispatchEvent(new CustomEvent("akg-query-timing", { bubbles: true,
+          detail: { operation: "highlight", ms: performance.now() - highlightStart } }));
         if (!view.shareVisibility) syncReferenceLines(explodeRef.current.showReferenceLines, Array.from(denied), scope.isolatedIds);
       }
       const target = gl.getRenderTarget();
@@ -633,15 +641,58 @@ function SceneController({
       pointerType: string;
     } | null = null;
     let multiTouch = false;
+    let hoverFrame = 0;
+    let hoverEvent: PointerEvent | null = null;
+
+    function report(operation: string, started: number) {
+      canvas.dispatchEvent(new CustomEvent("akg-query-timing", { bubbles: true, detail: {
+        operation, ms: performance.now() - started,
+      } }));
+    }
+
+    const stopBox = bindBoxInput(canvas, () => cameras.current);
+    const stopSelection = useInteraction.getState().bindSelection((draft, rule) => {
+      const started = performance.now();
+      const active = usePresentation.getState().active;
+      const slot = draft?.slot ?? active;
+      const area = cameras.current?.selectionArea(slot);
+      const display = sceneDisplayRef.current;
+      if (!area || !display) return [];
+      const box = draft ? rectangle(draft.start, draft.end) : { left: 0, right: 1, top: 0, bottom: 1 };
+      onDraw(slot);
+      scenePackage.model.scene.updateMatrixWorld();
+      const { ghost, timeline, stepIndex, solo } = useAssembly.getState();
+      const hasGhosts = useViewerStore.getState().workspace === "assembly" && ghost && solo === null;
+      try {
+        return queryRegion(display.selectionObjects((id) => hasGhosts && (timeline.byElement.get(id) ?? -1) > stepIndex),
+          area.camera, { left: box.left * 2 - 1, right: box.right * 2 - 1, top: box.top * 2 - 1, bottom: box.bottom * 2 - 1 },
+          rule, activeClipping(slot));
+      } finally {
+        onDraw(active);
+        report("box-query", started);
+      }
+    }, (ids, operation) => {
+      const started = performance.now();
+      const state = useViewerStore.getState();
+      state.selectMany(selectionChange(state.selectedIds, ids, operation));
+      report("selection-state", started);
+    });
 
     function pick(event: PointerEvent, confirm: boolean): string | null {
       const hitRegion = cameras.current?.pick(event.clientX, event.clientY, pointerNdc);
       if (!hitRegion) return null;
-      const measuring = useInspection.getState().tool === "measure";
+      const started = performance.now();
+      const tool = useInspection.getState().tool;
+      const measuring = tool === "measure";
+      const precision = tool === "precision";
       const runtime = inspector.current;
       onDraw(hitRegion.slot);
       scenePackage.model.scene.updateMatrixWorld();
       raycaster.setFromCamera(pointerNdc, hitRegion.camera);
+      const viewHeight = usePresentation.getState().access?.pose(hitRegion.slot)?.height ?? 1;
+      const tolerance = precision ? viewHeight * useInteraction.getState().settings.pixels / hitRegion.height : 1;
+      raycaster.params.Line = { threshold: tolerance };
+      raycaster.params.Points = { threshold: tolerance };
       const hits = sceneDisplayRef.current?.intersections(raycaster) ??
         raycaster.intersectObject(scenePackage.model.scene, true);
       const { ghost, timeline, stepIndex, solo } = useAssembly.getState();
@@ -650,11 +701,49 @@ function SceneController({
       const planes = activeClipping(hitRegion.slot);
       const resolveCandidateId = (candidate: (typeof hits)[number]) =>
         sceneDisplayRef.current?.resolveHit(candidate) ?? scenePackage.resolveComponentId(candidate.object);
-      const hit = firstVisibleHit(hits, planes, (candidate) => {
+      function selectable(candidate: (typeof hits)[number]) {
         const id = resolveCandidateId(candidate);
         return Boolean(id && (!ghostEnabled || (timeline.byElement.get(id) ?? -1) <= stepIndex));
-      });
+      }
+      const foremost = firstVisibleHit(hits, planes, selectable);
+      const interaction = useInteraction.getState();
+      const shape = !precision ? null : interaction.kind === "clearance" ||
+        (interaction.kind === "point-surface" && interaction.first) ? "surface"
+        : (interaction.kind === "point-edge" && interaction.first) ||
+          (interaction.kind === "angle" && interaction.first?.geometry.edges.length) ? "edge" : null;
+      const preferred = shape && foremost && firstVisibleHit(hits, planes, (candidate) =>
+        candidate.distance <= foremost.distance + tolerance &&
+        (shape === "edge" ? "isLine" in candidate.object : "isMesh" in candidate.object) && selectable(candidate));
+      const hit = preferred || foremost;
       const id = hit ? resolveCandidateId(hit) : null;
+      report("pick", started);
+      if (precision) {
+        const snapStarted = performance.now();
+        const state = useInteraction.getState();
+        const source = hit && (sceneDisplayRef.current?.sourceIntersection(hit) ?? hit);
+        const root = id && scenePackage.objectByComponentId.get(id);
+        const path: number[] = [];
+        let node = source?.object;
+        while (node && node !== root && node.parent) {
+          path.unshift(node.parent.children.indexOf(node));
+          node = node.parent;
+        }
+        const geometry = source && id && node === root ? geometryOnHit(source, id, path) : null;
+        const candidate = geometry && chooseSnap(geometry, {
+          camera: hitRegion.camera, width: hitRegion.width, height: hitRegion.height,
+          cursor: { x: (pointerNdc.x + 1) * hitRegion.width / 2, y: (1 - pointerNdc.y) * hitRegion.height / 2 },
+        }, state.settings, planes, state.first?.candidate?.point ?? state.first?.geometry.point,
+        state.preview?.slot === hitRegion.slot ? state.preview.input.candidate : null);
+        report("snap", snapStarted);
+        const input = geometry && { geometry, candidate, planes };
+        if (confirm && input && (candidate || !state.settings.enabled || geometry.surface)) {
+          const measureStarted = performance.now();
+          state.confirmPoint(input, hitRegion.slot);
+          report("measurement", measureStarted);
+        } else if (!confirm) {
+          useInteraction.setState({ preview: input ? { input, slot: hitRegion.slot } : null });
+        }
+      }
       if (measuring && runtime) {
         const snap = useInspection.getState().doc?.snap;
         const result = hit && id && snap ? snapOnHit(hit, hitRegion.camera, hitRegion.width, hitRegion.height,
@@ -689,14 +778,24 @@ function SceneController({
     }
 
     function onPointerMove(event: PointerEvent) {
-      if (event.pointerType !== "mouse" || activePointers.size > 0) return;
-      const hitId = pick(event, false);
-      const measuring = useInspection.getState().tool === "measure";
-      canvas.style.cursor = hitId ? (measuring ? "crosshair" : "pointer") : "";
-      callbacksRef.current.onHover(measuring ? null : hitId);
+      if (event.pointerType === "touch" || activePointers.size > 0) return;
+      hoverEvent = event;
+      if (hoverFrame) return;
+      hoverFrame = requestAnimationFrame(() => {
+        hoverFrame = 0;
+        if (!hoverEvent || activePointers.size > 0) return;
+        const tool = useInspection.getState().tool;
+        if (tool === "navigate" || tool === "box") return;
+        const hitId = pick(hoverEvent, false);
+        const measuring = tool === "measure" || tool === "precision";
+        canvas.style.cursor = hitId ? (measuring ? "crosshair" : "pointer") : "";
+        callbacksRef.current.onHover(measuring ? null : hitId);
+      });
     }
 
     function onPointerLeave() {
+      hoverEvent = null;
+      if (useInteraction.getState().preview) useInteraction.setState({ preview: null });
       canvas.style.cursor = "";
       inspector.current?.clearCandidate();
       callbacksRef.current.onHover(null);
@@ -715,8 +814,10 @@ function SceneController({
       downState = null;
       if (distance >= dragThresholdPx) return;
 
+      const tool = useInspection.getState().tool;
+      if (tool === "navigate") return;
       const hitId = pick(event, true);
-      if (useInspection.getState().tool === "measure") return;
+      if (tool === "measure" || tool === "precision") return;
       const multi =
         callbacksRef.current.multiSelectMode ||
         event.shiftKey ||
@@ -753,6 +854,10 @@ function SceneController({
     canvas.addEventListener("contextmenu", onCanvasContextMenu);
 
     return () => {
+      stopBox();
+      stopSelection();
+      cancelAnimationFrame(hoverFrame);
+      useInteraction.getState().cancel();
       canvas.style.cursor = "";
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);

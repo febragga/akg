@@ -11,9 +11,14 @@ import {
   type SectionConfiguration, type SectionPlane, type SectionSettings,
 } from "../../../lib/geogen/inspection/sections";
 import type { SnapSettings } from "../../../lib/geogen/inspection/snapping";
+import { useInteraction, type ToolMode } from "./interaction-store";
 import type { Workspace } from "./viewer-store";
 
-export type InspectionTool = "selection" | "sections" | "measure" | "capture";
+export type InspectionTool = "navigate" | "selection" | "box" | "sections" | "measure" | "precision" | "capture";
+
+export const inspectionModes: Record<InspectionTool, ToolMode> = {
+  navigate: "navigate", selection: "select", box: "box-select", sections: "section", measure: "measure", precision: "measure", capture: "capture",
+};
 export interface InspectionPreset {
   model: InspectionIdentity;
   sections: SectionConfiguration;
@@ -100,6 +105,7 @@ export const useInspection = create<InspectionState>((set, get) => ({
   status: "", viewName: "Vista atual", lastCapture: null, invalidIds: [], warnings: [],
   load(loaded) {
     persistNow();
+    useInteraction.getState().reset();
     loadedModel = loaded;
     references = null;
     elementIds = new Set(loaded?.sceneGraph.componentOrder);
@@ -131,8 +137,14 @@ export const useInspection = create<InspectionState>((set, get) => ({
     set({ doc, unit: loaded?.sceneGraph.displayUnit ?? "mm", bounds, status, draft: null, tool: "selection", positionDragging: false,
       kind: "distance", pose: "rest", warnings: [], invalidIds: [], viewName: "Vista atual", lastCapture: null });
   },
-  setTool(tool) { set({ tool, draft: null, positionDragging: false }); },
-  cancel() { set({ draft: null }); },
+  setTool(tool) {
+    useInteraction.getState().cancel();
+    set({ tool, draft: null, positionDragging: false });
+  },
+  cancel() {
+    useInteraction.getState().cancel();
+    set({ draft: null });
+  },
   patchPlane(slot, axis, patch) {
     const sections = get().doc?.sections;
     if (!sections) return;
@@ -174,7 +186,7 @@ export const useInspection = create<InspectionState>((set, get) => ({
     const names = { distance: "Distância", delta: "Delta XYZ", point: "Coordenadas" };
     const record: Measurement = {
       id: crypto.randomUUID(), name: names[kind] + " " + (doc.measurements.length + 1), anchors, kind, pose,
-      valueM: measurementValue(kind, points), provenance: "mesh", visible: true, capturedIn: workspace === "compare" || workspace === "quantities" || workspace === "knolling" || workspace === "catalog" ? "explore" : workspace,
+      valueM: measurementValue(kind, points), provenance: "mesh", visible: true, capturedIn: workspace === "inspect" || workspace === "explode" || workspace === "assembly" ? workspace : "explore",
     };
     commit({ ...doc, measurements: [...doc.measurements, record] });
     set({ draft: null, status: "" });

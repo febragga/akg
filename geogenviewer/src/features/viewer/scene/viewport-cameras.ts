@@ -11,6 +11,7 @@ import {
 } from "./camera-state";
 import { usePresentation, type PngOptions, type RenderStats } from "../state/presentation-store";
 import { createDisplayPipeline } from "./display-pipeline";
+import { useInspection } from "../state/inspection-store";
 import { activeClipping, type InspectionScene } from "./inspection-scene";
 
 type ViewCamera = PerspectiveCamera | OrthographicCamera;
@@ -230,8 +231,21 @@ function createRig(
     return { ...region, camera: slots[region.slot].controls.object as ViewCamera };
   }
 
+  function selectionArea(slot: number, clientX?: number, clientY?: number) {
+    const region = regions.find((item) => item.slot === slot);
+    if (!region) return null;
+    const bounds = canvas.getBoundingClientRect();
+    const x = ((clientX ?? bounds.left) - bounds.left) * width / Math.max(bounds.width, 1);
+    const y = ((clientY ?? bounds.top) - bounds.top) * height / Math.max(bounds.height, 1);
+    return { camera: slots[slot].controls.object as ViewCamera, point: {
+      x: Math.max(0, Math.min(1, (x - region.x) / region.width)),
+      y: Math.max(0, Math.min(1, (y - region.y) / region.height)),
+    } };
+  }
+
   const ndc = new Vector2();
   function activate(event: PointerEvent | WheelEvent) {
+    if (viewStore === usePresentation && useInspection.getState().tool === "box") return;
     if (pointers.size === 0) {
       const hit = pick(event.clientX, event.clientY, ndc);
       if (hit) viewStore.getState().setActive(hit.slot);
@@ -414,7 +428,7 @@ function createRig(
   usePresentation.setState({ access });
 
   return {
-    pick, resize, capture: access.capture,
+    pick, selectionArea, resize, capture: access.capture,
     mode(pan: boolean) {
       for (const { controls } of slots) {
         controls.mouseButtons.LEFT = pan ? MOUSE.PAN : MOUSE.ROTATE;

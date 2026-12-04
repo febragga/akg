@@ -49,7 +49,7 @@ interface ViewerTopbarProps {
 const WORKSPACE_FAMILIES: { id: string; label: string; items: Workspace[] }[] = [
   { id: "vis", label: "Visualização", items: ["explore", "explode", "assembly"] },
   { id: "insp", label: "Inspeção", items: ["inspect"] },
-  { id: "ana", label: "Análise", items: ["quantities", "compare"] },
+  { id: "ana", label: "Análise", items: ["quantities", "compare", "bim"] },
   { id: "doc", label: "Documentação", items: ["knolling", "catalog"] },
 ];
 
@@ -77,6 +77,7 @@ export function ViewerTopbar({
   const workspace = useViewerStore((state) => state.workspace);
   const setWorkspace = useViewerStore((state) => state.setWorkspace);
   const sceneGraph = useViewerStore((state) => state.sceneGraph);
+  const capabilities = useViewerStore((state) => state.capabilities);
 
   return (
     <header className="gg-topbar" data-model={Boolean(modelName)}>
@@ -106,7 +107,7 @@ export function ViewerTopbar({
             onChange={(event) => setWorkspace(event.currentTarget.value as Workspace)}
           >
             {WORKSPACE_FAMILIES.map((family) => {
-              const allowed = family.items.filter((id) => allowsWorkspace(sceneGraph, id));
+              const allowed = family.items.filter((id) => allowsWorkspace(sceneGraph, id, capabilities));
               return allowed.length ? <optgroup key={family.id} label={family.label}>
                 {allowed.map((id) => <option key={id} value={id}>{workspaces[id]}</option>)}
               </optgroup> : null;

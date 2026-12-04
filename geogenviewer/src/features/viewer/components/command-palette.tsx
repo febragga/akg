@@ -425,7 +425,7 @@ export function CommandPalette({
 
               {hasModel && (
                 <Command.Group heading="Workspaces" className="gg-cmd__group">
-                  {(Object.keys(workspaces) as Workspace[]).filter((id) => allowsWorkspace(workspaceGraph, id)).map((id) => (
+                  {(Object.keys(workspaces) as Workspace[]).filter((id) => allowsWorkspace(workspaceGraph, id, useViewerStore.getState().capabilities)).map((id) => (
                     <Command.Item
                       key={`ws:${id}`}
                       value={`workspace ${workspaces[id]} ${id}`}

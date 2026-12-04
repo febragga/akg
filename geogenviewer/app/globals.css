@@ -885,6 +885,15 @@ a {
   overflow: hidden;
 }
 
+.gg-cad-box {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  border: 1px solid var(--gg-accent, #89c8fa);
+  background: color-mix(in srgb, var(--gg-accent, #89c8fa) 14%, transparent);
+}
+.gg-cad-box[data-rule="crossing"] { border-style: dashed; }
+
 .gg-viewport canvas {
   display: block;
   inline-size: 100%;

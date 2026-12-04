@@ -1,7 +1,7 @@
 import { componentLabel } from "../../../lib/geogen/domain/component-identity";
 import {
   Box3, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial,
-  OrthographicCamera, Vector3, type Camera, type InstancedMesh, type Intersection, type Plane, type Scene, type WebGLRenderer,
+  OrthographicCamera, Vector3, type Camera, type InstancedMesh, type Intersection, type Object3D, type Plane, type Scene, type WebGLRenderer,
 } from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
@@ -13,6 +13,9 @@ import { formatMeasurement, measurementValue, meshReferences, type MeshAnchor, t
 import type { TechnicalOptions } from "../../../lib/geogen/inspection/document";
 import { useAssembly } from "../state/assembly-store";
 import { useInspection } from "../state/inspection-store";
+import { useInteraction } from "../state/interaction-store";
+import { formatPrecision } from "../../../lib/akg/interaction/precision";
+import { precisionCopy } from "../v015-copy";
 import { usePresentation } from "../state/presentation-store";
 import { viewportScope } from "../state/viewport-scopes";
 import { useViewerStore } from "../state/viewer-store";
@@ -36,13 +39,14 @@ interface CapEntry {
 
 type Gizmo = { plane: SectionPlane; start: { x: number; y: number }; direction: { x: number; y: number }; units: number };
 
-function isVisible(object: Mesh) {
-  for (let cursor: Mesh | Mesh["parent"] = object; cursor; cursor = cursor.parent) if (!cursor.visible) return false;
+function isVisible(object: Object3D, batched = false) {
+  if (!object.visible && !(batched && object.userData.ggInstancedVisible)) return false;
+  for (let cursor = object.parent; cursor; cursor = cursor.parent) if (!cursor.visible) return false;
   return true;
 }
 
 const planeCache = new WeakMap<SectionSettings, Plane[]>();
-const snapNames: Record<SnapMode, string> = { surface: "Superfície", vertex: "Vértice", midpoint: "Ponto médio", edge: "Aresta" };
+const snapNames: Record<SnapMode, string> = { surface: "Superfície", vertex: "Vértice", midpoint: "Ponto médio", edge: "Aresta triangulada" };
 
 export function activeClipping(slot: number) {
   const config = useInspection.getState().doc?.sections;
@@ -70,6 +74,7 @@ export class InspectionScene {
   private dragging = false;
   activeCapMaterials = 0;
   private readonly unsubscribe: () => void;
+  private readonly stopPrecision: () => void;
   private warnScheduled = false;
   private disposed = false;
   private warnings: string[] = [];
@@ -84,6 +89,10 @@ export class InspectionScene {
     this.overlay.className = "gg-inspection-overlay";
     gl.domElement.closest(".gg-viewport")?.append(this.overlay);
     useInspection.getState().bind(this.refs);
+    this.stopPrecision = useInteraction.subscribe((state, previous) => {
+      if (state.preview !== previous.preview || state.first !== previous.first || state.records !== previous.records ||
+        state.unit !== previous.unit || state.decimals !== previous.decimals) invalidate();
+    });
     this.unsubscribe = useInspection.subscribe((state, previous) => {
       if (state.tool !== "measure") this.candidate = null;
       if (state.doc !== previous.doc || state.draft !== previous.draft || state.tool !== previous.tool || state.positionDragging !== previous.positionDragging) invalidate();
@@ -269,6 +278,30 @@ export class InspectionScene {
       const projected = first && projectPoint(first, camera, width, height);
       if (projected && first && pointSurvives(first, planes)) marks.push({ start: projected, kind: "candidate" });
     }
+    if (!technical) {
+      const precision = useInteraction.getState();
+      for (const { result, slot: sourceSlot } of precision.records) {
+        if (sourceSlot !== slot || result.status !== "valid" || !result.references.every(({ entityId, drawablePath }) => {
+          let object = this.model.objectByComponentId.get(entityId);
+          for (const index of drawablePath) object = object?.children[index];
+          return object && isVisible(object, true);
+        })) continue;
+        const world = result.overlay.map((point) => new Vector3(...point));
+        if (!world.every((point) => pointSurvives(point, planes))) continue;
+        const [start, end] = world.map((point) => projectPoint(point, camera, width, height));
+        if (start && end) marks.push({ start, end, kind: "measure", label: formatPrecision(result, precision.unit, precision.decimals) });
+      }
+      if (state.tool === "precision" && (precision.preview?.slot ?? usePresentation.getState().active) === slot) {
+        const candidate = precision.preview?.input.candidate;
+        const held = precision.first?.candidate?.point ?? precision.first?.geometry.point;
+        const first = held && pointSurvives(held, planes) && projectPoint(held, camera, width, height);
+        const current = candidate && projectPoint(candidate.point, camera, width, height);
+        if (current && candidate) {
+          const label = precisionCopy.snaps[candidate.type] + " · " + precisionCopy.accuracy[candidate.accuracy];
+          marks.push({ start: first || current, end: first ? current : undefined, label, kind: "candidate" });
+        } else if (first) marks.push({ start: first, kind: "candidate" });
+      }
+    }
     if (technical?.identifiers) {
       const scope = viewportScope(slot);
       const selected = scope.selectedIds;
@@ -406,6 +439,7 @@ export class InspectionScene {
   dispose() {
     this.disposed = true;
     this.unsubscribe();
+    this.stopPrecision();
     this.overlay.remove();
     for (const entry of this.entries) this.release(entry);
     useInspection.getState().bind(null);

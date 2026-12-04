@@ -1,5 +1,8 @@
 import { create } from "zustand";
 import type { Color } from "three";
+import type { ModelCapabilities } from "../../../lib/akg/model";
+import { describeWorkspace, type Workspace } from "./workspace-registry.ts";
+export type { Workspace } from "./workspace-registry";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
 import type { IfcFilters, IfcTheme } from "../components/ifc-panels";
 import { defaultHiddenIds, type Filters } from "../../../lib/geogen/domain/visibility.ts";
@@ -10,19 +13,8 @@ import {
 } from "../../../lib/geogen/explode/controller.ts";
 
 export type TreeTab = "hierarchy" | "layers" | "groups" | "categories" | "materials" | "blocks";
-export type Workspace = "explore" | "explode" | "assembly" | "inspect" | "compare" | "quantities" | "knolling" | "catalog";
-
-export function allowsWorkspace(graph: ViewerSceneGraph | null, workspace: Workspace): boolean {
-  if (graph?.representationPartial) return workspace === "explore" || workspace === "inspect";
-  if (graph?.mode === "skp") return workspace === "explore" || workspace === "inspect" || workspace === "quantities";
-  if (graph?.mode === "ifc") {
-    return workspace === "explore" || workspace === "inspect" || workspace === "quantities" ||
-      workspace === "compare" && graph.totalMeshes > 0 && graph.sourceUnit !== null;
-  }
-  if (graph?.mode !== "rhino") return true;
-  return workspace === "explore" || workspace === "inspect" ||
-    (workspace === "compare" && graph.totalMeshes > 0 && graph.sourceUnit !== "None" &&
-      graph.sourceUnit !== "Unset" && graph.sourceUnit !== "CustomUnits" && graph.sourceUnit !== "Desconhecida");
+export function allowsWorkspace(graph: ViewerSceneGraph | null, workspace: Workspace, capabilities: ModelCapabilities | null = null): boolean {
+  return describeWorkspace(workspace, graph, capabilities).available;
 }
 
 export interface ExplodeTransitionRequest {
@@ -32,6 +24,7 @@ export interface ExplodeTransitionRequest {
 
 export interface ViewerStoreState {
   sceneGraph: ViewerSceneGraph | null;
+  capabilities: ModelCapabilities | null;
   bim: ImportedScene | null;
   skp: ImportedScene | null;
   bimAllowed: ReadonlySet<string> | null;
@@ -115,6 +108,7 @@ function collectComponentSubtreeIds(
 
 export const useViewerStore = create<ViewerStoreState>((set, get) => ({
   sceneGraph: null,
+  capabilities: null,
   bim: null,
   skp: null, bimAllowed: null, bimColors: null, bimFilters: null, bimTheme: "original",
   selectedIds: [],
@@ -140,6 +134,7 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
     if (!graph) {
       set({
         sceneGraph: null,
+        capabilities: null,
         ...bim,
         selectedIds: [],
         hoveredId: null,
@@ -169,6 +164,7 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
 
     set({
       sceneGraph: graph,
+      capabilities: model?.capabilities ?? null,
       ...bim,
       selectedIds: [],
       hoveredId: null,
@@ -330,7 +326,8 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
   setFilters(filters) { set({ filters }); },
 
   setWorkspace(workspace) {
-    if (!allowsWorkspace(get().sceneGraph, workspace)) return;
+    const { sceneGraph, capabilities } = get();
+    if (!allowsWorkspace(sceneGraph, workspace, capabilities)) return;
     set((state) => ({
       workspace,
       explodeOpen: workspace === "explode",
