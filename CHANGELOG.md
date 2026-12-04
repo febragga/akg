@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0] · 04/12/2026 — Importação nativa Rhino
+
+- Abre 3DM local com Worker e WASM sob demanda. Preserva objetos, layers, grupos, GUIDs, blocos, unidades, User Text e vistas disponíveis.
+- Exibe malhas, curvas, pontos e representações Rhino em cache no viewer compartilhado. Objetos sem representação permanecem inspecionáveis, com diagnóstico exportável.
+- Aplica capacidades por modelo e reaproveita seleção, visibilidade, perfis, medições e cortes existentes. [Compatibilidade e verificação](docs/v011/TECHNICAL_REPORT.md)
+
 ## [0.10.0] · 04/12/2026 — Fundação AKG
 
 - Registro de importadores para GLB e glTF autocontido, com fases, cancelamento e limites de pré-validação.

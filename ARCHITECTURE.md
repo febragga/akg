@@ -1,6 +1,10 @@
 # GeoGenViewer — arquitetura de software
 
-**Revisão:** fundação V0.10 · 04/12/2026
+**Revisão:** importação nativa Rhino V0.11 · 04/12/2026
+
+## Importador Rhino 3DM
+
+O registro roteia arquivos 3DM para o adaptador de importação direta do openNURBS 8.32.1. Um Worker descartável extrai tabelas e transfere buffers ao aplicativo. A normalização entrega entidades, relações e recursos ao AKG Core e uma projeção temporária para as ferramentas geométricas existentes. A análise das alternativas, limites e contratos reutilizáveis para IFC consta na [decisão de arquitetura V0.11](docs/v011/RHINO_IMPORT.md).
 
 ## Fundação AKG V0.10
 
