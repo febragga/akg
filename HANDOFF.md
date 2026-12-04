@@ -11,7 +11,7 @@ O painel **Inspeção espacial** oferece modos de navegação, seleção retangu
 
 A verificação inclui testes geométricos e de unidade, corpora existentes e smoke de desktop e toque emulado. Folgas de 0,1 / 0,2 / 0,5 / 1 / 2 mm têm referência sintética. O limite da busca em superfície é a face triangulada clicada. Medições avançadas são de sessão. [Relatório técnico](docs/v015/TECHNICAL_REPORT.md)
 
-**Continuidade.** O Gemini pode integrar o desenho final aos contratos em [UI_UX_HANDOFF_V015.md](UI_UX_HANDOFF_V015.md). Validar caneta, tablet físico, Android e arquivos autorizados em sessão de homologação. Visible Only, geometria analítica, persistência das medidas novas e quantitativos personalizados seguem explicitados no relatório. Mantêm-se as pendências da V0.14 de reabertura pesada, expansão de metadados, tamanho de pacotes e memória.
+**Continuidade.** O Gemini pode integrar o desenho final aos contratos em [UI_UX_HANDOFF_V015.md](UI_UX_HANDOFF_V015.md). Validar caneta, tablet físico, Android e arquivos autorizados em sessão de homologação. O refinamento de precisão acrescenta interseção 3D de segmentos, centro de arcos Rhino elegíveis, alinhamento, paralela e Orto em Ponto a ponto. Visible Only, interseções analíticas de curvas gerais, persistência das medidas novas e quantitativos personalizados seguem explicitados no relatório. Mantêm-se as pendências da V0.14 de reabertura pesada, expansão de metadados, tamanho de pacotes e memória.
 
 ## Histórico AKG V0.14
 
