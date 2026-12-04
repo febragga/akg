@@ -153,6 +153,40 @@ function IfcDiagnostics({ model }: { model: ImportedScene }) {
   </details>;
 }
 
+function SkpDiagnostics({ model }: { model: ImportedScene }) {
+  const info = model.skp!;
+  const { summary } = info;
+  const counts = { faces: summary.faces, edges: summary.edges, holes: summary.holes, definitions: info.definitionCount,
+    occurrences: summary.occurrences, groups: info.groups, tags: info.tags.length, materials: info.materials.length, textures: info.textures.length,
+    scenes: info.views.length, hiddenFaces: summary.hiddenFaces, auxiliary: summary.auxiliary,
+    unrepresented: model.sceneGraph.componentOrder.filter((id) => model.sceneGraph.components[id].representationMissing).length,
+    lostFaces: summary.lostFaces, unreadEntities: summary.unreadEntities };
+  const rows = [
+    ["Estado", info.status === "partial" ? "Experimental · importação parcial" : "Experimental"],
+    ["Leitor", "OpenSKP 1.8.0"], ["Versão do arquivo", summary.version], ["Contêiner", summary.container],
+    ["Unidades", (summary.documentUnits || "Exibição desconhecida") + " · origem em polegadas"],
+    ["SHA-256", model.data.source.sha256 || "Indisponível"],
+    ["Faces / arestas / furos", [counts.faces, counts.edges, counts.holes].join(" / ")],
+    ["Definições / ocorrências / grupos", [counts.definitions, counts.occurrences, counts.groups].join(" / ")],
+    ["Tags / materiais / texturas / cenas", [counts.tags, counts.materials, counts.textures, counts.scenes].join(" / ")],
+    ["Faces ocultas / auxiliares / sem representação", [counts.hiddenFaces, counts.auxiliary, counts.unrepresented].join(" / ")],
+    ["Faces perdidas / ocorrências ilegíveis", [counts.lostFaces, counts.unreadEntities].join(" / ")],
+  ];
+  function exportReport() {
+    const { byComponent, ...diagnostics } = info;
+    const result = { adapter: "OpenSKP 1.8.0", source: model.data.source, capabilities: model.capabilities,
+      counts, complexity: model.complexity, bounds: model.data.bounds, diagnostics, representedComponents: byComponent.size };
+    downloadFile(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }), "diagnostico-skp.json");
+  }
+  return <details>
+    <summary>Compatibilidade SketchUp</summary>
+    <dl className="gg-import-stats">{rows.map(([label, value]) => <div key={label} style={{ display: "contents" }}>
+      <dt>{label}</dt><dd className="gg-kv-value-wrap">{value}</dd>
+    </div>)}</dl>
+    <button type="button" className="gg-btn gg-btn--secondary" onClick={exportReport}>Exportar diagnóstico SKP</button>
+  </details>;
+}
+
 export function ImportDiagnostics({ model, chosen, applied, largeModelReason }: {
   model: ImportedScene;
   chosen: PerformanceProfile;
@@ -180,6 +214,7 @@ export function ImportDiagnostics({ model, chosen, applied, largeModelReason }: 
     </dl>
     {model.rhino && <RhinoDiagnostics model={model} />}
     {model.ifc && <IfcDiagnostics model={model} />}
+    {model.skp && <SkpDiagnostics model={model} />}
     {largeModelReason && <p className="gg-v05-hint">{largeModelReason}</p>}
     {model.sceneGraph.diagnostics.warnings.length > 0 && <details>
       <summary>Avisos de importação ({model.sceneGraph.diagnostics.warnings.length})</summary>

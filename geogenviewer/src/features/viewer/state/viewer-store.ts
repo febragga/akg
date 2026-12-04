@@ -13,6 +13,7 @@ export type TreeTab = "hierarchy" | "layers" | "groups" | "categories" | "materi
 export type Workspace = "explore" | "explode" | "assembly" | "inspect" | "compare" | "quantities" | "knolling" | "catalog";
 
 export function allowsWorkspace(graph: ViewerSceneGraph | null, workspace: Workspace): boolean {
+  if (graph?.mode === "skp") return workspace === "explore" || workspace === "inspect" || workspace === "quantities";
   if (graph?.mode === "ifc") {
     return workspace === "explore" || workspace === "inspect" || workspace === "quantities" ||
       workspace === "compare" && graph.totalMeshes > 0 && graph.sourceUnit !== null;
@@ -31,6 +32,7 @@ export interface ExplodeTransitionRequest {
 export interface ViewerStoreState {
   sceneGraph: ViewerSceneGraph | null;
   bim: ImportedScene | null;
+  skp: ImportedScene | null;
   bimAllowed: ReadonlySet<string> | null;
   bimColors: ReadonlyMap<string, Color> | null;
   bimFilters: IfcFilters | null;
@@ -112,7 +114,8 @@ function collectComponentSubtreeIds(
 
 export const useViewerStore = create<ViewerStoreState>((set, get) => ({
   sceneGraph: null,
-  bim: null, bimAllowed: null, bimColors: null, bimFilters: null, bimTheme: "original",
+  bim: null,
+  skp: null, bimAllowed: null, bimColors: null, bimFilters: null, bimTheme: "original",
   selectedIds: [],
   hoveredId: null,
   hiddenIds: [],
@@ -132,7 +135,7 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
   explodedBoundsMeters: null,
 
   setSceneGraph(graph, model) {
-    const bim = { bim: model?.ifc ? model : null, bimAllowed: null, bimColors: null, bimFilters: null, bimTheme: "original" as const };
+    const bim = { skp: model?.skp ? model : null, bim: model?.ifc ? model : null, bimAllowed: null, bimColors: null, bimFilters: null, bimTheme: "original" as const };
     if (!graph) {
       set({
         sceneGraph: null,

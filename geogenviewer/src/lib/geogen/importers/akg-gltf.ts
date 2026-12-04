@@ -8,6 +8,7 @@ import {
 import type { ModelComplexity } from "../../akg/performance.ts";
 import { importGlbBasicPackage, importGlbWithManifestPackage, type LoadedScenePackage } from "./package.ts";
 
+import type { SkpSceneInfo } from "./sketchup/scene.ts";
 import type { IfcSceneInfo } from "./ifc/scene.ts";
 import type { RhinoImportDetails } from "./rhino/scene.ts";
 
@@ -15,6 +16,7 @@ export type ImportedScene = LoadedScenePackage & ImportResult & {
   readonly complexity: ModelComplexity;
   readonly rhino?: RhinoImportDetails;
   readonly ifc?: IfcSceneInfo;
+  readonly skp?: SkpSceneInfo;
 };
 
 function attributes(geometry: BufferGeometry) {
@@ -263,6 +265,13 @@ modelImportRegistry.register({
   },
 });
 modelImportRegistry.register(gltfImporter);
+modelImportRegistry.register({
+  formats: ["skp"],
+  async import(source, _format, context) {
+    const { importSkp } = await import("./sketchup/import.ts");
+    return importSkp(source, context);
+  },
+});
 modelImportRegistry.register({
   formats: ["3dm"],
   async import(source, _format, context) {

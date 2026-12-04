@@ -33,7 +33,6 @@ import { ComparisonPanel, RevisionViewLabels } from "./components/comparison-pan
 import { DocumentationPanel } from "./components/documentation-panel";
 import { DocumentationOverlay } from "./components/documentation-overlay";
 import type { RenderDocumentationImage } from "./scene/documentation-renderer";
-import { IfcQuantities } from "./components/ifc-panels";
 import { QuantitiesPanel, type AnalysisConfig, type QuantitiesLayout } from "./components/quantities-panel";
 import { CommandPalette } from "./components/command-palette";
 import { ControlsDialog } from "./components/controls-dialog";
@@ -154,8 +153,11 @@ const panelPrefsStore = {
   getServerSnapshot: () => DEFAULT_PANEL_PREFS,
 };
 
+const IfcQuantities = dynamic(() => import("./components/ifc-panels").then((module) => module.IfcQuantities));
+const SkpQuantities = dynamic(() => import("./components/sketchup-panels").then((module) => module.SkpQuantities));
+
 function isKnownUserError(message: string): boolean {
-  return /^(O arquivo|O modelo|Selecione|O GLB|O glTF|A versão|Exporte|A cena|Manifesto|Incompatibilidade|Conflito|Referência|Formato)/.test(
+  return /^(O arquivo|O modelo|Selecione|O GLB|O glTF|A versão|Exporte|A cena|Manifesto|Incompatibilidade|Conflito|Referência|Formato|O leitor SketchUp|A importação SKP)/.test(
     message
   );
 }
@@ -412,7 +414,7 @@ export function Viewer() {
       setPendingFallback(null);
       setLost(false);
       issueCommand({ kind: "reset" });
-      setAnnouncement(`${scenePackage.rhino?.partial ? copy.rhinoPartial : copy.loadedSuccessAnnouncement} ${displayName}`);
+      setAnnouncement(`${scenePackage.skp ? "Importação SketchUp experimental." : scenePackage.rhino?.partial ? copy.rhinoPartial : copy.loadedSuccessAnnouncement} ${displayName}`);
     },
     [issueCommand, setSceneGraph]
   );
@@ -444,7 +446,7 @@ export function Viewer() {
 
       const glbFile = glbFiles[0];
       const jsonFile = jsonFiles[0] ?? null;
-      if (jsonFile && /\.(3dm|ifc)$/i.test(glbFile.name)) {
+      if (jsonFile && /\.(3dm|ifc|skp)$/i.test(glbFile.name)) {
         abortRef.current = null;
         setError(copy.onlyOneGlbWarning);
         return;
@@ -461,7 +463,9 @@ export function Viewer() {
           readLocalBytes(glbFile, controller.signal),
           jsonFile ? readLocalBytes(jsonFile, controller.signal) : null,
         ]);
-        const options = { signal: controller.signal, onProgress: reportImportProgress };
+        const active = loaded?.scenePackage.complexity;
+        const retainedBytes = (active?.estimatedGeometryBytes ?? 0) + (active?.estimatedTextureGpuBytes ?? 0);
+        const options = { signal: controller.signal, onProgress: reportImportProgress, retainedBytes };
         if (id !== requestRef.current) return;
 
         setStatus(copy.decoding);
@@ -511,7 +515,7 @@ export function Viewer() {
         }
       }
     },
-    [activatePackage, reportImportProgress]
+    [activatePackage, reportImportProgress, loaded]
   );
 
   const openBasicFallback = useCallback(async () => {
@@ -852,7 +856,8 @@ export function Viewer() {
         showAll();
       } else if (key === "e" && loaded && !lost) {
         event.preventDefault();
-        if (!useViewerStore.getState().bim) setExplodeOpen(!useViewerStore.getState().explodeOpen);
+        const viewer = useViewerStore.getState();
+        if (!viewer.bim && viewer.sceneGraph?.mode !== "skp") setExplodeOpen(!viewer.explodeOpen);
       } else if (key === "v" && loaded && !lost) {
         event.preventDefault();
         const views = usePresentation.getState();
@@ -1181,7 +1186,7 @@ export function Viewer() {
           onIsolateSelected={() => isolateIds(selectedIds)}
           onShowAll={showAll}
           onClearSelection={clearSelection}
-          onToggleExplode={loaded?.scenePackage.ifc ? undefined : () => setExplodeOpen(!explodeOpen)}
+          onToggleExplode={loaded?.scenePackage.ifc || loaded?.scenePackage.skp ? undefined : () => setExplodeOpen(!explodeOpen)}
           onCommand={(next) => {
             if (next.kind === "fit") {
               issueCommand({
@@ -1208,6 +1213,7 @@ export function Viewer() {
         {!focusMode && (
           <ViewerTopbar
             modelName={loaded?.name}
+            experimentalImport={Boolean(loaded?.scenePackage.skp)}
             partialImport={loaded?.scenePackage.rhino?.partial ?? Boolean(loaded?.scenePackage.ifc?.warnings.length)}
             isBusy={Boolean(status)}
             leftOpen={leftOpen || mobileTab === "structure"}
@@ -1229,7 +1235,7 @@ export function Viewer() {
 
         <input
           type="file"
-          accept=".glb,.gltf,.3dm,.ifc,model/gltf-binary,model/gltf+json,.json,application/json"
+          accept=".glb,.gltf,.3dm,.ifc,.skp,model/gltf-binary,model/gltf+json,.json,application/json"
           multiple
           aria-label={copy.open}
           ref={inputRef}
@@ -1292,7 +1298,8 @@ export function Viewer() {
             onSecondary={(files) => void secondary.files(files)} onRemove={removeRevision} onReverse={() => setReversed((old) => !old)}
             onLab={loadRevisionLab} onFit={() => issueCommand({ kind: "fit" })} capture={capture} />}
           {loaded?.scenePackage.ifc && quantities && !focusMode && <IfcQuantities key={loaded.id} model={loaded.scenePackage} />}
-          {base && quantities && !focusMode && !loaded?.scenePackage.ifc && <QuantitiesPanel configs={analysisConfigs} onConfig={onAnalysisConfig} base={base} comparison={compared} analysis={comp} side={actualSide} onSide={setQuantitySide}
+          {loaded?.scenePackage.skp && quantities && !focusMode && <SkpQuantities key={loaded.id} model={loaded.scenePackage} />}
+          {base && quantities && !focusMode && !loaded?.scenePackage.ifc && !loaded?.scenePackage.skp && <QuantitiesPanel configs={analysisConfigs} onConfig={onAnalysisConfig} base={base} comparison={compared} analysis={comp} side={actualSide} onSide={setQuantitySide}
               layout={quantitiesLayout} onLayout={setQuantitiesLayout} scopes={quantityScopes} selected={quantitySelected} onSelect={selectQuantity} />}
           {publication && docs.revision && !focusMode && <DocumentationPanel key={docs.revision.key} docs={docs} peer={secondary.revision}
             knolling={publication === "knolling"} renderer={documentationRenderer} counterpart={counterpart}

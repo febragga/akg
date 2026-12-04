@@ -1,5 +1,9 @@
 # Avisos de terceiros
 
+## OpenSKP 1.8.0
+
+O Worker SketchUp incorpora o pacote npm OpenSKP 1.8.0 (MIT), fixado na revisão `fe47a09662e7847621a5752e514fe03f1b692d8a`. O build inclui seus avisos e os de earcut 3.1.0 (ISC), fflate 0.8.3 (MIT) e FlatBuffers 25.9.23 (Apache-2.0). O SDK SketchUp usado na validação roda na instalação local e não é distribuído. [Licença OpenSKP](geogenviewer/third-party/openskp-LICENSE.txt) · [Pacote publicado](https://www.npmjs.com/package/openskp/v/1.8.0)
+
 ## That Open web-ifc 0.0.81
 
 A distribuição inclui os arquivos originais `web-ifc-api.js` e `web-ifc.wasm` sob MPL-2.0. O build copia a licença e informa a revisão do código correspondente junto aos assets. [Licença no repositório](geogenviewer/third-party/web-ifc-LICENSE.md) · [Código correspondente](https://github.com/ThatOpen/engine_web-ifc/tree/43189a7d65cd6e471d3fb674939dd1844ee46ac6)
