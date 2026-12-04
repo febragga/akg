@@ -117,6 +117,18 @@ export interface GeometryLink {
   readonly entityId: string;
   readonly geometryId: string;
 }
+export interface NamedModelView {
+  readonly id: string;
+  readonly name: string;
+  readonly source: ModelFormat;
+  readonly position: Vec3;
+  readonly target: Vec3;
+  readonly up: Vec3;
+  readonly projection: "perspective" | "orthographic";
+  readonly verticalFovDeg?: number;
+  readonly height?: number;
+}
+
 export interface ModelData {
   readonly scope: ModelScope;
   readonly source: SourceAsset;
@@ -129,6 +141,8 @@ export interface ModelData {
   readonly geometry: readonly GeometryRepresentation[];
   readonly links: readonly GeometryLink[];
   /** A future adapter can query its backing store without expanding all properties in memory. */
+  readonly namedViews?: readonly NamedModelView[];
+  readonly documentProperties?: readonly PropertySet[];
   readonly readProperties?: (entityId: string, signal?: AbortSignal) => Promise<readonly PropertySet[]>;
 }
 

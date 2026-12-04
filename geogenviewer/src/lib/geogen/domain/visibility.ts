@@ -75,7 +75,8 @@ function userLayerPath(organization: ResolvedOrganizationView, id: string): stri
 
 export function defaultHiddenIds(graph: ViewerSceneGraph) {
   const layers = new Set(Object.values(graph.layers).filter((layer) => !layer.defaultVisible).map((layer) => layer.id));
-  return graph.componentOrder.filter((id) => layerChain(graph, graph.components[id].layerId).some((layer) => layers.has(layer)));
+  return graph.componentOrder.filter((id) => graph.components[id].defaultVisible === false ||
+    layerChain(graph, graph.components[id].layerId).some((layer) => layers.has(layer)));
 }
 
 function filterValues(

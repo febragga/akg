@@ -814,7 +814,7 @@ export function StructureContent({
             <span className="gg-tree-meta-bar__summary">
               {sceneGraph.mode === "manifest-full"
                 ? copy.structureLoadedManifestSummary
-                : copy.structureLoadedBasicSummary}
+                : sceneGraph.mode === "rhino" ? copy.modeRhino : copy.structureLoadedBasicSummary}
               {" · "}
               <span className="gg-mono">{sceneGraph.componentOrder.length}</span>
             </span>
@@ -1059,7 +1059,7 @@ function SingleComponentDetails({
             {copy.propertiesSelectionSection}
           </h2>
           <ProvenanceBadge
-            source={sceneGraph.mode === "manifest-full" ? "manifest" : "mesh"}
+            source={sceneGraph.mode === "manifest-full" ? "manifest" : sceneGraph.mode === "rhino" ? "cad" : "mesh"}
           />
         </div>
 
@@ -1068,6 +1068,9 @@ function SingleComponentDetails({
             <dt>{copy.propName}</dt>
             <dd className="gg-kv-value-wrap">{componentLabel(comp)}</dd>
           </div>
+          {comp.representationMissing && <div className="gg-kv-row gg-kv-row--stacked">
+            <dt>Representação</dt><dd>{copy.rhinoMissingRepresentation}</dd>
+          </div>}
           {([
             [copy.propManifestName, componentIdentity(comp).manifestName],
             [copy.propCadName, componentIdentity(comp).cadNames.join(" · ")],
@@ -1584,7 +1587,7 @@ export function PropertiesContent({
             {copy.propertiesSceneSection}
           </h2>
           <ProvenanceBadge
-            source={sceneGraph.mode === "manifest-full" ? "manifest" : "mesh"}
+            source={sceneGraph.mode === "manifest-full" ? "manifest" : sceneGraph.mode === "rhino" ? "cad" : "mesh"}
           />
         </div>
         <dl className="gg-kv-list">
@@ -1612,7 +1615,7 @@ export function PropertiesContent({
               >
                 {sceneGraph.mode === "manifest-full"
                   ? copy.modeManifest
-                  : copy.modeBasic}
+                  : sceneGraph.mode === "rhino" ? copy.modeRhino : copy.modeBasic}
               </span>
             </dd>
           </div>

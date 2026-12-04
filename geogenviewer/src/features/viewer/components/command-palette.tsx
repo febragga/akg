@@ -8,7 +8,7 @@ import { copy } from "../copy";
 import { presets, workspaces } from "../v05-copy";
 import { useOrganizationStore } from "../state/organization-store";
 import { usePresentation } from "../state/presentation-store";
-import { useViewerStore, type Workspace } from "../state/viewer-store";
+import { allowsWorkspace, useViewerStore, type Workspace } from "../state/viewer-store";
 import {
   AxisIcon,
   ClearSelectionIcon,
@@ -112,6 +112,7 @@ export function CommandPalette({
   const userGroups = useOrganizationStore((s) => s.doc.userGroups);
   const componentAssignments = useOrganizationStore((s) => s.doc.componentLayerAssignments);
   const setWorkspace = useViewerStore((s) => s.setWorkspace);
+  const workspaceGraph = useViewerStore((s) => s.sceneGraph);
   const selectMany = useViewerStore((s) => s.selectMany);
   const showNavCube = usePresentation((s) => s.showNavCube);
   const setShowNavCube = usePresentation((s) => s.setShowNavCube);
@@ -424,7 +425,7 @@ export function CommandPalette({
 
               {hasModel && (
                 <Command.Group heading="Workspaces" className="gg-cmd__group">
-                  {(Object.keys(workspaces) as Workspace[]).map((id) => (
+                  {(Object.keys(workspaces) as Workspace[]).filter((id) => allowsWorkspace(workspaceGraph, id)).map((id) => (
                     <Command.Item
                       key={`ws:${id}`}
                       value={`workspace ${workspaces[id]} ${id}`}

@@ -18,6 +18,7 @@ import { importGlb, type GltfReadOptions, type ImportedModel } from "./glb.ts";
 type PackageReadOptions = GltfReadOptions & { onNormalizing?: () => void };
 
 export interface LoadedScenePackage {
+  nativeSource?: import("../../akg/model.ts").SourceAsset;
   manifest?: ManifestV1;
   binarySha256?: string | null;
   model: ImportedModel;

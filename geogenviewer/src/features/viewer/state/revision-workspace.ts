@@ -97,7 +97,7 @@ export function useSecondaryRevision() {
     return load(async (signal) => {
       const glbs = files.filter((file) => modelFilePattern.test(file.name));
       const manifests = files.filter((file) => /\.json$/i.test(file.name) && file.name !== "export_report.json");
-      if (glbs.length !== 1 || manifests.length > 1) throw new Error("Selecione um GLB ou glTF autocontido. O manifesto acompanha apenas o GLB.");
+      if (glbs.length !== 1 || manifests.length > 1) throw new Error("Selecione um GLB, glTF autocontido ou 3DM. O manifesto acompanha apenas o GLB.");
       const [file] = glbs, [json] = manifests;
       if (file.size > maxGlbBytes || (json && json.size > maxManifestBytes)) throw new Error("Arquivo excede o limite de importação.");
       const [glb, manifest] = await Promise.all([readLocalBytes(file, signal), json ? readLocalBytes(json, signal) : null]);

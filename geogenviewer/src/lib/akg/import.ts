@@ -17,10 +17,10 @@ export interface ImportSource {
   readonly bytes: ArrayBuffer;
   readonly manifest?: ArrayBuffer;
 }
-export type ImportPhase = "validation" | "parsing" | "normalization" | "complete";
+export type ImportPhase = "validation" | "wasm" | "parsing" | "extraction" | "normalization" | "complete";
 export interface ImportProgress {
   readonly phase: ImportPhase;
-  readonly fraction: number;
+  readonly fraction?: number;
 }
 export interface ImportContext {
   readonly signal?: AbortSignal;

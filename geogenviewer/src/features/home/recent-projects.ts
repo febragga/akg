@@ -12,7 +12,7 @@ export interface RecentProjectRecord {
   title: string;
   fileName: string;
   revisionId: string | null;
-  mode: "glb-basic" | "manifest-full";
+  mode: "glb-basic" | "manifest-full" | "rhino";
   componentCount: number;
   sha256Prefix: string | null;
   demoKind: RecentDemoKind;
@@ -49,7 +49,7 @@ export function readRecentProjects(storage?: Pick<Storage, "getItem">): RecentPr
         title,
         fileName,
         revisionId: typeof obj.revisionId === "string" ? sanitizeText(obj.revisionId, 64) : null,
-        mode: obj.mode === "manifest-full" ? "manifest-full" : "glb-basic",
+        mode: obj.mode === "manifest-full" || obj.mode === "rhino" ? obj.mode : "glb-basic",
         componentCount:
           typeof obj.componentCount === "number" && Number.isFinite(obj.componentCount)
             ? Math.max(0, Math.round(obj.componentCount))

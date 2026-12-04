@@ -1,6 +1,10 @@
 import type { ModelCapabilities } from "../../../lib/akg/model";
 import type { EffectiveProfile, PerformanceProfile } from "../../../lib/akg/performance";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
+import type { RhinoIssueCode } from "../../../lib/geogen/importers/rhino/types";
+import { copy } from "../copy";
+import { useViewerStore } from "../state/viewer-store";
+import { downloadFile } from "./download-file";
 
 export const performanceProfiles = {
   auto: "Automático",
@@ -29,6 +33,77 @@ function formatBytes(bytes: number) {
   return `${decimal.format(bytes / 1024 ** 2)} MiB`;
 }
 
+
+const rhinoReasons: Record<RhinoIssueCode, string> = {
+  "no-render-mesh": "Malha de renderização ausente. Abra uma cópia salva com malhas de renderização no Rhino.",
+  unsupported: "Classe sem conversão visual disponível. Verifique a geometria no software de origem.",
+  "invalid-geometry": "A representação contém dados inválidos ou incompletos.",
+  approximation: "Representação discretizada ou aproximada.",
+  "missing-definition": "Definição de bloco ausente ou sem geometria visualizável.",
+  layout: "Objeto de layout preservado como metadado.",
+};
+
+function RhinoDiagnostics({ model }: { model: ImportedScene }) {
+  const details = model.rhino;
+  if (!details) return null;
+  const elapsed = (value: number | undefined) => value === undefined ? "—" : `${decimal.format(value)} ms`;
+  const metrics = [
+    ["Versão do arquivo", String(details.version)],
+    ["Unidade de origem", model.data.source.units ?? "Desconhecida"],
+    ["Objetos no arquivo", integer.format(details.objects)],
+    ["Entidades preservadas", integer.format(model.complexity.entities)],
+    ["Ocorrências com representação", integer.format(details.rendered)],
+    ["Ocorrências sem representação", integer.format(model.sceneGraph.componentOrder.length - details.rendered)],
+    ["Camadas", integer.format(details.layers)],
+    ["Grupos", integer.format(details.groups)],
+    ["Curvas na fonte", integer.format(details.curves)],
+    ["Materiais aplicados", integer.format(model.complexity.materials)],
+    ["Texturas aplicadas", integer.format(model.complexity.textures)],
+    ["Definições de bloco", integer.format(details.blocks)],
+    ["Ocorrências de bloco", integer.format(details.instances)],
+    ["Vistas nomeadas", integer.format(model.data.namedViews?.length ?? 0)],
+    ["Inicialização WASM", elapsed(details.timings.wasm)],
+    ["SHA-256", elapsed(details.timings.hash)],
+    ["Leitura 3DM", elapsed(details.timings.parsing)],
+    ["Extração", elapsed(details.timings.extraction)],
+    ["Normalização", elapsed(details.timings.normalization)],
+    ["Transferência Worker", elapsed(details.timings.transfer)],
+  ];
+  return <details>
+    <summary>{copy.rhinoDiagnostics}</summary>
+    <p>{details.partial ? copy.rhinoPartial : copy.rhinoComplete}</p>
+    <dl className="gg-import-stats">
+      {metrics.map(([label, value]) => <div key={label} style={{ display: "contents" }}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+    {Boolean(details.issues.length) && <details>
+      <summary>Ocorrências no diagnóstico ({details.issues.length})</summary>
+      <ul>
+        {details.issues.slice(0, 50).map((issue) => <li key={issue.occurrenceId ?? issue.guid}>
+          {issue.occurrenceId
+            ? <button type="button" className="gg-mini-link-btn" onClick={() => useViewerStore.getState().select(issue.occurrenceId!)}>{issue.name}</button>
+            : <strong>{issue.name}</strong>}
+          <div>{issue.className}{issue.layer ? " · " + issue.layer : ""}</div>
+          <small className="gg-kv-value-wrap">{issue.guid} · {rhinoReasons[issue.reason]}</small>
+        </li>)}
+      </ul>
+      {details.issues.length > 50 && <p>Exibindo 50 ocorrências. O JSON inclui todas.</p>}
+    </details>}
+    {model.data.documentProperties?.map((set) => Boolean(set.properties.length) && <details key={set.name}>
+      <summary>{set.name}</summary>
+      <dl className="gg-import-stats">
+        {set.properties.map((property, i) => <div key={i} style={{ display: "contents" }}>
+          <dt>{property.name}</dt><dd className="gg-kv-value-wrap">{String(property.value)}</dd>
+        </div>)}
+      </dl>
+    </details>)}
+    <button type="button" className="gg-btn gg-btn--secondary" onClick={() => {
+      const result = { source: model.data.source, capabilities: model.capabilities, complexity: model.complexity, ...details,
+        issues: details.issues.map((issue) => ({ ...issue, detail: rhinoReasons[issue.reason] })) };
+      downloadFile(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }), "diagnostico-3dm.json");
+    }}>{copy.rhinoDownload}</button>
+  </details>;
+}
+
 export function ImportDiagnostics({ model, chosen, applied, largeModelReason }: {
   model: ImportedScene;
   chosen: PerformanceProfile;
@@ -54,6 +129,7 @@ export function ImportDiagnostics({ model, chosen, applied, largeModelReason }: 
     <dl className="gg-import-stats">
       {metrics.map(([label, value]) => <div key={label} style={{ display: "contents" }}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
+    {model.rhino && <RhinoDiagnostics model={model} />}
     {largeModelReason && <p className="gg-v05-hint">{largeModelReason}</p>}
     {model.sceneGraph.diagnostics.warnings.length > 0 && <details>
       <summary>Avisos de importação ({model.sceneGraph.diagnostics.warnings.length})</summary>

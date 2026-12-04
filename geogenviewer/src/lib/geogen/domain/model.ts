@@ -222,6 +222,8 @@ export interface ComponentRecord {
   instancePath: string | null;
   isComposite: boolean;
   isInstance: boolean;
+  defaultVisible?: boolean;
+  representationMissing?: boolean;
   meshCount: number;
   vertexCount: number;
   triangleCount: number;
@@ -241,7 +243,7 @@ export interface ImportDiagnostics {
 }
 
 export interface ViewerSceneGraph {
-  mode: "glb-basic" | "manifest-full";
+  mode: "glb-basic" | "manifest-full" | "rhino";
   fileName: string;
   fileSizeBytes: number;
   projectTitle: string;

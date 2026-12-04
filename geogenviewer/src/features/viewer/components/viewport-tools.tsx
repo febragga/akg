@@ -59,7 +59,7 @@ export function ViewportTools({ loaded, loadTime, onFit, onReset, comparison = f
             </ViewerPopover>
           </>
         )}
-        {!comparison && summary && (
+        {!comparison && !loaded.rhino && summary && (
           <>
             <span className="gg-v05-tools__sep" aria-hidden="true" />
             <ModelSummary {...summary} />
