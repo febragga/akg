@@ -1,6 +1,10 @@
 # GeoGenViewer — arquitetura de software
 
-**Revisão:** interoperabilidade arquitetônica V0.13 · 04/12/2026
+**Revisão:** motor de projetos processados V0.14 · 04/12/2026
+
+## Motor de projetos processados
+
+O importador ainda produz o mesmo modelo normalizado. A biblioteca local captura a representação de repouso e persiste o manifesto e os recursos em IndexedDB, com blobs endereçados por SHA-256. A reabertura usa o renderer existente, restaura a semântica e pode carregar apenas uma região. Os dados editáveis seguem em seus armazenamentos locais. O pacote portátil experimental usa leitura por faixas. [Decisão e orçamentos da V0.14](docs/v014/PROJECT_ENGINE.md)
 
 ## Importador SketchUp SKP
 

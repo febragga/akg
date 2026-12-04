@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.14.0] · 04/12/2026 — Motor de projetos processados
+
+- Biblioteca local com preparo, reabertura sem parser, deduplicação de recursos, controles de armazenamento e remoção de cache.
+- Pacote `.akg`, variante Tablet e abertura por região em caráter experimental. Diagnóstico separa custos de metadados, cena e índices.
+- Instanciamento seletivo de faces SKP no renderer compartilhado, com seleção individual de ocorrências. [Relatório e métricas](docs/v014/TECHNICAL_REPORT.md)
+
 ## [0.13.0] · 04/12/2026 — Importação nativa SketchUp experimental
 
 - Abre SKP clássico e VFF compatíveis localmente com OpenSKP em Worker sob demanda.
