@@ -1,6 +1,6 @@
 {
     "name": "geogenviewer",
-    "version": "0.9.14",
+    "version": "0.10.0",
     "private": true,
     "scripts": {
         "dev": "next dev",
@@ -18,6 +18,8 @@
         "test:v091": "node scripts/verify-v091.mjs",
         "test:v0912": "node scripts/verify-v0912.mjs",
         "test:v0914": "node scripts/verify-v0914.mjs",
+        "test:v010": "node scripts/verify-v010.mjs",
+        "benchmark:v010": "node --experimental-strip-types scripts/benchmark-v010.mjs",
         "test:sprint-c": "node scripts/verify-sprint-c.mjs",
         "benchmark:v091": "node --expose-gc --experimental-strip-types scripts/benchmark-v091.mjs",
         "benchmark:v08": "node --expose-gc --experimental-strip-types scripts/benchmark-v08.mjs",

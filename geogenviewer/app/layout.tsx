@@ -5,23 +5,24 @@ import "./documentation.css";
 import "./home.css";
 import { AppMotionProvider } from "../src/features/viewer/components/motion-shell";
 import { GEOGEN_BRAND_BLUE, GEOGEN_VERSION_LABEL } from "../src/lib/geogen/version";
+import { product } from "../src/lib/akg/product";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://geogenviewer.fernandobragaportfolio.com.br"),
   title: {
-    default: "GeoGenViewer — Da geometria à montagem",
+    default: `${product.publicName} — Da geometria à montagem`,
     template: "%s · GeoGenViewer",
   },
-  applicationName: "GeoGenViewer",
+  applicationName: product.publicName,
   description:
-    `Visualizador web local (${GEOGEN_VERSION_LABEL}) de modelos arquitetônicos e geometria computacional em GLB + Manifesto CAD v1.0.0.`,
+    `Visualizador web local (${GEOGEN_VERSION_LABEL}) de modelos arquitetônicos e geometria computacional em GLB, glTF autocontido e GLB + Manifesto CAD v1.0.0.`,
   openGraph: {
     type: "website",
     locale: "pt_BR",
-    title: "GeoGenViewer — Da geometria à montagem",
+    title: `${product.publicName} — Da geometria à montagem`,
     description:
       "Inspeção por componentes, vista explodida, montagem, comparação de revisões, knolling e catálogo no navegador, sem envio de arquivos.",
-    siteName: "GeoGenViewer",
+    siteName: product.publicName,
     images: [
       {
         url: "/brand/geogenviewer-og.png",

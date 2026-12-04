@@ -1,7 +1,7 @@
 "use client";
 
 import { Filter, Layers2, ScanLine, SlidersHorizontal } from "lucide-react";
-import type { LoadedScenePackage } from "../../../lib/geogen/importers/package";
+import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
 import { viewRegions } from "../scene/camera-state";
 import { usePresentation } from "../state/presentation-store";
 import { v05 } from "../v05-copy";
@@ -16,7 +16,7 @@ import type { ComponentProps } from "react";
 import { ViewerPopover } from "./viewer-popover";
 
 export function ViewportTools({ loaded, loadTime, onFit, onReset, comparison = false, documentation, summary }: {
-  loaded: LoadedScenePackage; loadTime: number; onFit: (selected?: string[]) => void; onReset: () => void; comparison?: boolean; documentation?: ViewDocumentation;
+  loaded: ImportedScene; loadTime: number; onFit: (selected?: string[]) => void; onReset: () => void; comparison?: boolean; documentation?: ViewDocumentation;
   summary?: ComponentProps<typeof ModelSummary>;
 }) {
   const layout = usePresentation((state) => state.layout);
@@ -49,9 +49,9 @@ export function ViewportTools({ loaded, loadTime, onFit, onReset, comparison = f
         </ViewerPopover>
         <span className="gg-v05-tools__sep" aria-hidden="true" />
         <ViewerPopover label={v05.display} title={v05.settings} icon={<SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />}>
-          <DisplayOptions count={loaded.sceneGraph.componentOrder.length} loadTime={loadTime} onReset={onReset} comparison={comparison} />
+          <DisplayOptions model={loaded} loadTime={loadTime} onReset={onReset} comparison={comparison} />
         </ViewerPopover>
-        {!comparison && (
+        {!comparison && (loaded.capabilities.measurement !== "unavailable" || loaded.capabilities.sectioning !== "unavailable") && (
           <>
             <span className="gg-v05-tools__sep" aria-hidden="true" />
             <ViewerPopover label={v06.inspect} icon={<ScanLine size={14} strokeWidth={1.75} aria-hidden="true" />}>

@@ -1,7 +1,8 @@
 "use client";
 
 import { create } from "zustand";
-import { migrateDisplayMode, sanitizeModeOptions, type DisplayMode, type GraphicsQuality, type ModeOptions } from "../scene/display-profiles";
+import { migrateDisplayMode, sanitizeModeOptions, type DisplayMode, type ModeOptions } from "../scene/display-profiles";
+import { browserCapabilities, initialProfile, type EffectiveProfile, type ModelComplexity, type PerformanceProfile } from "../../../lib/akg/performance";
 import { usePresentation } from "./presentation-store";
 
 export type ThemePreference = "system" | "light" | "dark";
@@ -12,7 +13,7 @@ export interface AppPreferences {
   theme: ThemePreference;
   viewportBackground: ViewportBackground;
   displayMode: DisplayMode;
-  graphicsQuality: GraphicsQuality;
+  graphicsQuality: PerformanceProfile;
   modeOptions: ModeOptions;
   showNavCube: boolean;
   unitSystem: DisplayUnitSystem;
@@ -27,7 +28,7 @@ export const THEME_KEY = "geogen-color-scheme";
 export const defaultAppPreferences: AppPreferences = {
   theme: "system",
   viewportBackground: "theme",
-  displayMode: "shaded", graphicsQuality: "balanced", modeOptions: {},
+  displayMode: "shaded", graphicsQuality: "auto", modeOptions: {},
   showNavCube: true,
   unitSystem: "mm",
   largeModelAutoMode: true,
@@ -78,8 +79,8 @@ export function loadPersistedPreferences(): AppPreferences {
           ? parsed.viewportBackground
           : defaultAppPreferences.viewportBackground,
       displayMode: migrateDisplayMode(parsed.displayMode),
-      graphicsQuality: parsed.graphicsQuality === "performance" || parsed.graphicsQuality === "high"
-        ? parsed.graphicsQuality : defaultAppPreferences.graphicsQuality,
+      graphicsQuality: parsed.graphicsQuality === "performance" || parsed.graphicsQuality === "high" ||
+        parsed.graphicsQuality === "balanced" ? parsed.graphicsQuality : defaultAppPreferences.graphicsQuality,
       modeOptions: sanitizeModeOptions(parsed.modeOptions),
       showNavCube:
         typeof parsed.showNavCube === "boolean"
@@ -127,15 +128,20 @@ interface SettingsState extends AppPreferences {
   largeModelReason: string | null;
   hydrate: () => void;
   patchPreferences: (patch: Partial<AppPreferences>) => void;
-  evaluateLargeModel: (triangles: number, occurrences: number) => boolean;
+  automaticCeiling: EffectiveProfile;
+  evaluateLargeModel: (triangles: number, occurrences: number, complexity: ModelComplexity) => void;
+  clearModelPerformance: () => void;
   resetPreferences: () => void;
 }
+
+let activeModel: { triangles: number; occurrences: number; complexity: ModelComplexity } | undefined;
 
 export const useAppSettings = create<SettingsState>((set, get) => ({
   ...defaultAppPreferences,
   hydrated: false,
   largeModelActive: false,
   largeModelReason: null,
+  automaticCeiling: "balanced",
 
   hydrate() {
     if (get().hydrated) return;
@@ -144,7 +150,7 @@ export const useAppSettings = create<SettingsState>((set, get) => ({
     const presentation = usePresentation.getState();
     presentation.setShowNavCube(loaded.showNavCube);
     presentation.patchDisplay({ background: loaded.viewportBackground, mode: loaded.displayMode,
-      modeOptions: loaded.modeOptions, quality: loaded.graphicsQuality });
+      modeOptions: loaded.modeOptions, quality: loaded.graphicsQuality === "auto" ? "balanced" : loaded.graphicsQuality });
     set({ ...loaded, hydrated: true });
   },
 
@@ -172,38 +178,46 @@ export const useAppSettings = create<SettingsState>((set, get) => ({
       usePresentation.getState().patchDisplay({ background: next.viewportBackground });
     }
     if (patch.displayMode) usePresentation.getState().patchDisplay({ mode: next.displayMode });
-    if (patch.graphicsQuality) usePresentation.getState().patchDisplay({ quality: next.graphicsQuality });
     if (patch.modeOptions) usePresentation.getState().patchDisplay({ modeOptions: next.modeOptions });
     savePreferences(next);
     set(next);
+    if (patch.graphicsQuality || patch.largeModelAutoMode !== undefined ||
+        patch.largeModelTriangleThreshold !== undefined || patch.largeModelOccurrenceThreshold !== undefined) {
+      if (activeModel) get().evaluateLargeModel(activeModel.triangles, activeModel.occurrences, activeModel.complexity);
+      else usePresentation.getState().patchDisplay({ quality: next.graphicsQuality === "auto" ? "balanced" : next.graphicsQuality });
+    }
   },
 
-  evaluateLargeModel(triangles, occurrences) {
+  evaluateLargeModel(triangles, occurrences, complexity) {
+    activeModel = { triangles, occurrences, complexity };
     const {
       largeModelAutoMode,
       largeModelTriangleThreshold,
       largeModelOccurrenceThreshold,
+      graphicsQuality,
     } = get();
     const byTriangles = triangles >= largeModelTriangleThreshold;
     const byOccurrences = occurrences >= largeModelOccurrenceThreshold;
-    const shouldActivate = largeModelAutoMode && (byTriangles || byOccurrences);
-    if (shouldActivate) {
-      usePresentation.getState().patchDisplay({
-        quality: "performance",
-        shadows: false,
-        edges: false,
-      });
-      const reasons: string[] = [];
-      if (byTriangles) reasons.push(`${triangles.toLocaleString("pt-BR")} triângulos`);
-      if (byOccurrences) reasons.push(`${occurrences.toLocaleString("pt-BR")} ocorrências`);
-      set({
-        largeModelActive: true,
-        largeModelReason: `Modo de modelo grande ativado automaticamente (${reasons.join(" · ")}).`,
-      });
-      return true;
-    }
-    set({ largeModelActive: false, largeModelReason: null });
-    return false;
+    const largeModel = largeModelAutoMode && (byTriangles || byOccurrences);
+    const device = browserCapabilities(window);
+    const automaticCeiling = initialProfile("auto", complexity, device, largeModel);
+    const quality = graphicsQuality === "auto" ? automaticCeiling : graphicsQuality;
+    const reasons: string[] = [];
+    if (largeModel && byTriangles) reasons.push(`${triangles.toLocaleString("pt-BR")} triângulos`);
+    if (largeModel && byOccurrences) reasons.push(`${occurrences.toLocaleString("pt-BR")} ocorrências`);
+    const reduced = graphicsQuality === "auto" && quality === "performance";
+    usePresentation.getState().patchDisplay({ quality });
+    set({ automaticCeiling, largeModelActive: reduced, largeModelReason: reduced
+      ? reasons.length ? `Eco aplicado pelo perfil automático (${reasons.join(" · ")}).`
+        : "Eco aplicado pelo perfil automático com base nos recursos disponíveis."
+      : null });
+  },
+
+  clearModelPerformance() {
+    activeModel = undefined;
+    const { graphicsQuality } = get();
+    usePresentation.getState().patchDisplay({ quality: graphicsQuality === "auto" ? "balanced" : graphicsQuality });
+    set({ automaticCeiling: "balanced", largeModelActive: false, largeModelReason: null });
   },
 
   resetPreferences() {
@@ -212,9 +226,10 @@ export const useAppSettings = create<SettingsState>((set, get) => ({
     usePresentation.getState().patchDisplay({
       background: defaultAppPreferences.viewportBackground,
       mode: defaultAppPreferences.displayMode, modeOptions: defaultAppPreferences.modeOptions,
-      quality: defaultAppPreferences.graphicsQuality,
+      quality: "balanced",
     });
     savePreferences(defaultAppPreferences);
     set({ ...defaultAppPreferences });
+    if (activeModel) get().evaluateLargeModel(activeModel.triangles, activeModel.occurrences, activeModel.complexity);
   },
 }));
