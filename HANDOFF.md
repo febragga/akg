@@ -1,11 +1,19 @@
 # GeoGenViewer — handoff
 
-- **Versão** `0.10.0` · Fundação AKG
+- **Versão** `0.11.0` · Importação nativa Rhino
 - **Data** 04/12/2026
-- **Branch** `feat/v0.10-akg-core-foundation`, a partir de `22616c8` (`main`, GeoGenViewer V0.9.14)
+- **Branch** `feat/v0.11-rhino-native-import`, a partir de `16969eb` (candidata V0.10)
 - **Responsável pelas decisões** Fernando Braga
 
-## Entrega AKG V0.10
+## Entrega AKG V0.11
+
+O viewer abre 3DM localmente, com Worker e WASM carregados sob demanda. O adaptador preserva GUIDs, layers, grupos, blocos, User Text e vistas nomeadas acessíveis. Breps sem malha de renderização continuam inspecionáveis. Em **Exibição → Diagnóstico → Compatibilidade Rhino**, é possível identificar objetos sem visual e exportar os detalhes em JSON. O GLB autocontido e o pacote do GeoGenExporter seguem pelo registro existente.
+
+O gerador opcional do Rhino 8 produziu três arquivos independentes do escritor JS, nos formatos 7 e 8, em milímetros e pés. Passaram lint, tipos, 94 testes unitários, regressões GLB e smoke do build padrão e estático em quatro tamanhos. O caso RhinoCommon também validou em Chrome a aplicação de vista e a textura embutida. A simulação de rede desligada preservou a cena ativa após o novo Worker falhar. A matriz, os testes reproduzíveis e as pendências estão no [relatório técnico V0.11](docs/v011/TECHNICAL_REPORT.md).
+
+**Continuidade.** A V0.12 pode reutilizar o registro de importadores, o Worker com buffers transferíveis, unidades, escopo de IDs, relações e capacidades. Para homologar 3DM, ainda é necessário ampliar o corpus com arquivos arquitetônicos autorizados, VisualARQ e arquivos gravados no Rhino 7, além de tablet físico e Android WebView.
+
+## Histórico AKG V0.10
 
 Abertura GLB/glTF autocontido e dupla GLB + manifesto passam pelo registro AKG, incluindo comparação. O adaptador conserva o pacote GeoGen e publica descritores de geometria e semântica, capacidades, proveniência, estimativas, progresso e ciclo de vida. Em **Exibição → Diagnóstico**, ver origem, fases, perfis escolhido e aplicado e cobertura do modelo. Laboratório isolado validou IFC4, Rhino 3DM e SKP clássico sintéticos em Node, com WASM no IFC e Rhino. Código Android, Service Worker e sincronização são etapas futuras.
 

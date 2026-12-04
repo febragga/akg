@@ -1,6 +1,6 @@
 "use client";
 
-import type { LoadedScenePackage } from "../../../lib/geogen/importers/package";
+import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
 import { useInspection, type InspectionTool } from "../state/inspection-store";
 import { v06 } from "../v06-copy";
 import { MeasurementOptions } from "./measurement-options";
@@ -9,17 +9,19 @@ import { TechnicalOptionsPanel } from "./technical-options";
 
 const tools = [["selection", v06.selection], ["sections", v06.sections], ["measure", v06.measure], ["capture", v06.capture]] as const;
 
-export function InspectionTools({ loaded, onFit }: { loaded: LoadedScenePackage; onFit: (ids?: string[]) => void }) {
+export function InspectionTools({ loaded, onFit }: { loaded: ImportedScene; onFit: (ids?: string[]) => void }) {
   const tool = useInspection((state) => state.tool);
   const setTool = useInspection((state) => state.setTool);
+  const available = (id: InspectionTool) => id === "measure" ? loaded.capabilities.measurement !== "unavailable"
+    : id === "sections" ? loaded.capabilities.sectioning !== "unavailable" : true;
   return (
     <>
       <div className="gg-v05-actions gg-inspection-tabs" role="group" aria-label="Ferramenta de inspeção">
-        {tools.map(([id, name]) => <button type="button" key={id} className="gg-btn gg-btn--secondary"
+        {tools.filter(([id]) => available(id)).map(([id, name]) => <button type="button" key={id} className="gg-btn gg-btn--secondary"
           aria-pressed={tool === id} onClick={() => setTool(id as InspectionTool)}>{name}</button>)}
       </div>
-      {tool === "sections" && <SectionOptions onFit={() => onFit()} />}
-      {tool === "measure" && <MeasurementOptions loaded={loaded} onFit={onFit} />}
+      {tool === "sections" && available(tool) && <SectionOptions onFit={() => onFit()} />}
+      {tool === "measure" && available(tool) && <MeasurementOptions loaded={loaded} onFit={onFit} />}
       {tool === "capture" && <TechnicalOptionsPanel loaded={loaded} />}
     </>
   );

@@ -355,8 +355,9 @@ export function Viewer() {
 
   useEffect(() => {
     if (workspace !== "assembly") useAssembly.getState().setSolo(null);
-    useInspection.getState().setTool(workspace === "inspect" ? "sections" : "selection");
-  }, [workspace]);
+    const canSection = loaded?.scenePackage.capabilities.sectioning !== "unavailable";
+    useInspection.getState().setTool(workspace === "inspect" && canSection ? "sections" : "selection");
+  }, [workspace, loaded?.scenePackage.capabilities.sectioning]);
 
   const issueCommand = useCallback((next: Omit<CameraCommand, "seq">) => {
     setCommand((prev) => ({ ...next, seq: (prev.seq ?? 0) + 1 }));
@@ -410,7 +411,7 @@ export function Viewer() {
       setPendingFallback(null);
       setLost(false);
       issueCommand({ kind: "reset" });
-      setAnnouncement(`${copy.loadedSuccessAnnouncement} ${displayName}`);
+      setAnnouncement(`${scenePackage.rhino?.partial ? copy.rhinoPartial : copy.loadedSuccessAnnouncement} ${displayName}`);
     },
     [issueCommand, setSceneGraph]
   );
@@ -442,6 +443,11 @@ export function Viewer() {
 
       const glbFile = glbFiles[0];
       const jsonFile = jsonFiles[0] ?? null;
+      if (jsonFile && /\.3dm$/i.test(glbFile.name)) {
+        abortRef.current = null;
+        setError(copy.onlyOneGlbWarning);
+        return;
+      }
 
       setStatus(copy.reading);
       try {
@@ -1201,6 +1207,7 @@ export function Viewer() {
         {!focusMode && (
           <ViewerTopbar
             modelName={loaded?.name}
+            partialImport={loaded?.scenePackage.rhino?.partial}
             isBusy={Boolean(status)}
             leftOpen={leftOpen || mobileTab === "structure"}
             rightOpen={rightOpen || mobileTab === "properties"}
@@ -1221,7 +1228,7 @@ export function Viewer() {
 
         <input
           type="file"
-          accept=".glb,.gltf,model/gltf-binary,model/gltf+json,.json,application/json"
+          accept=".glb,.gltf,.3dm,model/gltf-binary,model/gltf+json,.json,application/json"
           multiple
           aria-label={copy.open}
           ref={inputRef}

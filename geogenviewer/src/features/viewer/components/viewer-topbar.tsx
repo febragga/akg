@@ -5,7 +5,7 @@ import Link from "next/link";
 import { GEOGEN_VERSION_LABEL } from "../../../lib/geogen/version";
 import { copy } from "../copy";
 import { v06 } from "../v06-copy";
-import { useViewerStore, type Workspace } from "../state/viewer-store";
+import { allowsWorkspace, useViewerStore, type Workspace } from "../state/viewer-store";
 import { v05, workspaces } from "../v05-copy";
 import {
   BrandMarkIcon,
@@ -26,6 +26,7 @@ import { ActionTooltip } from "./ui-tooltip";
 
 interface ViewerTopbarProps {
   modelName?: string;
+  partialImport?: boolean;
   isBusy: boolean;
   leftOpen: boolean;
   rightOpen: boolean;
@@ -52,6 +53,7 @@ const WORKSPACE_FAMILIES: { id: string; label: string; items: Workspace[] }[] = 
 
 export function ViewerTopbar({
   modelName,
+  partialImport,
   isBusy,
   leftOpen,
   rightOpen,
@@ -70,6 +72,7 @@ export function ViewerTopbar({
 }: ViewerTopbarProps) {
   const workspace = useViewerStore((state) => state.workspace);
   const setWorkspace = useViewerStore((state) => state.setWorkspace);
+  const sceneGraph = useViewerStore((state) => state.sceneGraph);
 
   return (
     <header className="gg-topbar" data-model={Boolean(modelName)}>
@@ -85,6 +88,7 @@ export function ViewerTopbar({
         <span className="gg-topbar__divider" aria-hidden="true" />
         <div className="gg-topbar__model">
           <h1 className="gg-topbar__title" title={modelName}>{modelName ?? copy.noModel}</h1>
+          {partialImport && <span className="gg-badge gg-badge--neutral" title={copy.rhinoPartial}>{copy.rhinoPartialShort}</span>}
         </div>
       </div>
 
@@ -96,13 +100,12 @@ export function ViewerTopbar({
             value={workspace}
             onChange={(event) => setWorkspace(event.currentTarget.value as Workspace)}
           >
-            {WORKSPACE_FAMILIES.map((family) => (
-              <optgroup key={family.id} label={family.label}>
-                {family.items.map((id) => (
-                  <option key={id} value={id}>{workspaces[id]}</option>
-                ))}
-              </optgroup>
-            ))}
+            {WORKSPACE_FAMILIES.map((family) => {
+              const allowed = family.items.filter((id) => allowsWorkspace(sceneGraph, id));
+              return allowed.length ? <optgroup key={family.id} label={family.label}>
+                {allowed.map((id) => <option key={id} value={id}>{workspaces[id]}</option>)}
+              </optgroup> : null;
+            })}
           </select>
         </label>
       )}

@@ -9,6 +9,13 @@ import {
 export type TreeTab = "hierarchy" | "layers" | "groups" | "categories" | "materials" | "blocks";
 export type Workspace = "explore" | "explode" | "assembly" | "inspect" | "compare" | "quantities" | "knolling" | "catalog";
 
+export function allowsWorkspace(graph: ViewerSceneGraph | null, workspace: Workspace): boolean {
+  if (graph?.mode !== "rhino") return true;
+  return workspace === "explore" || workspace === "inspect" ||
+    (workspace === "compare" && graph.totalMeshes > 0 && graph.sourceUnit !== "None" &&
+      graph.sourceUnit !== "Unset" && graph.sourceUnit !== "CustomUnits" && graph.sourceUnit !== "Desconhecida");
+}
+
 export interface ExplodeTransitionRequest {
   toFactor: number;
   seq: number;
@@ -303,6 +310,7 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
   setFilters(filters) { set({ filters }); },
 
   setWorkspace(workspace) {
+    if (!allowsWorkspace(get().sceneGraph, workspace)) return;
     set((state) => ({
       workspace,
       explodeOpen: workspace === "explode",

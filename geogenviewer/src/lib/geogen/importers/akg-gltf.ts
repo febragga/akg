@@ -8,7 +8,12 @@ import {
 import type { ModelComplexity } from "../../akg/performance.ts";
 import { importGlbBasicPackage, importGlbWithManifestPackage, type LoadedScenePackage } from "./package.ts";
 
-export type ImportedScene = LoadedScenePackage & ImportResult & { readonly complexity: ModelComplexity };
+import type { RhinoImportDetails } from "./rhino/scene.ts";
+
+export type ImportedScene = LoadedScenePackage & ImportResult & {
+  readonly complexity: ModelComplexity;
+  readonly rhino?: RhinoImportDetails;
+};
 
 function attributes(geometry: BufferGeometry) {
   return [
@@ -18,7 +23,7 @@ function attributes(geometry: BufferGeometry) {
   ];
 }
 
-export function normalizeGltf(scene: LoadedScenePackage, scope: ModelScope) {
+export function normalizeGltf(scene: LoadedScenePackage, scope: ModelScope, includeSemantic = true) {
   const { sceneGraph, manifest } = scene;
   const entities: SemanticEntity[] = [];
   const relationships: SemanticRelationship[] = [];
@@ -43,6 +48,10 @@ export function normalizeGltf(scene: LoadedScenePackage, scope: ModelScope) {
     }
     if (!sourceIds.length) sourceIds.push({ scheme: "adapter", scope: "file", value: componentId });
     if (object) componentOwners.set(object, id);
+    if (!includeSemantic) {
+      if (component.cad) withMetadata++;
+      continue;
+    }
     const propertySets: PropertySet[] = [];
     if (component.cad) {
       withMetadata++;
@@ -245,3 +254,10 @@ const gltfImporter: ModelImporter<ImportedScene> = {
 
 export const modelImportRegistry = new ImportRegistry<ImportedScene>();
 modelImportRegistry.register(gltfImporter);
+modelImportRegistry.register({
+  formats: ["3dm"],
+  async import(source, _format, context) {
+    const { importRhino } = await import("./rhino/import.ts");
+    return importRhino(source, context);
+  },
+});

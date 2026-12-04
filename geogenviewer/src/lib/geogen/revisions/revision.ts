@@ -61,8 +61,10 @@ export function captureRevision(scene: LoadedScenePackage): Revision {
     projectId: project?.id ?? null, revisionId: project?.revisionId ?? null,
     prototypeId: project?.prototypeId ?? null, sha256: scene.binarySha256 ?? null,
     geometryKind: project?.geometryKind ?? "unknown", scaleDenominator: project?.scaleDenominator ?? null,
-    sourceOrigin: source?.sourceOrigin ?? null, sourceUnit: source?.sourceUnit ?? null,
-    sourceUpAxis: source?.sourceUpAxis ?? null, metersPerSourceUnit: source?.metersPerSourceUnit ?? null,
+    sourceOrigin: source?.sourceOrigin ?? (scene.nativeSource?.origin ? [...scene.nativeSource.origin] : null),
+    sourceUnit: source?.sourceUnit ?? scene.nativeSource?.units ?? null,
+    sourceUpAxis: source?.sourceUpAxis ?? scene.nativeSource?.upAxis ?? null,
+    metersPerSourceUnit: source?.metersPerSourceUnit ?? scene.nativeSource?.metersPerUnit ?? null,
   };
   const occurrences = new Map<string, Occurrence>();
   scene.model.scene.updateMatrixWorld(true);

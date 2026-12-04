@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import type { LoadedScenePackage } from "../../../lib/geogen/importers/package";
+import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
 import type { Filters } from "../../../lib/geogen/domain/visibility";
-import { type Projection, type ViewLayout, type ViewPreset } from "../scene/camera-state";
+import { viewHeightAtDistance, type Projection, type ViewLayout, type ViewPreset } from "../scene/camera-state";
 import { preferenceKey, readLocalList, restoreDisplay, validNamedView, writeLocalList, type NamedView } from "../state/local-preferences";
 import { useInspection } from "../state/inspection-store";
 import { usePresentation } from "../state/presentation-store";
 import { useViewerStore } from "../state/viewer-store";
 import { useOrganizationStore } from "../state/organization-store";
 import { layouts, presets, v05 } from "../v05-copy";
+import { copy } from "../copy";
 import { createDocumentation, parseDocumentation, type DocumentationSettings } from "../../../lib/geogen/documentation/document";
 import type { Revision } from "../../../lib/geogen/revisions/revision";
 import { v08 } from "../v08-copy";
@@ -18,7 +19,7 @@ import { useKnollingMotion } from "../state/documentation-store";
 export type ViewDocumentation = { revision: Revision; settings: DocumentationSettings; apply: (update: (prior: DocumentationSettings) => DocumentationSettings) => void };
 
 export function ViewOptions({ loaded, comparison = false, documentation }: {
-  loaded: LoadedScenePackage; comparison?: boolean; documentation?: ViewDocumentation;
+  loaded: ImportedScene; comparison?: boolean; documentation?: ViewDocumentation;
 }) {
   const active = usePresentation((state) => state.active);
   const layout = usePresentation((state) => state.layout);
@@ -104,6 +105,22 @@ export function ViewOptions({ loaded, comparison = false, documentation }: {
           </button>
         </div>
       )}
+      {Boolean(loaded.data.namedViews?.length) && <label>{copy.rhinoImportedViews}
+        <select disabled={!access} value="" onChange={(event) => {
+          const imported = loaded.data.namedViews?.find((entry) => entry.id === event.currentTarget.value);
+          if (!imported) return;
+          const distance = Math.hypot(...imported.position.map((coordinate, i) => coordinate - imported.target[i]));
+          const fov = imported.verticalFovDeg && imported.verticalFovDeg >= 1 && imported.verticalFovDeg <= 170
+            ? imported.verticalFovDeg : undefined;
+          access?.apply({ position: [...imported.position], target: [...imported.target], up: [...imported.up],
+            projection: imported.projection, verticalFovDeg: imported.projection === "perspective" ? fov : undefined,
+            height: imported.height && imported.height > 0 ? imported.height : viewHeightAtDistance(distance, fov) });
+          useInspection.setState({ viewName: imported.name });
+        }}>
+          <option value="">{copy.rhinoChooseView}</option>
+          {loaded.data.namedViews?.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+        </select>
+      </label>}
       <h3 className="gg-v05-subtitle">{v05.named}</h3>
       <label>{v05.named}
         <select value={chosen} onChange={(event) => {

@@ -41,6 +41,7 @@ function configure(slot: Slot, pose: CameraPose, aspect: number, radius: number)
   const camera = pose.projection === "perspective" ? slot.perspective : slot.orthographic;
   const halfHeight = pose.height / 2;
   slot.perspective.aspect = aspect;
+  slot.perspective.fov = pose.verticalFovDeg ?? fieldOfView;
   slot.orthographic.left = -halfHeight * aspect;
   slot.orthographic.right = halfHeight * aspect;
   slot.orthographic.top = halfHeight;
@@ -67,11 +68,12 @@ function currentPose(slot: Slot): CameraPose {
   const camera = slot.controls.object as ViewCamera;
   const target = slot.controls.target;
   const height = camera instanceof PerspectiveCamera
-    ? viewHeightAtDistance(camera.position.distanceTo(target))
+    ? viewHeightAtDistance(camera.position.distanceTo(target), camera.fov)
     : (camera.top - camera.bottom) / camera.zoom;
   return {
     position: camera.position.toArray(), target: target.toArray(), up: camera.up.toArray(),
     projection: camera instanceof PerspectiveCamera ? "perspective" : "orthographic", height,
+    verticalFovDeg: camera instanceof PerspectiveCamera && camera.fov !== fieldOfView ? camera.fov : undefined,
   };
 }
 

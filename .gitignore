@@ -14,6 +14,7 @@ manifest.json
 .vercel/
 *.tsbuildinfo
 test-results/
+/geogenviewer/public/_akg/
 playwright-report/
 blob-report/
 playwright/.cache/

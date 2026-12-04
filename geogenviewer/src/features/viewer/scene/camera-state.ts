@@ -23,6 +23,7 @@ export interface CameraPose {
   up: Vec3;
   projection: Projection;
   height: number;
+  verticalFovDeg?: number;
 }
 
 export const viewSlots: ViewPreset[] = ["perspective", "top", "front", "right"];
@@ -36,8 +37,8 @@ export function viewUp(direction: Vec3): Vec3 {
   return [0, 1, 0];
 }
 
-export function viewHeightAtDistance(distance: number) {
-  return 2 * distance * halfTangent;
+export function viewHeightAtDistance(distance: number, fov = fieldOfView) {
+  return 2 * distance * Math.tan(fov * Math.PI / 360);
 }
 
 export function distanceAtViewHeight(height: number) {

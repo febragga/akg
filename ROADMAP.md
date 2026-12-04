@@ -1,8 +1,8 @@
 # GeoGenViewer — roadmap
 
-**Revisão** V0.10 · 04/12/2026
+**Revisão** V0.11 · 04/12/2026
 
-**Estado** Base estável local `main` na V0.9.14. A fundação AKG V0.10 segue na branch `feat/v0.10-akg-core-foundation`. Homologação do GeoGenExporter no Rhino 8, ensaio em tablet físico e teste com modelo autorizado da Casa Gerassi continuam pendentes.
+**Estado** Candidata V0.11 em `feat/v0.11-rhino-native-import`, sobre a fundação AKG V0.10. A base estável `main` permanece na V0.9.14. A próxima etapa de implementação é IFC (V0.12). A homologação da importação Rhino em corpus arquitetônico autorizado, tablet físico e Android segue pendente.
 
 ## Roadmap AKG
 
@@ -20,7 +20,7 @@
 | Projetos conectados | V0.19 | PDF e desenhos associados, issues, avaliação BCF, apresentação integrada |
 | Consolidação | V1.0 | Web e Android, GLB/glTF, 3DM, SKP e IFC obrigatórios, toolkit, projetos conectados, estabilidade e GeoGen |
 
-O [relatório V0.10](docs/v010/TECHNICAL_REPORT.md) registra critérios e validação. Os marcos históricos abaixo preservam a sequência da entrega GeoGen.
+Os critérios, validações e pendências estão nos relatórios [V0.10](docs/v010/TECHNICAL_REPORT.md) e [V0.11](docs/v011/TECHNICAL_REPORT.md). Os marcos históricos abaixo preservam a sequência da entrega GeoGen.
 
 ## 1. Prioridade
 

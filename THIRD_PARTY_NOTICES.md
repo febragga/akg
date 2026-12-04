@@ -1,5 +1,9 @@
 # Avisos de terceiros
 
+## McNeel rhino3dm 8.32.1
+
+O importador 3DM distribui o wrapper JavaScript e o runtime WASM32 do pacote npm `rhino3dm` 8.32.1. O build preserva junto aos assets a licença MIT com o aviso de copyright fornecido por McNeel. [Cópia no repositório](geogenviewer/third-party/rhino3dm-LICENSE.txt) · [Origem da licença e versão](https://github.com/mcneel/rhino3dm/blob/8.32.1/LICENSE)
+
 ## Skills de Jakub Krehel
 
 As 16 skills listadas em `skills-lock.json` com a origem `jakubkrehel/skills` foram copiadas de `skills/` na revisão [672ae44ace6aaed65b86cbb1e2fd6fbea0e79578](https://github.com/jakubkrehel/skills/tree/672ae44ace6aaed65b86cbb1e2fd6fbea0e79578/skills). As cópias em `.agents/skills/` e `.claude/skills/` correspondem aos arquivos originais. Em `agent/skills/`, os arquivos `SKILL.md` preservam o corpo original e trazem apenas a descrição no cabeçalho YAML.

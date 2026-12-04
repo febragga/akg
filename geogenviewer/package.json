@@ -1,9 +1,11 @@
 {
     "name": "geogenviewer",
-    "version": "0.10.0",
+    "version": "0.11.0",
     "private": true,
     "scripts": {
+        "predev": "node scripts/prepare-rhino-runtime.mjs",
         "dev": "next dev",
+        "prebuild": "node scripts/prepare-rhino-runtime.mjs",
         "build": "next build",
         "start": "next start",
         "lint": "eslint",
@@ -19,6 +21,9 @@
         "test:v0912": "node scripts/verify-v0912.mjs",
         "test:v0914": "node scripts/verify-v0914.mjs",
         "test:v010": "node scripts/verify-v010.mjs",
+        "test:v011": "node scripts/verify-v011.mjs",
+        "test:rhino-common": "node --experimental-strip-types scripts/check-rhino-common.mjs",
+        "benchmark:v011": "node --experimental-strip-types scripts/benchmark-v011.mjs",
         "benchmark:v010": "node --experimental-strip-types scripts/benchmark-v010.mjs",
         "test:sprint-c": "node scripts/verify-sprint-c.mjs",
         "benchmark:v091": "node --expose-gc --experimental-strip-types scripts/benchmark-v091.mjs",
@@ -44,6 +49,7 @@
         "react": "19.3.0",
         "react-dom": "19.3.0",
         "react-resizable-panels": "^4.24.3",
+        "rhino3dm": "8.32.1",
         "three": "0.187.0",
         "vaul": "^1.1.2",
         "zustand": "^5.1.0"

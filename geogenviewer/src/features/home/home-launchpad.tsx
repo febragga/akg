@@ -197,7 +197,7 @@ function FieldManual() {
         </section>
         <section id="formatos" aria-labelledby="gg-doc-formats">
           <h3 id="gg-doc-formats">Formatos suportados</h3>
-          <p>Use um <code>.glb</code> ou <code>.gltf</code> autocontido, em metros e com eixo Y para cima. O limite da fonte é de 100 MiB. Se o GLB tiver um <code>manifest.json</code>, abra os dois arquivos juntos.</p>
+          <p>Use um <code>.glb</code> ou <code>.gltf</code> autocontido, em metros e com eixo Y para cima, ou abra um <code>.3dm</code> com suas unidades de origem. O limite da fonte é de 100 MiB. Se o GLB tiver um <code>manifest.json</code>, abra os dois arquivos juntos.</p>
           <p>Os documentos auxiliares guardam organização, inspeção, comparação, fabricação e documentação.</p>
         </section>
         <section id="contrato" aria-labelledby="gg-doc-contract">
