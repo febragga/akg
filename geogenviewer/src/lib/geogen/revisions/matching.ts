@@ -66,10 +66,12 @@ export function matchRevisions(base: Revision, comparison: Revision, manual: rea
     if (entry.comparisonId) right.delete(entry.comparisonId);
   };
   for (const entry of manual) append(entry, "manual", true);
-  const semantic = Boolean(base.identity.projectId && comparison.identity.projectId);
+  const authoredProjects = Boolean(base.identity.projectId && comparison.identity.projectId);
+  const ifcRevisions = base.scene.sceneGraph.mode === "ifc" && comparison.scene.sceneGraph.mode === "ifc";
+  const semantic = authoredProjects || ifcRevisions;
   if (semantic) {
     // A stable manifest ID is scoped to a project. An explicit association permits suggestions across projects.
-    if (base.identity.projectId === comparison.identity.projectId) {
+    if (authoredProjects && base.identity.projectId === comparison.identity.projectId) {
       for (const id of left.keys()) if (right.has(id)) append({ baseId: id, comparisonId: id }, "persistent", true);
     }
     const first = index(base.occurrences, persistentSource), second = index(comparison.occurrences, persistentSource);

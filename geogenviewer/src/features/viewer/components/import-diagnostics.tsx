@@ -104,6 +104,55 @@ function RhinoDiagnostics({ model }: { model: ImportedScene }) {
   </details>;
 }
 
+function IfcDiagnostics({ model }: { model: ImportedScene }) {
+  const info = model.ifc;
+  if (!info) return null;
+  const { index, expressToComponent } = info;
+  const { source } = model.data;
+  const metrics = [
+    ["Schema IFC", info.schema], ["Aplicação autora", source.application ?? "—"],
+    ["Unidade linear", source.units ?? "Desconhecida"], ["Entidades STEP", integer.format(info.sourceEntities)],
+    ["Produtos IFC", integer.format(info.products)], ["Entidades com representação visual", integer.format(info.rendered)],
+    ["Produtos sem representação declarada", integer.format(info.withoutRepresentation)],
+    ["Entidades espaciais", integer.format(info.spatial)], ["Relações tipadas", integer.format(info.relationships)],
+    ["Property Sets", integer.format(info.sets)], ["Quantity Sets", integer.format(info.quantities)],
+    ["Transferência de buffers", formatBytes(info.transferBytes)], ["Semântica (estimativa)", formatBytes(info.semanticBytes)],
+    ["CRS declarado", source.crs ?? "—"],
+  ];
+  const failures = info.failedProducts.slice(0, 50);
+  return <details>
+    <summary>Compatibilidade IFC</summary>
+    <p>{info.warnings.length ? "Importação IFC com limitações" : "Importação IFC concluída"}</p>
+    <dl className="gg-import-stats">
+      {metrics.map(([label, value]) => <div key={label} style={{ display: "contents" }}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+    {info.geo.length > 0 && <details><summary>Georreferência declarada</summary>
+      <ul>{info.geo.map(({ expressId, className, name }) => <li key={expressId}>{className} · {name} · #{expressId}</li>)}</ul>
+      <p>Os dados de CRS ficam disponíveis no diagnóstico JSON.</p>
+    </details>}
+    {failures.length > 0 && <details><summary>Geometria não interpretada ({info.failedProducts.length})</summary>
+      <ul>{failures.map((id) => {
+        const entity = index.byId.get(id);
+        const component = expressToComponent.get(id);
+        return <li key={id}>{component ? <button type="button" className="gg-mini-link-btn"
+          onClick={() => useViewerStore.getState().select(component)}>{entity?.name ?? "#" + id}</button>
+          : entity?.name ?? "#" + id} · {entity?.className} · #{id}</li>;
+      })}</ul>
+    </details>}
+    <button type="button" className="gg-btn gg-btn--secondary" onClick={() => {
+      const result = {
+        source, capabilities: model.capabilities, complexity: model.complexity, schema: info.schema,
+        counts: { sourceEntities: info.sourceEntities, products: info.products, rendered: info.rendered,
+          withoutRepresentation: info.withoutRepresentation, spatial: info.spatial, sets: info.sets,
+          quantitySets: info.quantities, relationships: info.relationships },
+        geo: info.geo, units: info.units, failedProducts: info.failedProducts, warnings: info.warnings,
+        title: info.title, views: info.views, transferBytes: info.transferBytes, semanticBytes: info.semanticBytes, timings: info.timings,
+      };
+      downloadFile(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }), "diagnostico-ifc.json");
+    }}>Exportar diagnóstico IFC</button>
+  </details>;
+}
+
 export function ImportDiagnostics({ model, chosen, applied, largeModelReason }: {
   model: ImportedScene;
   chosen: PerformanceProfile;
@@ -130,6 +179,7 @@ export function ImportDiagnostics({ model, chosen, applied, largeModelReason }: 
       {metrics.map(([label, value]) => <div key={label} style={{ display: "contents" }}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
     {model.rhino && <RhinoDiagnostics model={model} />}
+    {model.ifc && <IfcDiagnostics model={model} />}
     {largeModelReason && <p className="gg-v05-hint">{largeModelReason}</p>}
     {model.sceneGraph.diagnostics.warnings.length > 0 && <details>
       <summary>Avisos de importação ({model.sceneGraph.diagnostics.warnings.length})</summary>

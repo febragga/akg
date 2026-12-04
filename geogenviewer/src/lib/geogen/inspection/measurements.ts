@@ -100,7 +100,7 @@ export function measurementValue(kind: MeasureKind, points: readonly Vector3[]):
   return toCad(points[1].clone().sub(points[0]).toArray());
 }
 
-export function sourceCoordinates(world: Point3, source: ManifestV1["source"] | undefined): Point3 | null {
+export function sourceCoordinates(world: Point3, source: Pick<ManifestV1["source"], "sourceOrigin" | "metersPerSourceUnit" | "sourceUpAxis"> | undefined): Point3 | null {
   if (!source?.sourceOrigin || !source.metersPerSourceUnit || !source.sourceUpAxis) return null;
   const point = source.sourceUpAxis === "Z" ? toCad(world) : world;
   const origin = source.sourceOrigin;

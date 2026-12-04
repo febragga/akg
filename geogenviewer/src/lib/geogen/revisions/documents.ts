@@ -1,6 +1,4 @@
-import Ajv2020Import from "ajv/dist/2020.js";
-import comparisonSchema from "../../../../schemas/comparison-v1.schema.json" with { type: "json" };
-import fabricationSchema from "../../../../schemas/fabrication-analysis-v1.schema.json" with { type: "json" };
+import { getValidator } from "../validation/standalone.ts";
 import { statuses, type Diff, type DiffStatus } from "./diff.ts";
 import type { FabricationSettings } from "./fabrication.ts";
 import { validateManual, type ManualMatch } from "./matching.ts";
@@ -32,11 +30,8 @@ export interface FabricationDocument {
   report?: Record<string, unknown>;
 }
 
-const Ajv = typeof Ajv2020Import === "function" ? Ajv2020Import :
-  (Ajv2020Import as unknown as { default: typeof Ajv2020Import }).default;
-const ajv = new Ajv({ strict: true });
-const validateComparison = ajv.compile<ComparisonDocument>(comparisonSchema);
-const validateAnalysis = ajv.compile<FabricationDocument>(fabricationSchema);
+const validateComparison = getValidator<ComparisonDocument>("comparison");
+const validateAnalysis = getValidator<FabricationDocument>("fabrication");
 
 export const comparisonFilters = statuses;
 export const documentMaxBytes = 32 * 1024 * 1024;

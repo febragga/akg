@@ -3744,3 +3744,52 @@ body:has(.gg-app[data-graphics-theme="blueprint"]) .gg-tree-row--dragover {
     min-inline-size: 32px;
   }
 }
+
+.gg-bim-explorer {
+  flex: none;
+  max-block-size: min(38vh, 360px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block-end: 1px solid var(--gg-border-subtle);
+  padding-inline: 8px;
+}
+
+.gg-bim-section > summary {
+  min-block-size: 36px;
+  cursor: pointer;
+  padding: 8px 4px;
+  color: var(--gg-text-primary);
+}
+
+.gg-bim-fields {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 0 4px 10px;
+}
+
+.gg-bim-fields label:not(:has(input[type="checkbox"])),
+.gg-bim-inspector > label {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.gg-bim-fields :is(input:not([type="checkbox"]), select),
+.gg-bim-inspector > label input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 36px;
+  color: var(--gg-text-primary);
+  background: var(--gg-bg-panel);
+  border: 1px solid var(--gg-border-strong);
+  border-radius: 5px;
+  padding: 4px 8px;
+}
+
+.gg-bim-legend, .gg-bim-quantity-list { margin: 0; padding: 0; list-style: none; }
+.gg-bim-legend li { display: flex; align-items: baseline; gap: 8px; overflow-wrap: anywhere; }
+.gg-bim-legend i { inline-size: 10px; block-size: 10px; border-radius: 2px; flex: none; }
+.gg-bim-quantity-list li { padding-block: 8px; border-block-end: 1px solid var(--gg-border-subtle); }
+.gg-bim-inspector :is(dd, li, button) { overflow-wrap: anywhere; }
+.gg-bim-inspector small { display: block; color: var(--gg-text-secondary); }

@@ -243,7 +243,7 @@ export interface ImportDiagnostics {
 }
 
 export interface ViewerSceneGraph {
-  mode: "glb-basic" | "manifest-full" | "rhino";
+  mode: "glb-basic" | "manifest-full" | "rhino" | "ifc";
   fileName: string;
   fileSizeBytes: number;
   projectTitle: string;

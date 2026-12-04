@@ -88,7 +88,7 @@ export function ViewerTopbar({
         <span className="gg-topbar__divider" aria-hidden="true" />
         <div className="gg-topbar__model">
           <h1 className="gg-topbar__title" title={modelName}>{modelName ?? copy.noModel}</h1>
-          {partialImport && <span className="gg-badge gg-badge--neutral" title={copy.rhinoPartial}>{copy.rhinoPartialShort}</span>}
+          {partialImport && <span className="gg-badge gg-badge--neutral" title="Importação com limitações">{copy.rhinoPartialShort}</span>}
         </div>
       </div>
 

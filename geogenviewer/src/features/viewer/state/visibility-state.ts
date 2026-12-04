@@ -11,7 +11,7 @@ import { useViewerStore, type Workspace } from "./viewer-store";
 
 export function resolveVisibility(
   graph: ViewerSceneGraph,
-  scope: VisibilitySnapshot & { selectedIds: readonly string[] },
+  scope: VisibilitySnapshot & { selectedIds: readonly string[]; bimAllowed?: ReadonlySet<string> | null },
   workspace: Workspace,
   assembly: { timeline: AssemblyTimeline; stepIndex: number; ghost: boolean; solo: number | null },
   organization?: ResolvedOrganizationView | null
@@ -24,6 +24,7 @@ export function resolveVisibility(
     ...hiddenByFilters(graph, scope.filters, scope.selectedIds, sample.states, organization),
     ...(organization?.source === "user" ? organization.hiddenByUserLayers : []),
   ]);
+  if (scope.bimAllowed) for (const id of graph.componentOrder) if (!scope.bimAllowed.has(id)) denied.add(id);
   const ghosts = new Set<string>();
   if (workspace === "assembly") {
     if (solo !== null) {
@@ -48,6 +49,7 @@ export function useEffectiveVisibility() {
   const isolatedIds = useViewerStore((state) => state.isolatedIds);
   const filters = useViewerStore((state) => state.filters);
   const selectedIds = useViewerStore((state) => state.selectedIds);
+  const bimAllowed = useViewerStore((state) => state.bimAllowed);
   const workspace = useViewerStore((state) => state.workspace);
   const timeline = useAssembly((state) => state.timeline);
   const stepIndex = useAssembly((state) => state.stepIndex);
@@ -59,15 +61,15 @@ export function useEffectiveVisibility() {
     if (!graph) return null;
     // Resolve using user structures so userLayer/userGroup filters always work; hiddenByUserLayers only applies when source === "user"
     const resolved = resolveOrganizationView(graph, { ...orgDoc, activeSource: "user" });
-    return { ...resolved, source: orgDoc.activeSource };
+    return { ...resolved, source: graph.mode === "ifc" ? "cad" as const : orgDoc.activeSource };
   }, [graph, orgDoc]);
 
   return useMemo(() => {
     if (!graph) return { hidden: hiddenIds, visible: [] as string[] };
-    const { denied } = resolveVisibility(graph, { hiddenIds, hiddenGroupKeys, isolatedIds, filters, selectedIds }, workspace, {
+    const { denied } = resolveVisibility(graph, { hiddenIds, hiddenGroupKeys, isolatedIds, filters, selectedIds, bimAllowed }, workspace, {
       timeline, stepIndex, ghost, solo,
     }, userOrg);
     const hidden = Array.from(denied);
     return { hidden, visible: visibleIds(graph.componentOrder, hidden, isolatedIds) };
-  }, [graph, hiddenIds, hiddenGroupKeys, isolatedIds, filters, selectedIds, workspace, timeline, stepIndex, ghost, solo, userOrg]);
+  }, [graph, hiddenIds, hiddenGroupKeys, isolatedIds, filters, selectedIds, bimAllowed, workspace, timeline, stepIndex, ghost, solo, userOrg]);
 }

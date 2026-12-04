@@ -1,5 +1,4 @@
-import Ajv2020Import from "ajv/dist/2020.js";
-import schema from "../../../../schemas/documentation-v1.schema.json" with { type: "json" };
+import { getValidator } from "../validation/standalone.ts";
 import type { Revision } from "../revisions/revision.ts";
 import type { DiffStatus } from "../revisions/diff.ts";
 import { defaultLayout, type KnollingSettings } from "./knolling.ts";
@@ -48,9 +47,7 @@ export function defaultDocumentation(revision: Revision): DocumentationSettings 
       identifiers: false, scale: true, transparent: false, density: "comfortable", stage: "after", progress: 0.5 },
   };
 }
-const Ajv = typeof Ajv2020Import === "function" ? Ajv2020Import :
-  (Ajv2020Import as unknown as { default: typeof Ajv2020Import }).default;
-const validate = new Ajv({ strict: true }).compile<DocumentationDocument>(schema);
+const validate = getValidator<DocumentationDocument>("documentation");
 
 function identity(revision: Revision): DocumentationDocument["identity"] {
   const { projectId, revisionId, sha256 } = revision.identity;

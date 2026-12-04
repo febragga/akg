@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "test-results/**",
     "public/_akg/**",
+    "src/lib/geogen/validation/validators.generated.cjs",
     "next-env.d.ts",
   ]),
 ]);

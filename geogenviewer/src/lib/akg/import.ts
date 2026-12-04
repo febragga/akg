@@ -27,6 +27,7 @@ export interface ImportContext {
   readonly onProgress?: (progress: ImportProgress) => void;
   readonly limits: ImportLimits;
   readonly scope?: ModelScope;
+  readonly timeoutMs?: number;
 }
 
 export interface ImportResourceHandle {

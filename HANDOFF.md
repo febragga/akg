@@ -1,11 +1,19 @@
 # GeoGenViewer — handoff
 
-- **Versão** `0.11.0` · Importação nativa Rhino
+- **Versão** `0.12.0` · Fundação OpenBIM
 - **Data** 04/12/2026
-- **Branch** `feat/v0.11-rhino-native-import`, a partir de `16969eb` (candidata V0.10)
+- **Branch** `feat/v0.12-openbim-foundation`, a partir de `7835712` (candidata V0.11)
 - **Responsável pelas decisões** Fernando Braga
 
-## Entrega AKG V0.11
+## Entrega AKG V0.12
+
+O viewer abre IFC2x3 e IFC4 localmente, com web-ifc em Worker sob demanda. Entidades, GlobalIds, estrutura espacial, tipos, Psets, Qtos, materiais e relações continuam acessíveis mesmo quando o objeto carece de geometria. O Explorer e o Inspector BIM reutilizam os painéis existentes. Quantitativos usam valores declarados e cobertura, com CSV, e a visualização temática reaproveita as cores do renderer.
+
+IfcOpenShell 0.8.5 verificou cinco arquivos buildingSMART e 85 envelopes. A ponte IFC4.3 é experimental. Passaram 101 testes unitários, regressões Rhino e GLB, builds padrão e estático e smoke Chrome nos quatro tamanhos. A CSP de teste manteve a página e o Worker IFC sem eval de JavaScript. A exceção Rhino ficou restrita ao seu próprio Worker. [Relatório técnico V0.12](docs/v012/TECHNICAL_REPORT.md)
+
+**Continuidade.** A V0.13 avalia importação SketchUp, reaproveitando o registro, Workers, recursos geométricos compartilhados, ocorrências, unidades e escopo de identificação. Tablet físico, Android WebView, cache offline e comparação semântica IFC avançada continuam pendentes.
+
+## Histórico AKG V0.11
 
 O viewer abre 3DM localmente, com Worker e WASM carregados sob demanda. O adaptador preserva GUIDs, layers, grupos, blocos, User Text e vistas nomeadas acessíveis. Breps sem malha de renderização continuam inspecionáveis. Em **Exibição → Diagnóstico → Compatibilidade Rhino**, é possível identificar objetos sem visual e exportar os detalhes em JSON. O GLB autocontido e o pacote do GeoGenExporter seguem pelo registro existente.
 

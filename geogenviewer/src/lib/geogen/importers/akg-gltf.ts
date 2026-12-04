@@ -8,11 +8,13 @@ import {
 import type { ModelComplexity } from "../../akg/performance.ts";
 import { importGlbBasicPackage, importGlbWithManifestPackage, type LoadedScenePackage } from "./package.ts";
 
+import type { IfcSceneInfo } from "./ifc/scene.ts";
 import type { RhinoImportDetails } from "./rhino/scene.ts";
 
 export type ImportedScene = LoadedScenePackage & ImportResult & {
   readonly complexity: ModelComplexity;
   readonly rhino?: RhinoImportDetails;
+  readonly ifc?: IfcSceneInfo;
 };
 
 function attributes(geometry: BufferGeometry) {
@@ -23,7 +25,7 @@ function attributes(geometry: BufferGeometry) {
   ];
 }
 
-export function normalizeGltf(scene: LoadedScenePackage, scope: ModelScope, includeSemantic = true) {
+export function normalizeGltf(scene: LoadedScenePackage, scope: ModelScope, includeSemantic = true, includeGroups = true) {
   const { sceneGraph, manifest } = scene;
   const entities: SemanticEntity[] = [];
   const relationships: SemanticRelationship[] = [];
@@ -36,8 +38,13 @@ export function normalizeGltf(scene: LoadedScenePackage, scope: ModelScope, incl
 
   for (const componentId of sceneGraph.componentOrder) {
     const component = sceneGraph.components[componentId];
-    const id = idFor(componentId);
     const object = scene.objectByComponentId.get(componentId);
+    if (object) componentOwners.set(object, idFor(componentId));
+    if (!includeSemantic) {
+      if (component.cad) withMetadata++;
+      continue;
+    }
+    const id = idFor(componentId);
     const sourceIds: SourceId[] = [];
     const elementId: unknown = manifest ? componentId : object?.userData.geogenElementId;
     if (typeof elementId === "string" && elementId.trim()) sourceIds.push({ scheme: "geogenElementId", scope: "persistent", value: elementId.trim() });
@@ -47,11 +54,6 @@ export function normalizeGltf(scene: LoadedScenePackage, scope: ModelScope, incl
       sourceIds.push({ scheme: rhinoGuid ? "rhinoGuid" : "sourceObjectId", scope: "persistent", value: component.sourceObjectId });
     }
     if (!sourceIds.length) sourceIds.push({ scheme: "adapter", scope: "file", value: componentId });
-    if (object) componentOwners.set(object, id);
-    if (!includeSemantic) {
-      if (component.cad) withMetadata++;
-      continue;
-    }
     const propertySets: PropertySet[] = [];
     if (component.cad) {
       withMetadata++;
@@ -64,7 +66,7 @@ export function normalizeGltf(scene: LoadedScenePackage, scope: ModelScope, incl
     if (component.parentId) relationships.push({ kind: "composition", sourceId: idFor(component.parentId), targetId: id });
   }
 
-  for (const group of Object.values(sceneGraph.groups)) {
+  for (const group of includeGroups ? Object.values(sceneGraph.groups) : []) {
     const id = groupIdFor(group.id);
     entities.push({ id, name: group.name, sourceIds: [{ scheme: "adapter", scope: "file", value: group.id }] });
     for (const member of group.elementIds) relationships.push({ kind: "group", sourceId: id, targetId: idFor(member) });
@@ -253,6 +255,13 @@ const gltfImporter: ModelImporter<ImportedScene> = {
 };
 
 export const modelImportRegistry = new ImportRegistry<ImportedScene>();
+modelImportRegistry.register({
+  formats: ["ifc"],
+  async import(source, _format, context) {
+    const { importIfc } = await import("./ifc/import.ts");
+    return importIfc(source, context);
+  },
+});
 modelImportRegistry.register(gltfImporter);
 modelImportRegistry.register({
   formats: ["3dm"],

@@ -1,5 +1,4 @@
-import Ajv2020Import from "ajv/dist/2020.js";
-import schema from "../../../../schemas/inspection-v1.schema.json" with { type: "json" };
+import { getValidator } from "../validation/standalone.ts";
 import type { LoadedScenePackage } from "../importers/package.ts";
 import type { DisplayUnit } from "../domain/model.ts";
 import type { Point3 } from "./sections.ts";
@@ -56,9 +55,7 @@ export interface InspectionDocument {
 }
 
 export const maxInspectionBytes = 2 * 1024 * 1024;
-const Ajv = typeof Ajv2020Import === "function" ? Ajv2020Import :
-  (Ajv2020Import as unknown as { default: typeof Ajv2020Import }).default;
-const validate = new Ajv({ strict: false }).compile<InspectionDocument>(schema);
+const validate = getValidator<InspectionDocument>("inspection");
 
 export function inspectionIdentity(loaded: LoadedScenePackage): InspectionIdentity {
   const graph = loaded.sceneGraph;
