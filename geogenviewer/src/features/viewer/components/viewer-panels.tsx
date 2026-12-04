@@ -3,6 +3,7 @@
 import { componentIdentity, componentLabel } from "../../../lib/geogen/domain/component-identity.ts";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Drawer } from "vaul";
+import { IfcExplorer, IfcInspector } from "./ifc-panels";
 import {
   computeVisibilityState,
   type ComponentRecord,
@@ -111,6 +112,7 @@ export function StructureContent({
   const selectedIds = useViewerStore((s) => s.selectedIds);
   const hoveredId = useViewerStore((s) => s.hoveredId);
   const { hidden: hiddenIds } = useEffectiveVisibility();
+  const bim = useViewerStore((state) => state.bim);
   const manifest = useAssembly((state) => state.source);
   const isolatedIds = useViewerStore((s) => s.isolatedIds);
   const expandedIds = useViewerStore((s) => s.expandedIds);
@@ -145,8 +147,8 @@ export function StructureContent({
   const clearImportNotice = useOrganizationStore((s) => s.clearImportNotice);
 
   const resolvedOrg = useMemo(
-    () => (sceneGraph ? resolveOrganizationView(sceneGraph, orgDoc) : null),
-    [orgDoc, sceneGraph]
+    () => (sceneGraph ? resolveOrganizationView(sceneGraph, bim ? { ...orgDoc, activeSource: "cad" } : orgDoc) : null),
+    [bim, orgDoc, sceneGraph]
   );
 
   useEffect(() => {
@@ -597,8 +599,8 @@ export function StructureContent({
             {(
               [
                 ["hierarchy", copy.treeTabComponents],
-                ["layers", copy.treeTabLayers],
-                ["groups", copy.treeTabGroups],
+                ["layers", bim ? "Espacial" : copy.treeTabLayers],
+                ["groups", bim ? "Classes" : copy.treeTabGroups],
               ] as [TreeTab, string][]
             ).map(([tabKey, tabLabel]) => (
               <button
@@ -614,7 +616,7 @@ export function StructureContent({
             ))}
           </div>
 
-          <label className="gg-browser-grouping">
+          {bim?.ifc ? <IfcExplorer key={bim.data.scope.modelId} model={bim} /> : <label className="gg-browser-grouping">
             <span className="visually-hidden">Agrupar por</span>
             <select value={["categories", "materials", "blocks"].includes(treeTab) ? treeTab : ""}
               onChange={(event) => setTreeTab((event.currentTarget.value || "hierarchy") as TreeTab)}>
@@ -623,9 +625,9 @@ export function StructureContent({
               <option value="materials">Materiais</option>
               <option value="blocks">Blocos e instâncias</option>
             </select>
-          </label>
+          </label>}
 
-          {(treeTab === "layers" || treeTab === "groups") && (
+          {!bim && (treeTab === "layers" || treeTab === "groups") && (
             <div className="gg-org-bar">
               <div className="gg-org-bar__sources" role="group" aria-label="Origem da organização">
                 <button
@@ -814,7 +816,7 @@ export function StructureContent({
             <span className="gg-tree-meta-bar__summary">
               {sceneGraph.mode === "manifest-full"
                 ? copy.structureLoadedManifestSummary
-                : sceneGraph.mode === "rhino" ? copy.modeRhino : copy.structureLoadedBasicSummary}
+                : sceneGraph.mode === "rhino" ? copy.modeRhino : sceneGraph.mode === "ifc" ? copy.modeIfc : copy.structureLoadedBasicSummary}
               {" · "}
               <span className="gg-mono">{sceneGraph.componentOrder.length}</span>
             </span>
@@ -1365,6 +1367,7 @@ export function PropertiesContent({
   const sceneGraph = useViewerStore((s) => s.sceneGraph);
   const selectedIds = useViewerStore((s) => s.selectedIds);
   const explodedBoundsMeters = useViewerStore((s) => s.explodedBoundsMeters);
+  const bim = useViewerStore((state) => state.bim);
   const select = useViewerStore((s) => s.select);
   const clearSelection = useViewerStore((s) => s.clearSelection);
   const hideIds = useViewerStore((s) => s.hideIds);
@@ -1387,6 +1390,7 @@ export function PropertiesContent({
 
   if (selectedIds.length === 1) {
     const comp = sceneGraph.components[selectedIds[0]];
+    if (comp && bim?.ifc) return <IfcInspector key={bim.data.scope.modelId + comp.id} model={bim} component={comp.id} onFrameIds={onFrameIds} />;
     if (comp) {
       return (
         <SingleComponentDetails

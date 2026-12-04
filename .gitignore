@@ -15,6 +15,7 @@ manifest.json
 *.tsbuildinfo
 test-results/
 /geogenviewer/public/_akg/
+/geogenviewer/src/lib/geogen/validation/validators.generated.cjs
 playwright-report/
 blob-report/
 playwright/.cache/

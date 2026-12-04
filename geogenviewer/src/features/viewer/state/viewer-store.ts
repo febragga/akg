@@ -1,4 +1,7 @@
 import { create } from "zustand";
+import type { Color } from "three";
+import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
+import type { IfcFilters, IfcTheme } from "../components/ifc-panels";
 import { defaultHiddenIds, type Filters } from "../../../lib/geogen/domain/visibility.ts";
 import type { ViewerSceneGraph } from "../../../lib/geogen/domain/model.ts";
 import {
@@ -10,6 +13,10 @@ export type TreeTab = "hierarchy" | "layers" | "groups" | "categories" | "materi
 export type Workspace = "explore" | "explode" | "assembly" | "inspect" | "compare" | "quantities" | "knolling" | "catalog";
 
 export function allowsWorkspace(graph: ViewerSceneGraph | null, workspace: Workspace): boolean {
+  if (graph?.mode === "ifc") {
+    return workspace === "explore" || workspace === "inspect" || workspace === "quantities" ||
+      workspace === "compare" && graph.totalMeshes > 0 && graph.sourceUnit !== null;
+  }
   if (graph?.mode !== "rhino") return true;
   return workspace === "explore" || workspace === "inspect" ||
     (workspace === "compare" && graph.totalMeshes > 0 && graph.sourceUnit !== "None" &&
@@ -23,6 +30,11 @@ export interface ExplodeTransitionRequest {
 
 export interface ViewerStoreState {
   sceneGraph: ViewerSceneGraph | null;
+  bim: ImportedScene | null;
+  bimAllowed: ReadonlySet<string> | null;
+  bimColors: ReadonlyMap<string, Color> | null;
+  bimFilters: IfcFilters | null;
+  bimTheme: IfcTheme;
   selectedIds: string[];
   hoveredId: string | null;
   hiddenIds: string[];
@@ -44,7 +56,7 @@ export interface ViewerStoreState {
   explodeTransition: ExplodeTransitionRequest | null;
   explodedBoundsMeters: [number, number, number] | null;
 
-  setSceneGraph: (graph: ViewerSceneGraph | null) => void;
+  setSceneGraph: (graph: ViewerSceneGraph | null, model?: ImportedScene) => void;
   select: (id: string, mode?: "replace" | "toggle" | "add") => void;
   selectMany: (ids: string[], mode?: "replace" | "add") => void;
   clearSelection: () => void;
@@ -100,6 +112,7 @@ function collectComponentSubtreeIds(
 
 export const useViewerStore = create<ViewerStoreState>((set, get) => ({
   sceneGraph: null,
+  bim: null, bimAllowed: null, bimColors: null, bimFilters: null, bimTheme: "original",
   selectedIds: [],
   hoveredId: null,
   hiddenIds: [],
@@ -118,10 +131,12 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
   explodeTransition: null,
   explodedBoundsMeters: null,
 
-  setSceneGraph(graph) {
+  setSceneGraph(graph, model) {
+    const bim = { bim: model?.ifc ? model : null, bimAllowed: null, bimColors: null, bimFilters: null, bimTheme: "original" as const };
     if (!graph) {
       set({
         sceneGraph: null,
+        ...bim,
         selectedIds: [],
         hoveredId: null,
         hiddenIds: [],
@@ -150,6 +165,7 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
 
     set({
       sceneGraph: graph,
+      ...bim,
       selectedIds: [],
       hoveredId: null,
       hiddenIds: defaultHiddenIds(graph),
@@ -159,7 +175,7 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
       workspace: "explore",
       isolatedIds: null,
       expandedIds: defaultExpanded,
-      treeTab: "hierarchy",
+      treeTab: graph.mode === "ifc" ? "layers" : "hierarchy",
       searchQuery: "",
       explodeOpen: false,
       explode: {

@@ -44,7 +44,7 @@ function RevisionCard({ revision, label, busy, onLoad, onFiles, onRemove }: {
     </> : <p>{v07.chooseBase}</p>}
     <div className="gg-v07-actions">
       {onLoad && <button disabled={busy} type="button" className={actionClass} onClick={onLoad}>{revision ? v07.replace : v07.load}</button>}
-      {onFiles && <FileButton label={(revision ? v07.replace : v07.load) + " · " + label} accept=".glb,.gltf,.3dm,.json" multiple disabled={busy} onFiles={onFiles} />}
+      {onFiles && <FileButton label={(revision ? v07.replace : v07.load) + " · " + label} accept=".glb,.gltf,.3dm,.ifc,.json" multiple disabled={busy} onFiles={onFiles} />}
       {revision && <button type="button" className={actionClass} onClick={onRemove}>{v07.remove} · {label}</button>}
     </div>
   </article>;

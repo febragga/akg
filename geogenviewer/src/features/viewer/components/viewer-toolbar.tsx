@@ -32,7 +32,7 @@ interface ViewerToolbarProps {
   onIsolateSelected: () => void;
   onShowAll: () => void;
   onClearSelection: () => void;
-  onToggleExplode: () => void;
+  onToggleExplode?: () => void;
   onCommand: (command: CameraCommand) => void;
 }
 
@@ -216,6 +216,7 @@ export function ViewerToolbar({
           )}
         </div>
 
+        {onToggleExplode && <>
         <span className="gg-toolbar__sep" aria-hidden="true" />
 
         <div className="gg-toolbar__group">
@@ -234,6 +235,7 @@ export function ViewerToolbar({
             </button>
           </ActionTooltip>
         </div>
+        </>}
 
 
       </div>

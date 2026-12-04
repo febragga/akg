@@ -64,6 +64,8 @@ export interface PropertySet {
   readonly name: string;
   readonly kind: "properties" | "quantities";
   readonly properties: readonly ModelProperty[];
+  readonly sourceEntityId?: string;
+  readonly inherited?: boolean;
 }
 export interface SemanticEntity {
   readonly id: string;
@@ -76,10 +78,11 @@ export interface SemanticEntity {
   readonly classifications?: readonly string[];
 }
 export interface SemanticRelationship {
-  readonly kind: "spatial" | "group" | "composition" | "containment" | "connects" | "occurrence-of" | "properties" | "material";
+  readonly kind: "spatial" | "group" | "composition" | "containment" | "connects" | "occurrence-of" | "properties" | "material" | "classification";
   readonly sourceId: string;
   readonly targetId: string;
   readonly sourceClass?: string;
+  readonly sourceRecordId?: string;
 }
 export interface GeometryResource {
   readonly id: string;

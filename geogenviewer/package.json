@@ -1,15 +1,16 @@
 {
     "name": "geogenviewer",
-    "version": "0.11.0",
+    "version": "0.12.0",
     "private": true,
     "scripts": {
-        "predev": "node scripts/prepare-rhino-runtime.mjs",
+        "predev": "node scripts/prepare-validators.mjs && node scripts/prepare-rhino-runtime.mjs && node scripts/prepare-ifc-runtime.mjs",
         "dev": "next dev",
-        "prebuild": "node scripts/prepare-rhino-runtime.mjs",
+        "prebuild": "node scripts/prepare-validators.mjs && node scripts/prepare-rhino-runtime.mjs && node scripts/prepare-ifc-runtime.mjs",
         "build": "next build",
         "start": "next start",
         "lint": "eslint",
         "typecheck": "tsc --noEmit",
+        "pretest": "node scripts/prepare-validators.mjs",
         "test": "node --experimental-strip-types --test tests/*.test.mjs",
         "test:ui": "node scripts/verify-ui.mjs",
         "test:v05": "node scripts/verify-v05.mjs",
@@ -22,6 +23,9 @@
         "test:v0914": "node scripts/verify-v0914.mjs",
         "test:v010": "node scripts/verify-v010.mjs",
         "test:v011": "node scripts/verify-v011.mjs",
+        "test:v012": "node scripts/verify-v012.mjs",
+        "test:ifc-reference": "node --experimental-strip-types scripts/check-ifc-reference.mjs",
+        "benchmark:v012": "node --expose-gc --experimental-strip-types scripts/benchmark-v012.mjs",
         "test:rhino-common": "node --experimental-strip-types scripts/check-rhino-common.mjs",
         "benchmark:v011": "node --experimental-strip-types scripts/benchmark-v011.mjs",
         "benchmark:v010": "node --experimental-strip-types scripts/benchmark-v010.mjs",
@@ -52,6 +56,7 @@
         "rhino3dm": "8.32.1",
         "three": "0.187.0",
         "vaul": "^1.1.2",
+        "web-ifc": "0.0.81",
         "zustand": "^5.1.0"
     },
     "devDependencies": {

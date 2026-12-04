@@ -235,7 +235,11 @@ export const useInspection = create<InspectionState>((set, get) => ({
   sourcePoint(record) {
     if (record.kind !== "point") return null;
     const point = references?.point(record.anchors[0], record.pose);
-    return point ? sourceCoordinates(point.toArray(), loadedModel?.manifest?.source) : null;
+    const native = loadedModel?.nativeSource;
+    const source = loadedModel?.manifest?.source ?? (native ? {
+      sourceOrigin: native.origin ? [...native.origin] as Point3 : null, sourceUpAxis: native.upAxis, metersPerSourceUnit: native.metersPerUnit,
+    } : undefined);
+    return point ? sourceCoordinates(point.toArray(), source) : null;
   },
 }));
 

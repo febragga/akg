@@ -1,4 +1,4 @@
-export const modelFilePattern = /\.(?:glb|gltf|3dm)$/i;
+export const modelFilePattern = /\.(?:glb|gltf|3dm|ifc)$/i;
 
 export function readLocalBytes(file: File, signal: AbortSignal): Promise<ArrayBuffer> {
   return new Promise((resolve, reject) => {

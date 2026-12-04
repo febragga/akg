@@ -33,6 +33,7 @@ import { ComparisonPanel, RevisionViewLabels } from "./components/comparison-pan
 import { DocumentationPanel } from "./components/documentation-panel";
 import { DocumentationOverlay } from "./components/documentation-overlay";
 import type { RenderDocumentationImage } from "./scene/documentation-renderer";
+import { IfcQuantities } from "./components/ifc-panels";
 import { QuantitiesPanel, type AnalysisConfig, type QuantitiesLayout } from "./components/quantities-panel";
 import { CommandPalette } from "./components/command-palette";
 import { ControlsDialog } from "./components/controls-dialog";
@@ -394,7 +395,7 @@ export function Viewer() {
       );
       useInspection.getState().load(scenePackage);
       setLoaded({ scenePackage, revision, name: displayName, id, loadTime: performance.now() - loadStartedAt.current });
-      setSceneGraph(scenePackage.sceneGraph);
+      setSceneGraph(scenePackage.sceneGraph, scenePackage);
       if (priorWorkspace === "compare" || priorWorkspace === "quantities" || priorWorkspace === "knolling" || priorWorkspace === "catalog") useViewerStore.getState().setWorkspace(priorWorkspace);
       const effectiveWorkspace = useViewerStore.getState().workspace;
       recordRecentProject({
@@ -443,7 +444,7 @@ export function Viewer() {
 
       const glbFile = glbFiles[0];
       const jsonFile = jsonFiles[0] ?? null;
-      if (jsonFile && /\.3dm$/i.test(glbFile.name)) {
+      if (jsonFile && /\.(3dm|ifc)$/i.test(glbFile.name)) {
         abortRef.current = null;
         setError(copy.onlyOneGlbWarning);
         return;
@@ -851,7 +852,7 @@ export function Viewer() {
         showAll();
       } else if (key === "e" && loaded && !lost) {
         event.preventDefault();
-        setExplodeOpen(!useViewerStore.getState().explodeOpen);
+        if (!useViewerStore.getState().bim) setExplodeOpen(!useViewerStore.getState().explodeOpen);
       } else if (key === "v" && loaded && !lost) {
         event.preventDefault();
         const views = usePresentation.getState();
@@ -1180,7 +1181,7 @@ export function Viewer() {
           onIsolateSelected={() => isolateIds(selectedIds)}
           onShowAll={showAll}
           onClearSelection={clearSelection}
-          onToggleExplode={() => setExplodeOpen(!explodeOpen)}
+          onToggleExplode={loaded?.scenePackage.ifc ? undefined : () => setExplodeOpen(!explodeOpen)}
           onCommand={(next) => {
             if (next.kind === "fit") {
               issueCommand({
@@ -1207,7 +1208,7 @@ export function Viewer() {
         {!focusMode && (
           <ViewerTopbar
             modelName={loaded?.name}
-            partialImport={loaded?.scenePackage.rhino?.partial}
+            partialImport={loaded?.scenePackage.rhino?.partial ?? Boolean(loaded?.scenePackage.ifc?.warnings.length)}
             isBusy={Boolean(status)}
             leftOpen={leftOpen || mobileTab === "structure"}
             rightOpen={rightOpen || mobileTab === "properties"}
@@ -1228,7 +1229,7 @@ export function Viewer() {
 
         <input
           type="file"
-          accept=".glb,.gltf,.3dm,model/gltf-binary,model/gltf+json,.json,application/json"
+          accept=".glb,.gltf,.3dm,.ifc,model/gltf-binary,model/gltf+json,.json,application/json"
           multiple
           aria-label={copy.open}
           ref={inputRef}
@@ -1290,7 +1291,8 @@ export function Viewer() {
             busy={Boolean(status) || secondary.busy} error={secondary.error} baseOnLeft={!reversed} onBase={() => inputRef.current?.click()}
             onSecondary={(files) => void secondary.files(files)} onRemove={removeRevision} onReverse={() => setReversed((old) => !old)}
             onLab={loadRevisionLab} onFit={() => issueCommand({ kind: "fit" })} capture={capture} />}
-          {base && quantities && !focusMode && <QuantitiesPanel configs={analysisConfigs} onConfig={onAnalysisConfig} base={base} comparison={compared} analysis={comp} side={actualSide} onSide={setQuantitySide}
+          {loaded?.scenePackage.ifc && quantities && !focusMode && <IfcQuantities key={loaded.id} model={loaded.scenePackage} />}
+          {base && quantities && !focusMode && !loaded?.scenePackage.ifc && <QuantitiesPanel configs={analysisConfigs} onConfig={onAnalysisConfig} base={base} comparison={compared} analysis={comp} side={actualSide} onSide={setQuantitySide}
               layout={quantitiesLayout} onLayout={setQuantitiesLayout} scopes={quantityScopes} selected={quantitySelected} onSelect={selectQuantity} />}
           {publication && docs.revision && !focusMode && <DocumentationPanel key={docs.revision.key} docs={docs} peer={secondary.revision}
             knolling={publication === "knolling"} renderer={documentationRenderer} counterpart={counterpart}

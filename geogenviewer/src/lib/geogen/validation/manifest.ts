@@ -1,24 +1,11 @@
-import Ajv2020Import from "ajv/dist/2020.js";
-import manifestSchema from "../../../../schemas/manifest-v1.schema.json" with { type: "json" };
+import { getValidator } from "./standalone.ts";
 import type { ManifestV1 } from "../domain/model.ts";
 
 export const maxManifestBytes = 10 * 1024 * 1024;
 export const supportedMajorVersion = 1;
 export const supportedMaxMinorVersion = 0;
 
-const Ajv2020Ctor = (
-  typeof Ajv2020Import === "function"
-    ? Ajv2020Import
-    : (Ajv2020Import as unknown as { default: typeof Ajv2020Import }).default
-);
-
-const ajv = new Ajv2020Ctor({
-  allErrors: true,
-  strict: false,
-  allowUnionTypes: true,
-});
-
-const validateSchema = ajv.compile<ManifestV1>(manifestSchema);
+const validateSchema = getValidator<ManifestV1>("manifest");
 
 export class ManifestValidationError extends Error {
   readonly code: string;

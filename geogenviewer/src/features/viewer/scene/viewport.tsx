@@ -191,6 +191,8 @@ function SceneController({
   const cameras = useViewportCameras(sphere, onContextLost, onDraw, inspector, motion);
   const assemblyPose = useMemo(() => new AssemblyPose(scenePackage.model.scene, scenePackage.objectByComponentId), [scenePackage]);
   const workspace = useViewerStore((state) => state.workspace);
+  const bimColors = useViewerStore((state) => state.bimColors);
+  const bimAllowed = useViewerStore((state) => state.bimAllowed);
   const knollPose = useMemo(() => new KnollingPose(revision), [revision]);
   const knollRef = useRef(knolling);
   const lastPlane = useRef<PlaneName | null>(null);
@@ -403,19 +405,22 @@ function SceneController({
       const inputs = [
         view.display, technical, selection, scene.workspace, scope.selectedIds, hovered, scope.filters, scope.hiddenIds, scope.hiddenGroupKeys,
         scope.isolatedIds, assembly.timeline, assembly.stepIndex, assembly.ghost, assembly.solo, knollRef.current?.mask, org,
+        scene.bimAllowed, scene.bimColors,
       ];
       const changed = inputs.some((value, index) => value !== last[index]);
       if (changed) {
         last = inputs;
         const userFilterOrg = resolveOrganizationView(scenePackage.sceneGraph, { ...org, activeSource: "user" });
-        const filterOrg = { ...userFilterOrg, source: org.activeSource };
-        const { denied, ghosts } = resolveVisibility(scenePackage.sceneGraph, scope, scene.workspace, assembly, filterOrg);
+        const filterOrg = { ...userFilterOrg, source: scenePackage.sceneGraph.mode === "ifc" ? "cad" as const : org.activeSource };
+        const sameModel = scene.sceneGraph === scenePackage.sceneGraph;
+        const { denied, ghosts } = resolveVisibility(scenePackage.sceneGraph,
+          { ...scope, bimAllowed: sameModel ? scene.bimAllowed : null }, scene.workspace, assembly, filterOrg);
         const layout = knollRef.current;
         if (scene.workspace === "knolling" && layout) {
           for (const id of scenePackage.sceneGraph.componentOrder) if (!layout.mask.has(id)) denied.add(id);
         }
         const displaySettings = technical ? { ...view.display, mode: "technical" as const } : view.display;
-        sceneDisplay.apply(displaySettings, new Set(selection ? scope.selectedIds : []), hovered, denied, scope.isolatedIds ? new Set(scope.isolatedIds) : null, ghosts, undefined, filterOrg);
+        sceneDisplay.apply(displaySettings, new Set(selection ? scope.selectedIds : []), hovered, denied, scope.isolatedIds ? new Set(scope.isolatedIds) : null, ghosts, sameModel ? scene.bimColors ?? undefined : undefined, filterOrg);
         if (!view.shareVisibility) syncReferenceLines(explodeRef.current.showReferenceLines, Array.from(denied), scope.isolatedIds);
       }
       const target = gl.getRenderTarget();
@@ -442,7 +447,7 @@ function SceneController({
     onDraw(usePresentation.getState().active);
     syncReferenceLines(explodeRef.current.showReferenceLines, hiddenIds, isolatedIds);
     invalidate();
-  }, [display, hiddenIds, hoveredId, invalidate, isolatedIds, onDraw, orgDoc, scenePackage, selectedIds, syncReferenceLines, workspace]);
+  }, [display, hiddenIds, hoveredId, invalidate, isolatedIds, onDraw, orgDoc, scenePackage, selectedIds, syncReferenceLines, workspace, bimColors, bimAllowed]);
 
   useEffect(() => {
     if (workspace === "assembly") return useAssembly.subscribe(() => invalidate());

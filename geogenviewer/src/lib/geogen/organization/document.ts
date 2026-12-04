@@ -1,5 +1,4 @@
-import Ajv2020Import from "ajv/dist/2020.js";
-import schema from "../../../../schemas/organization-v1.schema.json" with { type: "json" };
+import { getValidator } from "../validation/standalone.ts";
 import type { ViewerSceneGraph } from "../domain/model.ts";
 import {
   MAX_ORGANIZATION_DEPTH,
@@ -10,19 +9,7 @@ import {
 
 export const organizationMaxBytes = 12 * 1024 * 1024;
 
-const Ajv2020Ctor = (
-  typeof Ajv2020Import === "function"
-    ? Ajv2020Import
-    : (Ajv2020Import as unknown as { default: typeof Ajv2020Import }).default
-);
-
-const ajv = new Ajv2020Ctor({
-  allErrors: true,
-  strict: false,
-  allowUnionTypes: true,
-});
-
-const validateSchema = ajv.compile<UserOrganizationDocument>(schema);
+const validateSchema = getValidator<UserOrganizationDocument>("organization");
 const unsafeContentPattern = /<\s*\/?\s*(script|iframe|object|embed|svg|style)\b|javascript\s*:/i;
 
 export class OrganizationValidationError extends Error {
