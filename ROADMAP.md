@@ -1,8 +1,8 @@
 # GeoGenViewer — roadmap
 
-**Revisão** V0.14 · 04/12/2026
+**Revisão** V0.15.0 · 04/12/2026
 
-**Estado** Candidata V0.14 em `feat/v0.14-optimized-project-engine`. Os quatro importadores podem preparar e reabrir representações processadas em IndexedDB. Portabilidade, partições e variante Tablet seguem experimentais. A base estável `main` permanece na V0.9.14.
+**Estado** V0.15.0 em `feat/v0.15-interaction-precision-engine`, a partir da V0.14 consolidada em `main`. Seleção retangular e precisão estão integradas à viewport. Portabilidade, partições e variante Tablet seguem experimentais.
 
 ## Roadmap AKG
 
@@ -13,14 +13,16 @@
 | Núcleo e interoperabilidade | V0.12 | OpenBIM, IFC2x3 e IFC4, investigação IFC4.3, relações espaciais, psets/Qto, inspeção BIM e filtros |
 | Núcleo e interoperabilidade | V0.13 | SketchUp SKP, grupos/componentes, instâncias, tags, materiais, texturas, cenas e diagnóstico |
 | Núcleo e interoperabilidade | V0.14 | Cache e representações processadas, persistência, carregamento progressivo e avaliação de pacote de projeto |
-| Experiência arquitetônica | V0.15 | Markup, Walk, Presentation, BIM Explorer/Quantify/Compare e federação inicial |
-| Experiência arquitetônica | V0.16 | Interação tablet, toque e caneta, modos portrait e landscape e apresentação |
-| Experiência arquitetônica | V0.17 | PWA, Android Alpha, arquivos e compartilhamento nativos, offline e atualização |
-| Projetos conectados | V0.18 | Biblioteca e sincronização opcionais, autorização, revisões, dados offline |
-| Projetos conectados | V0.19 | PDF e desenhos associados, issues, avaliação BCF, apresentação integrada |
-| Consolidação | V1.0 | Web e Android, GLB/glTF, 3DM, SKP e IFC obrigatórios, toolkit, projetos conectados, estabilidade e GeoGen |
+| Experiência arquitetônica | V0.15.0 | Interaction & Precision Foundation, seleção, snapping, medição e integração funcional |
+| Experiência arquitetônica | V0.15.1 | Architectural Toolkit, Markup, Walk e Presentation |
+| BIM e conhecimento | V0.15.2 | BIM & Quantitative Intelligence, propriedades e quantitativos personalizados |
+| Experiência arquitetônica | V0.16 | AKG Design System & Tablet Experience, interação por toque e caneta |
+| Experiência arquitetônica | V0.17 | Android Alpha, PWA, arquivos e compartilhamento nativos, offline e atualização |
+| Projetos conectados | V0.18 | AKG Connected, biblioteca e sincronização opcionais, autorização, revisões |
+| Projetos conectados | V0.19 | Project Workspace, PDF, desenhos, issues e avaliação BCF |
+| Consolidação | V1.0 | Universal Architectural Platform, formatos prioritários, web, Android, GeoGen e projetos conectados |
 
-Os critérios, validações e pendências estão nos relatórios [V0.10](docs/v010/TECHNICAL_REPORT.md) [V0.11](docs/v011/TECHNICAL_REPORT.md) [V0.12](docs/v012/TECHNICAL_REPORT.md) [V0.13](docs/v013/TECHNICAL_REPORT.md) e [V0.14](docs/v014/TECHNICAL_REPORT.md). Os marcos históricos abaixo preservam a sequência da entrega GeoGen.
+Os critérios, validações e pendências estão nos relatórios [V0.10](docs/v010/TECHNICAL_REPORT.md) [V0.11](docs/v011/TECHNICAL_REPORT.md) [V0.12](docs/v012/TECHNICAL_REPORT.md) [V0.13](docs/v013/TECHNICAL_REPORT.md) [V0.14](docs/v014/TECHNICAL_REPORT.md) e [V0.15.0](docs/v015/TECHNICAL_REPORT.md). Os marcos históricos abaixo preservam a sequência da entrega GeoGen.
 
 ## 1. Prioridade
 

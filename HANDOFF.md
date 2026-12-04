@@ -1,11 +1,19 @@
 # GeoGenViewer — handoff
 
-- **Versão** `0.14.0` · Motor de projetos processados
+- **Versão** `0.15.0` · Interaction & Precision Foundation
 - **Data** 04/12/2026
-- **Branch** `feat/v0.14-optimized-project-engine`, a partir de `7c8e09d` (candidata V0.13)
+- **Branch** `feat/v0.15-interaction-precision-engine`, a partir de `ae03c9d` (V0.14 consolidada)
 - **Responsável pelas decisões** Fernando Braga
 
-## Entrega AKG V0.14
+## Entrega AKG V0.15.0
+
+O painel **Inspeção espacial** oferece modos de navegação, seleção retangular e medição de precisão. O retângulo consulta geometria real carregada por ocorrência, incluindo oclusos. A medição trabalha na representação disponível e registra proveniência, avisos e precisão. O registro de workspaces usa capacidades, e o GeoGen mantém seus fluxos especializados. [Identidade oficial](docs/v015/PRODUCT_IDENTITY.md)
+
+A verificação inclui testes geométricos e de unidade, corpora existentes e smoke de desktop e toque emulado. Folgas de 0,1 / 0,2 / 0,5 / 1 / 2 mm têm referência sintética. O limite da busca em superfície é a face triangulada clicada. Medições avançadas são de sessão. [Relatório técnico](docs/v015/TECHNICAL_REPORT.md)
+
+**Continuidade.** O Gemini pode integrar o desenho final aos contratos em [UI_UX_HANDOFF_V015.md](UI_UX_HANDOFF_V015.md). Validar caneta, tablet físico, Android e arquivos autorizados em sessão de homologação. Visible Only, geometria analítica, persistência das medidas novas e quantitativos personalizados seguem explicitados no relatório. Mantêm-se as pendências da V0.14 de reabertura pesada, expansão de metadados, tamanho de pacotes e memória.
+
+## Histórico AKG V0.14
 
 Use **Projetos locais** para preparar uma representação, fechar a cena e reabri-la sem o parser original. O armazenamento por hash compartilha recursos entre variantes e preserva as vistas locais ao remover o cache. Pacote, regiões e variante Tablet estão disponíveis em caráter experimental.
 

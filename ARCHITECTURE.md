@@ -283,3 +283,7 @@ O catálogo usa virtualização, índice por importação e a mesma seleção se
 A home publica PNGs gerados a partir dos modelos públicos do próprio viewer. O componente exibe uma vista estática por vez e carrega as pranchas da biblioteca sob demanda com `next/image`. Foi considerada uma cena WebGL dedicada ao hero. Escolhemos as pranchas para dispensar contexto gráfico, carregamento de GLB e execução contínua na entrada do produto.
 
 O seletor nativo agrupado substitui barra de famílias e seletor concorrentes. A escolha conserva seleção por teclado, controles nativos de toque e as transições do estado existente. O layout suprime painéis quando não há modelo sem gravar essa condição como preferência. A montagem usa os intervalos do compilador existente e o catálogo virtualiza linhas de miniaturas. Ver [arquitetura da interface](UI_ARCHITECTURE.md) e [geração de pranchas](DESIGN_TOOLCHAIN.md).
+
+## V0.15.0 · Interaction & Precision Foundation
+
+O registro de workspaces consulta Model Capabilities, escala, geometria e completude da representação. O renderer mantém a visibilidade por vista e prepara as ocorrências originais para consultas de seleção, inclusive as renderizadas em batches. A fronteira de precisão usa referências escopadas, proveniência de representação e metros internos. As medidas V1 persistentes continuam pelo contrato anterior. A V0.15.2 tem tipos para propriedades, atribuições, escopos e proveniência de Knowledge. [Decisões e alternativas](docs/v015/ADR.md)
