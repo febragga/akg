@@ -1,9 +1,15 @@
-# GeoGenViewer — handoff
+# AKG — handoff
 
 - **Versão** `0.15.0` · Interaction & Precision Foundation
 - **Data** 04/12/2026
 - **Branch** `feat/v0.15-interaction-precision-engine`, a partir de `ae03c9d` (V0.14 consolidada)
 - **Responsável pelas decisões** Fernando Braga
+
+## Migração de repositório e infraestrutura
+
+A identidade pública e os metadados de `/` e `/viewer` usam AKG e o [domínio oficial](https://akg.fernandobragaportfolio.com.br/). O GitHub já recebe status de implantação da Vercel na `main`. Os resultados e o procedimento para dados locais estão no [registro da migração](docs/v015/REPOSITORY_MIGRATION.md).
+
+A próxima etapa é a integração visual com Gemini pelo Antigravity, seguindo o [handoff para a V0.15](UI_UX_HANDOFF_V015.md). A publicação da migração e a validação final no painel Vercel dependem de acesso e autorização.
 
 ## Entrega AKG V0.15.0
 

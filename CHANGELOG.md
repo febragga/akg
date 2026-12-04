@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.15.0] · 04/12/2026 — Interação, precisão e infraestrutura AKG
+
+- Seleção retangular e medição de precisão sobre a representação disponível, com novos snaps e tracking direcional. [Relatório](docs/v015/TECHNICAL_REPORT.md)
+- Identidade pública AKG e metadados canônicos no domínio oficial. Registro do deploy GitHub–Vercel e do transporte manual de dados entre origens. [Migração](docs/v015/REPOSITORY_MIGRATION.md)
+
 ## [0.14.0] · 04/12/2026 — Motor de projetos processados
 
 - Biblioteca local com preparo, reabertura sem parser, deduplicação de recursos, controles de armazenamento e remoção de cache.

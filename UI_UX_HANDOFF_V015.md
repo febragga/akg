@@ -6,7 +6,11 @@
 
 **One project. Every format. Any device.**
 
-Architecture reúne contexto e comunicação. Knowledge reúne informação, semântica e conhecimento acrescentado pelo usuário. Geometry reúne representação e precisão. AKG Viewer, AKG BIM, GeoGen e a futura AKG Presentation são especialidades da mesma infraestrutura. GeoGen concentra fabricação, montagem, knolling, catálogo, custos e documentação. A identidade textual convive com o domínio, repositório, pacote, schemas e interoperabilidade GeoGenExporter existentes. [Identidade de produto](docs/v015/PRODUCT_IDENTITY.md)
+Architecture reúne contexto e comunicação. Knowledge reúne informação, semântica e conhecimento acrescentado pelo usuário. Geometry reúne representação e precisão. AKG Viewer, AKG BIM, GeoGen e a futura AKG Presentation são especialidades da mesma infraestrutura. GeoGen concentra fabricação, montagem, knolling, catálogo, custos e documentação. [Identidade de produto](docs/v015/PRODUCT_IDENTITY.md)
+
+## Infraestrutura para a integração visual
+
+A referência de produto é [AKG](https://akg.fernandobragaportfolio.com.br/) e o código está em [febragga/akg](https://github.com/febragga/akg). A Vercel usa `geogenviewer/` como Root Directory. Para integrar a proposta do Gemini pelo Antigravity, leia primeiro [AGENTS.md](AGENTS.md), execute a aplicação localmente e mantenha links internos e recursos na origem em execução. O pacote .akg, os schemas, os identificadores e o GeoGenExporter mantêm os contratos existentes. [Migração da infraestrutura](docs/v015/REPOSITORY_MIGRATION.md)
 
 ## Inventário funcional
 

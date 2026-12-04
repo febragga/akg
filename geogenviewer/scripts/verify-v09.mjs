@@ -201,12 +201,12 @@ try {
   // 5. Settings Dialog & Independent Viewport Background
   await page.getByRole("button", { name: "Mais ações" }).click();
   await page.getByRole("menuitem", { name: "Configurações", exact: true }).click();
-  await page.getByRole("heading", { name: "Configurações do GeoGenViewer" }).waitFor();
+  await page.getByRole("heading", { name: "Configurações do AKG" }).waitFor();
   await page.getByRole("combobox", { name: /Fundo da viewport 3D/ }).selectOption("white");
   assert.equal(await page.locator(".gg-viewport").getAttribute("data-background"), "white");
   await page.screenshot({ path: join(afterDir, "14-settings-dialog.png") });
   await page.getByRole("tab", { name: "Sobre" }).click();
-  await page.getByText("GeoGenViewer " + versionLabel).waitFor();
+  await page.getByText("AKG " + versionLabel).waitFor();
   await page.getByRole("button", { name: "Fechar configurações" }).click();
   report.settings.verified = true;
 

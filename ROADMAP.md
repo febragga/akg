@@ -1,4 +1,4 @@
-# GeoGenViewer — roadmap
+# AKG — roadmap
 
 **Revisão** V0.15.0 · 04/12/2026
 
@@ -138,7 +138,7 @@ A sprint amplia o marco de montagem anterior com gestão de vistas, filtros e mo
 - [x] Verificações automatizadas: `lint`, `typecheck`, 62 testes unitários (`tests/*.test.mjs`), `build` e 6 suítes Playwright (`test:ui`, `test:v05`..`test:v09`) com 0 violações `axe` ([Relatório de Testes](V09_TEST_REPORT.md)).
 - [x] V0.9.1: auditoria de engenharia, correções de identidade, retenção de estado, rendering e recuperação. [Implementação](V091_IMPLEMENTATION_REPORT.md) · [Regressão](V091_REGRESSION_REPORT.md).
 - [ ] Medir em dispositivos físicos (tablet/smartphone reais), validar exportação real do Rhino 8 (`GeoGenExporter`) e testar com modelo autorizado da Casa Gerassi. [Checklist de homologação](V1_RELEASE_CANDIDATE_CHECKLIST.md).
-- [ ] Build de produção final e smoke test em URL de preview (`geogenviewer.fernandobragaportfolio.com.br`); configurar CNAME DNS only e HTTPS quando aprovado.
+- [ ] Homologar o build final no [domínio oficial do AKG](https://akg.fernandobragaportfolio.com.br/) após aprovação da publicação. [Migração GitHub–Vercel](docs/v015/REPOSITORY_MIGRATION.md).
 - [ ] Verificar que nenhum dado da IC foi publicado inadvertidamente antes do release V1.0.
 
 ## 3. Backlog futuro

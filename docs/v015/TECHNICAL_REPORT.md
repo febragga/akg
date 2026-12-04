@@ -6,7 +6,7 @@
 
 ## Escopo
 
-A V0.15.0 adiciona fundamentos de seleção, snapping, medição e integração funcional. A identidade **AKG — Architecture, Knowledge & Geometry** está registrada em [PRODUCT_IDENTITY.md](PRODUCT_IDENTITY.md). GeoGenViewer segue como nome da aplicação existente e os contratos do GeoGenExporter permanecem interoperáveis. As decisões de geometria, estado, persistência e fronteira visual estão em [ADR.md](ADR.md) e no [handoff para Gemini](../../UI_UX_HANDOFF_V015.md).
+A V0.15.0 adiciona fundamentos de seleção, snapping, medição e integração funcional. A identidade **AKG — Architecture, Knowledge & Geometry** está registrada em [PRODUCT_IDENTITY.md](PRODUCT_IDENTITY.md). AKG é o nome público da aplicação. Os contratos do GeoGenExporter permanecem interoperáveis. [Registro da migração](REPOSITORY_MIGRATION.md) As decisões de geometria, estado, persistência e fronteira visual estão em [ADR.md](ADR.md) e no [handoff para Gemini](../../UI_UX_HANDOFF_V015.md).
 
 ## Auditoria e mudanças
 

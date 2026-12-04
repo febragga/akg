@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { product } from "../../../lib/akg/product";
 import {
   GEOGEN_CONTRACT_VERSION,
   GEOGEN_VERSION_LABEL,
@@ -91,7 +92,7 @@ export function SettingsDialog({
       <div className="gg-dialog__surface">
         <div className="gg-dialog__header">
           <h1 id="gg-settings-title" className="gg-dialog__title">
-            Configurações do GeoGenViewer
+            Configurações do {product.publicName}
           </h1>
           <button
             type="button"
@@ -307,7 +308,7 @@ export function SettingsDialog({
               <dl className="gg-kv-list">
                 <div className="gg-kv-row">
                   <dt>Aplicação</dt>
-                  <dd>GeoGenViewer {GEOGEN_VERSION_LABEL}</dd>
+                  <dd>{product.publicName} {GEOGEN_VERSION_LABEL}</dd>
                 </div>
                 <div className="gg-kv-row">
                   <dt>Contrato CAD JSON</dt>

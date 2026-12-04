@@ -3,9 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, "../..");
-const demosDir = path.join(repoRoot, "geogenviewer/public/demos");
+const demosDir = fileURLToPath(new URL("../public/demos", import.meta.url));
 mkdirSync(demosDir, { recursive: true });
 
 // Builds a unit-box indexed mesh primitive (1×1×1 centered at [0,0,0]) in GLB binary chunk.

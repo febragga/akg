@@ -11,8 +11,9 @@ const type = {
   ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2",
   ".glb": "model/gltf-binary", ".webp": "image/webp", ".avif": "image/avif",
 };
+// The glTF loader fetches embedded buffers from local data URLs.
 const policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; "
-  + "connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; object-src 'none'";
+  + "connect-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; object-src 'none'";
 const port = Number(process.env.GEOGEN_V012_STATIC_PORT ?? "3421");
 createServer(async (request, response) => {
   try {

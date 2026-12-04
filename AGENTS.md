@@ -1,12 +1,13 @@
-# GeoGenViewer — instruções para agentes
+# AKG — instruções para agentes
 
-**Estado:** proposta inicial v0.1 · 25/11/2026  
-**Responsável pelas decisões de produto:** Fernando Braga  
-**Aplicação:** `geogenviewer.fernandobragaportfolio.com.br`
+- **Estado** V0.15.0 · 04/12/2026
+- **Responsável pelas decisões de produto** Fernando Braga
+- **Aplicação** [AKG](https://akg.fernandobragaportfolio.com.br/)
+- **Repositório** [febragga/akg](https://github.com/febragga/akg)
 
 ## 1. Missão
 
-Desenvolver um visualizador web independente de modelos arquitetônicos e paramétricos, com foco em inspeção por componentes, montagem, fabricação digital e comunicação de projetos. A primeira aplicação é a maquete desmontável da Casa Gerassi. O visualizador deve funcionar com modelos de outras origens, sem depender do Rhino para executar no navegador.
+Desenvolver o AKG — Architecture, Knowledge & Geometry como ferramenta generalista para arquitetura, com visualização e inspeção local de modelos de múltiplas origens. O GeoGen mantém os fluxos especializados de montagem e fabricação digital, incluindo a aplicação de pesquisa sobre a maquete desmontável da Casa Gerassi.
 
 O objetivo imediato é uma demonstração confiável no desktop e no tablet, não um BIM completo nem um novo CAD. Não presumir que funções planejadas já existem.
 

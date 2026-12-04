@@ -1,5 +1,7 @@
+import { product } from "../../lib/akg/product";
+
 export const copy = {
-  title: "GeoGenViewer",
+  title: product.publicName,
   subtitle: "Visualizador de geometria computacional",
   homeEyebrow: "FAU-USP · Geometria computacional e fabricação",
   homeTagline:

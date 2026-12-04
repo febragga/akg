@@ -10,7 +10,7 @@ const BRAND_R = 59;
 const BRAND_G = 130;
 const BRAND_B = 246;
 
-const TRIANGLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="GeoGenViewer">
+const TRIANGLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="AKG">
   <polygon points="32,9 57.4,53 6.6,53" fill="#3B82F6"/>
 </svg>
 `;
@@ -213,4 +213,4 @@ await writeFile(path.join(appDir, "public", "icons", "icon-192.png"), png192);
 await writeFile(path.join(appDir, "public", "icons", "icon-512.png"), png512);
 await writeFile(path.join(appDir, "public", "brand", "geogenviewer-og.png"), renderOgCardPng());
 
-console.log("Generated GeoGenViewer brand assets (#3B82F6 triangle): icon.svg, favicon.ico (16/32/48), apple-icon.png, icon-192.png, icon-512.png, geogenviewer-og.png");
+console.log("Generated AKG brand assets (#3B82F6 triangle): icon.svg, favicon.ico (16/32/48), apple-icon.png, icon-192.png, icon-512.png, geogenviewer-og.png");

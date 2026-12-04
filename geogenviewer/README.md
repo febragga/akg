@@ -1,6 +1,6 @@
-# GeoGenViewer (`v0.9.12`)
+# AKG — aplicação web V0.15.0
 
-Visualizador local de modelos arquitetônicos GLB, com inspeção de componentes, gestão de vistas, corte, medição, apresentação, vista explodida, sequência de montagem, comparação de revisões, quantitativos, análise de fabricação, knolling e documentação.
+Aplicação Next.js do AKG para GLB/glTF autocontido, Rhino 3DM, IFC e SketchUp SKP. GeoGen é o módulo de montagem e fabricação digital. [Site oficial](https://akg.fernandobragaportfolio.com.br/) · [Repositório](https://github.com/febragga/akg) · [Publicação e recuperação de dados locais](../docs/v015/REPOSITORY_MIGRATION.md)
 
 ## Executar
 
@@ -21,11 +21,15 @@ Abra [o visualizador local](http://localhost:3000/viewer). Escolha um GLB autoco
 
 ## Verificar
 
+Para servir o aplicativo localmente após um build normal, execute `npm start`. A exportação estática usa `GEOGEN_STATIC_EXPORT=1` durante `npm run build` e gera `out/`. O host estático serve esse diretório na raiz, incluindo a rota `/viewer/` e os runtimes em `/_akg/`.
+
 ```sh
 npm run lint
 npm run typecheck
 npm test
 npm run build
+npm run test:v014
+npm run test:v015
 npm run test:ui
 npm run test:v05
 npm run test:v06

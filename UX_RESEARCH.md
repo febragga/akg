@@ -1,4 +1,4 @@
-# GeoGenViewer — pesquisa de UX e análise de referências
+# AKG — pesquisa de UX e análise de referências
 
 **Revisão:** 0.1 · 25/11/2026  
 **Responsável:** Antigravity (Product Design & Frontend Engineering)  
@@ -10,7 +10,7 @@
 
 Este documento consolida a análise crítica da experiência de usuário do **CraftBot Web Viewer** e das referências de interface indicadas para o projeto (**Rhino 8**, **Autodesk Viewer**, **Speckle**, **Onshape**, **Figma**, **Shapr3D** e **Linear**), traduzindo aprendizados em requisitos ergonômicos para desktop, tablet e smartphone.
 
-> **Nota de rigor documental:** conforme registrado em [CRAFTBOT_ANALYSIS.md](file:///C:/Site-GeoGenViewer/CRAFTBOT_ANALYSIS.md), o código-fonte do CraftBot não foi clonado localmente nesta sessão. As observações sobre o CraftBot abaixo distinguem **evidências documentais** (README, documentação do projeto e análise técnica registrada) de **hipóteses de UX** a serem verificadas quando o visualizador for executado localmente.
+> **Nota de rigor documental:** conforme registrado em [CRAFTBOT_ANALYSIS.md](CRAFTBOT_ANALYSIS.md), o código-fonte do CraftBot não foi clonado localmente nesta sessão. As observações sobre o CraftBot abaixo distinguem **evidências documentais** (README, documentação do projeto e análise técnica registrada) de **hipóteses de UX** a serem verificadas quando o visualizador for executado localmente.
 
 ---
 
@@ -39,11 +39,11 @@ O **tablet em apresentação acadêmica** não é um "desktop encolhido" nem um 
 3. **Integração entre geometria e documentação (Evidência documental):** seleção e hover permanecem ativos mesmo em estados rearranjados, com callouts e ligação a texto explicativo.
 4. **Leveza de distribuição (Evidência documental):** interface estática no navegador sem backend pesado de renderização.
 
-### 3.2 Limitações e fricções para o escopo do GeoGenViewer
+### 3.2 Limitações e fricções para o escopo do AKG
 
 | Aspecto | Comportamento documentado no CraftBot | Fricção / Limite para o GeoGenViewer | Diretriz resultante |
 |---|---|---|---|
-| **Origem e taxonomia** | Classificação acoplada a scripts Blender e convenções de camadas por nome | Rhino/Grasshopper e outras origens exigem IDs persistentes (`extras.geogenElementId`) e camadas/grupos explícitos, sem deduzir hierarquia física pelo nome | Separar árvore lógica/camadas/grupos de sequência física de montagem ([DATA_SCHEMA.md](file:///C:/Site-GeoGenViewer/DATA_SCHEMA.md)) |
+| **Origem e taxonomia** | Classificação acoplada a scripts Blender e convenções de camadas por nome | Rhino/Grasshopper e outras origens exigem IDs persistentes (`extras.geogenElementId`) e camadas/grupos explícitos, sem deduzir hierarquia física pelo nome | Separar árvore lógica/camadas/grupos de sequência física de montagem ([DATA_SCHEMA.md](DATA_SCHEMA.md)) |
 | **Fluxo de importação** | Modelos pré-publicados estaticamente no repositório | GeoGenViewer é *local-first*: o usuário carrega arquivos da máquina sem upload, podendo abrir GLB puro ou GLB + `manifest.json` | Projetar estado vazio claro (dropzone/seletor), progresso, diagnóstico explícito de erros e troca limpa de modelo |
 | **Experiência touch e mobile** | Painéis recolhíveis básicos; sliders e menus de iteração pensados primariamente para desktop, exigindo rotação ou zoom manual em telas menores (hipótese baseada na documentação) | Em apresentação com tablet, sliders finos e dropdowns pequenos causam erros de toque e fadiga | Garantir alvos mínimos de `44×44 CSS px`, bottom sheets com estágios no celular e barra/scrubber adaptada para o polegar |
 | **Transparência de dados** | Focado em saída procedural homogênea | No GeoGenViewer, um GLB sem manifesto não possui propriedades CAD ou passos de montagem; medidas de malha diferem de medidas CAD | Exibir selo de modo (`GLB Básico` vs `GLB + Manifesto`) e proveniência obrigatória em cada medida; ocultar/desabilitar com explicação o que não existe no arquivo |
@@ -63,11 +63,11 @@ Cada referência contribui com padrões específicos — e também com antipadr�
 | **Onshape** | Disciplina espacial de três zonas no desktop (estrutura à esquerda, cena no centro, inspetor à direita) e leitura numérica tabular consistente | Árvore de histórico paramétrico (*feature tree*) e controles de modelagem |
 | **Shapr3D** | **Referência principal para tablet/touch:** manipulação direta sem obstrução, botões dimensionados para dedos, painéis retráteis que respeitam o espaço da mão, transição suave entre temas claro e escuro no canvas | Menus radiais proprietários difíceis de operar com mouse/teclado ou leitores de tela |
 | **Figma** | Painéis laterais compactos de `240–320px` com bordas nítidas de `1px`, seções colapsáveis de propriedades (dimensões, material, metadados), tooltips educativos com atalho de teclado | UI multiusuário/cursores ao vivo e excesso de controles de edição |
-| **Linear** | Precisão microtipográfica, hierarquia de contraste em tons neutros frios, microinterações rápidas (`120–180ms`), estados vazios objetivos, ausência total de ruído visual | Estética excessivamente escura sem alternativa clara (o GeoGenViewer precisa de **ambos os temas**, especialmente tema claro para ambientes iluminados / salas de aula) |
+| **Linear** | Precisão microtipográfica, hierarquia de contraste em tons neutros frios, microinterações rápidas (`120–180ms`), estados vazios objetivos, ausência total de ruído visual | Estética excessivamente escura sem alternativa clara (o AKG precisa de **ambos os temas**, especialmente tema claro para ambientes iluminados / salas de aula) |
 
 ---
 
-## 5. Síntese das decisões de UX para o GeoGenViewer
+## 5. Síntese das decisões de UX para o AKG
 
 1. **Hierarquia espacial (Viewport-first):**
    - Desktop: o viewport deve ocupar **≥ 70%** da largura útil por padrão e chegar a **100%** com um clique ou atalho (`Tab` / botão de colapsar painéis).

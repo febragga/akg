@@ -6,6 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, FolderOpen } from "lucide-react";
 import { ThemeToggle } from "../viewer/components/theme-toggle";
 import { BrandMarkIcon } from "../viewer/components/icons";
+import { product } from "../../lib/akg/product";
 import { GEOGEN_CONTRACT_VERSION, GEOGEN_VERSION_LABEL } from "../../lib/geogen/version";
 import {
   clearRecentProjects,
@@ -231,9 +232,9 @@ export function HomeLaunchpad() {
     <div className="gg-home-shell">
       <a className="gg-home-skip" href="#conteudo">Ir ao conteúdo</a>
       <header className="gg-home-header">
-        <Link href="/" className="gg-brand" aria-label="GeoGenViewer, início">
+        <Link href="/" className="gg-brand" aria-label={product.publicName + ", início"}>
           <BrandMarkIcon className="gg-brand__mark" aria-hidden="true" />
-          <span>GeoGenViewer</span>
+          <span>{product.publicName}</span>
         </Link>
         <nav className="gg-home-nav" aria-label="Navegação principal">
           <a href="#demo-library">Demonstrações</a>
@@ -299,7 +300,7 @@ export function HomeLaunchpad() {
       </main>
 
       <footer className="gg-home-footer">
-        <p>GeoGenViewer {GEOGEN_VERSION_LABEL} · Pesquisa FAU-USP sobre a maquete desmontável da Casa Gerassi.</p>
+        <p>{product.publicName} {GEOGEN_VERSION_LABEL} · Pesquisa FAU-USP sobre a maquete desmontável da Casa Gerassi.</p>
         <Link href="/viewer" className="gg-home-text-link">Abrir visualizador <ArrowRight size={16} aria-hidden="true" /></Link>
       </footer>
     </div>

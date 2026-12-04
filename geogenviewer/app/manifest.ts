@@ -6,10 +6,9 @@ export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: product.publicName,
+    name: product.fullName,
     short_name: product.publicName,
-    description:
-      "Visualizador web local para modelos arquitetônicos, geometria computacional, montagem e fabricação digital.",
+    description: product.positioning + " " + product.motto,
     start_url: "/",
     display: "standalone",
     background_color: "#0C0D0E",

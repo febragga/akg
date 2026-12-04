@@ -1,8 +1,9 @@
 # EXPLODED_VIEW_ENGINE.md — Arquitetura e Algoritmos da Vista Explodida (V0.4)
 
 **Data:** 25/11/2026  
-**Módulo principal:** [`geogenviewer/src/lib/geogen/explode/controller.ts`](file:///c:/Site-GeoGenViewer/geogenviewer/src/lib/geogen/explode/controller.ts)  
-**Consumidor UI/Cena:** [`geogenviewer/src/features/viewer/scene/viewport.tsx`](file:///c:/Site-GeoGenViewer/geogenviewer/src/features/viewer/scene/viewport.tsx) · [`geogenviewer/src/features/viewer/components/explode-panel.tsx`](file:///c:/Site-GeoGenViewer/geogenviewer/src/features/viewer/components/explode-panel.tsx)
+**Módulo principal:** [`geogenviewer/src/lib/geogen/explode/controller.ts`](geogenviewer/src/lib/geogen/explode/controller.ts)
+
+**Consumidor UI/Cena:** [`geogenviewer/src/features/viewer/scene/viewport.tsx`](geogenviewer/src/features/viewer/scene/viewport.tsx) · [`geogenviewer/src/features/viewer/components/explode-panel.tsx`](geogenviewer/src/features/viewer/components/explode-panel.tsx)
 
 ---
 
@@ -48,7 +49,7 @@ O motor `ExplodedViewController` opera exclusivamente sobre **componentes lógic
 ## 3. Linhas de Referência em Lote Único e Animação sem Re-renders
 
 - **Linhas de referência (`SceneController`):** um único `THREE.LineSegments` com `Float32Array(componentCount * 6)` pré-alocado e `LineDashedMaterial` sincronizado com a cor do tema (`#1D5F82` claro / `#89C8FA` escuro). Possui `raycast = () => {}` para nunca interceptar cliques/toques e colapsa segmentos de componentes ocultos/inativos a comprimento zero sem realocar buffers.
-- **Animação 60fps (`useFrame`):** transições entre presets/Play avançam via `useFrame` (curva quadrática ease-in-out) com `frameloop="demand"` disparando `invalidate()` por quadro. O valor numérico/slider no [`ExplodePanel`](file:///c:/Site-GeoGenViewer/geogenviewer/src/features/viewer/components/explode-panel.tsx) recebe atualizações diretas via listener imperativo sem re-renderizar a árvore ou spammar o Zustand por frame. Em `prefers-reduced-motion: reduce`, transições aplicam o fator final instantaneamente.
+- **Animação 60fps (`useFrame`):** transições entre presets/Play avançam via `useFrame` (curva quadrática ease-in-out) com `frameloop="demand"` disparando `invalidate()` por quadro. O valor numérico/slider no [`ExplodePanel`](geogenviewer/src/features/viewer/components/explode-panel.tsx) recebe atualizações diretas via listener imperativo sem re-renderizar a árvore ou spammar o Zustand por frame. Em `prefers-reduced-motion: reduce`, transições aplicam o fator final instantaneamente.
 - **Enquadramento (`Fit`):** `applyCameraCommand` usa `controller.computeBounds({ exploded: controller.factor > 1e-6, targetIds, hiddenSet, isolatedSet })`, considerando a posição visual explodida e os filtros de visibilidade.
 
 ---

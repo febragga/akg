@@ -1,4 +1,4 @@
-# GeoGenViewer — Design Toolchain e Stack de Interface
+# AKG — Design Toolchain e Stack de Interface
 
 **Revisão:** 0.3 · 02/12/2026 (atualizado na V0.9.14)
 
@@ -26,7 +26,7 @@
 |---|---|---|---|
 | **Chrome DevTools MCP** | Integrado ao ambiente Antigravity | **Configurado no host (bloqueado sem `DevToolsActivePort`)** | Requer Chrome em execução com `chrome://inspect/#remote-debugging` ativo. Como alternativa imediata e determinística, foi configurado Playwright local com instância isolada do Chrome/Chromium. |
 | **Playwright (`playwright` + `@axe-core/playwright`)** | Pacotes locais npm (substituindo dependência exclusiva de MCP externo) | **Adotado localmente em `geogenviewer/`** | Permite execução scriptada e offline em navegador isolado com WebGL (`--use-angle=swiftshader`), capturas comparativas em desktop/tablet/smartphone e auditoria WCAG automática via `axe-core`. |
-| **shadcn/ui MCP** | `npx shadcn@latest mcp` (Gratuito/local) | **Rejeitado no momento** | O GeoGenViewer adota CSS puro com tokens semânticos e `@base-ui/react` alinhados ao portfólio ([febragga/portfolio](https://github.com/febragga/portfolio)), evitando introduzir geradores copy-paste baseados em Tailwind/Radix. |
+| **shadcn/ui MCP** | `npx shadcn@latest mcp` (Gratuito/local) | **Rejeitado no momento** | O AKG adota CSS puro com tokens semânticos e `@base-ui/react` alinhados ao portfólio ([febragga/portfolio](https://github.com/febragga/portfolio)), evitando introduzir geradores copy-paste baseados em Tailwind/Radix. |
 | **21st.dev Magic MCP** | `@21st-dev/magic` (Conta/token para geração) | **Rejeitado** | Foco em blocos de landing page Tailwind e dependência de serviço externo/token para geração. |
 | **Figma MCP** | Requer conta Figma (Dev/Full seat) e token | **Rejeitado no momento** | Não há arquivo Figma ativo no fluxo da v0.1 e exigiria autenticação externa sem benefício prático imediato. |
 
@@ -38,7 +38,7 @@ Todas as bibliotecas instaladas foram verificadas previamente quanto à compatib
 
 ### 3.1 Instaladas e justificadas
 
-| Pacote | Range (`package.json`) | Versão exata instalada (`node_modules`) | Licença | Tipo | Justificativa e papel no GeoGenViewer |
+| Pacote | Range (`package.json`) | Versão exata instalada (`node_modules`) | Licença | Tipo | Justificativa e papel no AKG |
 |---|---|---|---|---|---|
 | `lucide-react` | `^1.80.0` | `1.80.0` | ISC | `dependencies` | Substitui ícones SVG manuais por conjunto vetorial uniforme (stroke 1.75) com tree-shaking por ícone, mantendo apenas a marca geométrica própria em SVG. |
 | `@base-ui/react` | `^1.9.0` | `1.9.0` | MIT | `dependencies` | Primitivos headless acessíveis (`Tooltip`, `Menu`, `Dialog`) nativos para React 19, mesmo padrão do portfólio de Fernando Braga, estilizados diretamente com as variáveis CSS do projeto. |
@@ -54,14 +54,14 @@ Todas as bibliotecas instaladas foram verificadas previamente quanto à compatib
 | Biblioteca | Licença | Motivo da rejeição |
 |---|---|---|
 | **Radix UI (`@radix-ui/react-*`)** | MIT | Redundante com `@base-ui/react`; a regra explícita do portfólio de referência proíbe misturar Radix e Base UI para os mesmos primitivos. |
-| **shadcn/ui** | MIT | Pressupõe Tailwind CSS e estrutura de componentes copiados; o GeoGenViewer usa CSS puro com `light-dark()` e primitivos `@base-ui/react`. |
+| **shadcn/ui** | MIT | Pressupõe Tailwind CSS e estrutura de componentes copiados; o AKG usa CSS puro com `light-dark()` e primitivos `@base-ui/react`. |
 | **Magic UI / Aceternity UI** | MIT / Variada | Voltadas a efeitos decorativos de landing pages SaaS (brilhos, gradientes, animações contínuas), incompatíveis com a sobriedade de um visualizador CAD. |
 
 ---
 
 ## 4. Referência visual aplicada do portfólio
 
-A inspeção pública de [fernandobragaportfolio.com.br](https://www.fernandobragaportfolio.com.br/) e [github.com/febragga/portfolio](https://github.com/febragga/portfolio) (`main-site/styles/globals.css`, `ui-system.css`, `GEMINI.md` e `UI_AUDIT.md`) consolidou a linguagem **Architectural Editorial UI** adaptada ao GeoGenViewer:
+A inspeção pública de [fernandobragaportfolio.com.br](https://www.fernandobragaportfolio.com.br/) e [github.com/febragga/portfolio](https://github.com/febragga/portfolio) (`main-site/styles/globals.css`, `ui-system.css`, `GEMINI.md` e `UI_AUDIT.md`) consolidou a linguagem **Architectural Editorial UI** adaptada ao AKG:
 
 - **Tema Escuro (derivado do portfólio):** fundo `#0C0D0E`, superfícies em camadas `#17191A` e `#202223`, bordas estruturais `1px` em `#343637`, textos `#F1F1EE` / `#B4B8B7` / `#949897` e acento **azul-gelo** (`#B5DAF2` / interativo `#89C8FA`).
 - **Tema Claro (derivado da prancha técnica `#EDF0F3` em `UI_AUDIT.md`):** fundo `#E6EAF0`, viewport `#EDF0F3`, painéis `#F8F9FB`, bordas `#D3DAE3` e acento azul-aço calibrado (`#1D5F82`, `>= 5.2:1` WCAG AA).

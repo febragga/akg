@@ -1,4 +1,4 @@
-# GeoGenViewer — arquitetura de software
+# AKG — arquitetura de software
 
 **Revisão:** motor de projetos processados V0.14 · 04/12/2026
 
@@ -167,14 +167,11 @@ O mesmo Canvas executa o Bayer de Dither e a composição de Clay. GTAO roda ape
 
 A captura de Clay em Desempenho usa a composição para aplicar exposição ao destino offscreen, com escala zero para o GTAO. A captura técnica, o corte ativo e a ausência de suporte a buffers HalfFloat mantêm o caminho convencional. Reservar o compositor a um passe já existente evita introduzir um renderer ou um pipeline de exportação paralelo. [Auditoria](SPRINT_C_RELEASE_AUDIT.md)
 
-## 8. Deploy e DNS
+## 8. Publicação e origem de execução
 
-- Repositório GitHub independente, privado inicialmente; Vercel project separado. Preview para branches e produção somente após autorização.
-- Adicionar `geogenviewer.fernandobragaportfolio.com.br` em Vercel Settings → Domains. Na Cloudflare criar CNAME `geogenviewer` para destino exato fornecido pelo projeto, DNS only, TTL Auto. Adicionar TXT apenas se solicitado. Não mexer no apex, `www`, nameservers ou registros do portfólio.
-- Verificar domínio e certificado HTTPS na Vercel e testar tanto URL `vercel.app` quanto subdomínio. Proxy Cloudflare é opcional e não recomendado inicialmente; se exigido, usar Full (strict), revisar caminhos de validação, regras e caches. Não alterar SSL global sem avaliar portfólio.
-- Nenhum banco ou storage pago no MVP. Conferir limites e termos do plano de hospedagem antes de publicar; arquivos locais não consomem upload server-side. Ativos demo publicados são acessíveis a terceiros.
+O projeto web está em [febragga/akg](https://github.com/febragga/akg). A Vercel usa o diretório de aplicação `geogenviewer/` e o endereço público oficial é [akg.fernandobragaportfolio.com.br](https://akg.fernandobragaportfolio.com.br/). A URL oficial alimenta os metadados das rotas. Navegação, demonstrações, Workers e WASM resolvem caminhos na origem em execução. Usar o domínio público para carregar esses recursos acoplaria a execução local, a exportação estática e uma futura WebView à rede.
 
-Referências: https://vercel.com/docs/domains/set-up-custom-domain ; https://vercel.com/kb/guide/can-i-use-a-proxy-on-top-of-my-vercel-deployment ; https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
+O IndexedDB e o localStorage têm escopo de origem. Os namespaces e formatos persistidos continuam compatíveis dentro da mesma origem. O transporte entre origens usa arquivos exportados pelos fluxos existentes. [Roteiro de migração e verificações de publicação](docs/v015/REPOSITORY_MIGRATION.md)
 
 ## 9. Decisões pendentes
 

@@ -28,7 +28,7 @@ async function waitForOrigin() {
     if (await fetch(origin).then((r) => r.ok).catch(() => false)) return;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error(`GeoGenViewer server unavailable at ${origin}`);
+  throw new Error(`AKG server unavailable at ${origin}`);
 }
 
 async function normalizeTransparentPlate(page, bytes, targetWidth, targetHeight, padRatio = 0.07, trimBackground = false) {
