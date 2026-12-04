@@ -5,6 +5,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, firefox, webkit } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
+import createRhino from "rhino3dm";
+import { createRhinoFixture } from "./rhino-fixture.mjs";
+import { createIfcFixture } from "./ifc-fixture.mjs";
 import { createSketchUpFixture } from "./sketchup-fixture.mjs";
 
 const app = fileURLToPath(new URL("../", import.meta.url));
@@ -74,7 +77,24 @@ try {
       await picker.setInputFiles(join(app, "public", "demos", "estrutura.glb"));
       await title("estrutura.glb");
       assert.deepEqual(requests, []);
+      const rhino = await createRhinoFixture(await createRhino());
+      await picker.setInputFiles({ name: "transição.3dm", mimeType: "application/octet-stream", buffer: Buffer.from(rhino.bytes) });
+      await title("transição.3dm");
+      assert.equal(page.workers().length, 0);
+      await picker.setInputFiles({ name: "transição.ifc", mimeType: "application/octet-stream",
+        buffer: Buffer.from(createIfcFixture({ details: true })) });
+      await title("transição.ifc");
+      const structure = page.getByRole("button", { name: "Alternar painel de estrutura" });
+      if (await structure.getAttribute("aria-pressed") !== "true") await structure.click();
+      await page.getByRole("tab", { name: "Classes", exact: true }).click();
+      await page.locator(".gg-tree-label").filter({ hasText: /^IfcWall$/ }).first().click();
+      const properties = page.getByRole("button", { name: "Alternar painel de propriedades" });
+      if (await properties.getAttribute("aria-pressed") !== "true") await properties.click();
+      await page.getByRole("heading", { name: "BIM Inspector" }).waitFor();
+      assert.equal(page.workers().length, 0);
+      result.priorFormats = true;
     }
+    const runtimeStart = requests.length;
     const model = fixture("projeto.skp", { container: "vff" });
     await page.evaluate((name) => { window.__modelTarget = name; window.__modelStart = performance.now(); }, model.name);
     await picker.setInputFiles(model);
@@ -83,7 +103,8 @@ try {
     result.firstFrameMs = Math.round(await page.evaluate(() => window.__modelFrame));
     await page.getByText("Experimental", { exact: true }).waitFor();
     assert.ok(requests.some((url) => url === "/_akg/skp-1.8.0/worker.js"));
-    assert.ok(requests.every((url) => url.includes("/skp-1.8.0/")));
+    assert.ok(requests.slice(runtimeStart).every((url) => url.includes("/skp-1.8.0/")));
+    assert.equal(page.workers().length, 0);
     assert.ok(!(await workspace.locator("option").allTextContents()).includes("Montagem"));
     await tools.getByRole("button", { name: "Exibição", exact: true }).click();
     await page.getByRole("checkbox", { name: "Diagnóstico", exact: true }).check();
@@ -193,6 +214,10 @@ try {
       result.nativeClassic = hasNative;
       await picker.setInputFiles(join(app, "public", "demos", "estrutura.glb"));
       await title("estrutura.glb");
+      assert.equal(page.workers().length, 0);
+      await picker.setInputFiles(fixture("reaberto.skp", { container: "vff" }));
+      await title("reaberto.skp");
+      assert.equal(page.workers().length, 0);
       result.recovery = true;
     }
     if (!strict) {
@@ -204,7 +229,7 @@ try {
       const offlineFailure = page.getByRole("alert").filter({ hasText: "O leitor SketchUp local não pôde ser iniciado." });
       await offlineTitle.or(offlineFailure).waitFor();
       result.offlineWithWarmCache = await offlineTitle.isVisible();
-      if (!result.offlineWithWarmCache) await title(label === "desktop" ? "estrutura.glb" : model.name);
+      if (!result.offlineWithWarmCache) await title(label === "desktop" ? "reaberto.skp" : model.name);
       await context.setOffline(false);
     }
     await context.close();
