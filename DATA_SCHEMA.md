@@ -3,6 +3,14 @@
 **Versão proposta:** 1.0.0 · 25/11/2026  
 **Status:** schema executável (`geogenviewer/schemas/manifest-v1.schema.json` e `exporter-contract/manifest.schema.json`) e exemplos sintéticos (`exporter-contract/manifest.example.json` + `model.example.glb`) disponíveis; exportador externo em desenvolvimento paralelo.
 
+## Fundação AKG V0.10
+
+O contrato de intercâmbio GeoGen v1.0.0 permanece aplicável à dupla GLB + manifesto. O adaptador GLB/glTF projeta os dados para `ModelData` em memória, com `ModelScope { projectId, modelId, revisionId }`. `sourceIds` preserva a atribuição nativa, incluindo `geogenElementId` e identificadores de origem. O escopo da sessão evita colisões, e o projeto pode injetar identidade persistida quando a biblioteca de modelos existir. IFC `GlobalId` e Express ID usam escopos diferentes.
+
+`GeometryResource` descreve um recurso compartilhável, `GeometryRepresentation` registra uma ocorrência e sua pose original, e `GeometryLink` liga entidades e representações em ambas as direções. Meta e geometria são independentes. Relações espaciais, grupos, composição, contenção, tipos e propriedades usam relações tipadas. Psets e Qto podem ser publicados por entidade ou consultados sob demanda. Dados autorados, derivados, aproximados e estimados preservam valor, unidade e proveniência.
+
+`SourceAsset` registra formato, schema, unidades, origem, eixo, hash e, quando conhecido, transformação reversível fonte → espaço do modelo. O renderer já recebe GLB/glTF em metros, com Y para cima. Dados de fabricação e inspeção continuam usando as regras dos contratos existentes. A projeção em memória não introduz um formato persistente de importação ou uma migração de arquivo. [Arquitetura e decisões](docs/v010/ADR.md)
+
 ## 1. Objetivo e transporte
 
 Usar GLB (glTF 2.0) para malhas, materiais e transforms de repouso; JSON UTF-8 para informações semânticas e ações de apresentação. O GLB é uma representação tessellada, não o sólido NURBS original. No MVP o usuário seleciona os dois arquivos localmente; GLB sem JSON é aceito em modo básico, com propriedades e montagem avançada desabilitadas. Não adivinhar dados ausentes.

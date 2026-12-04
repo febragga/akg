@@ -1,6 +1,29 @@
 # GeoGenViewer — arquitetura de software
 
-**Revisão:** 0.1 · 25/11/2026 · proposta a validar na implementação
+**Revisão:** fundação V0.10 · 04/12/2026
+
+## Fundação AKG V0.10
+
+O núcleo TypeScript em `geogenviewer/src/lib/akg` define formato, fonte, escopo, importação, geometria, semântica, capacidades e política de desempenho. O viewer mantém seu pipeline gráfico e suas ferramentas GeoGen. IFC passa a ser requisito arquitetônico obrigatório da V1.0. A homologação de formatos novos segue o roadmap.
+
+```mermaid
+flowchart LR
+  A[Arquivo local] --> B[Registro de importadores]
+  B --> C[Adaptador GLB e glTF]
+  C --> V[Validação e limites]
+  V --> D[Normalização]
+  D --> E[AKG ModelData e capacidades]
+  D --> F[Pacote GeoGen e cena Three.js]
+  E --> G[Diagnóstico e orçamento]
+  F --> H[Viewer e ferramentas existentes]
+  G --> H
+```
+
+O registro detecta a assinatura binária e usa a extensão como indicação quando necessário. O adaptador é o único ponto que conhece o pipeline GLB/GeoGen. A aplicação injeta progresso e sinal de cancelamento na importação principal, nas demonstrações e na revisão secundária. Validação de manifesto e SHA-256 continua a mesma. `ModelData` é independente do Three.js. O adaptador conserva os buffers e recursos na cena e emite descritores e vínculos. As ferramentas existentes continuam usando a ponte `LoadedScenePackage`. Identidade visual, identidade semântica e estado de sessão seguem fronteiras distintas.
+
+Limites configuráveis protegem etapa de arquivo, JSON, buffers declarados, acessores, triângulos expandidos e dimensões de texturas reconhecidas. A camada de validação evita acesso a recursos importados remotos, incluindo GLTF com sidecars. FileReader e fetch aceitam cancelamento. A decodificação Three.js pode terminar após a UI cancelar. Nesse caso, o adaptador descarta o resultado tardio e libera os recursos das cenas completas. O caminho de falha revoga URLs temporárias, mas o parser não expõe todas as alocações intermediárias. A próxima etapa avalia Worker com buffers transferíveis, CSP, encerramento do runtime WASM e limites por etapa, sem mover o renderer. O orçamento adaptativo usa complexidade e capacidades do navegador, preservando as coordenadas de análise.
+
+O fluxo histórico documentado abaixo registra a evolução da V0.1 à V0.9. Os detalhes da V0.10 e as alternativas estão no [ADR](docs/v010/ADR.md), na avaliação de [formatos](docs/v010/INTEROPERABILITY.md), na estratégia de [plataforma](docs/v010/PLATFORM.md) e no [relatório técnico](docs/v010/TECHNICAL_REPORT.md).
 
 ## 1. Produto e limites
 

@@ -1,9 +1,21 @@
 # GeoGenViewer — handoff
 
-- **Versão** `0.9.14`
-- **Data** 02/12/2026
-- **Branch** `feat/v0.9.14-editorial-redesign`, retomada a partir de `69efea4` (V0.9.13)
+- **Versão** `0.10.0` · Fundação AKG
+- **Data** 04/12/2026
+- **Branch** `feat/v0.10-akg-core-foundation`, a partir de `22616c8` (`main`, GeoGenViewer V0.9.14)
 - **Responsável pelas decisões** Fernando Braga
+
+## Entrega AKG V0.10
+
+Abertura GLB/glTF autocontido e dupla GLB + manifesto passam pelo registro AKG, incluindo comparação. O adaptador conserva o pacote GeoGen e publica descritores de geometria e semântica, capacidades, proveniência, estimativas, progresso e ciclo de vida. Em **Exibição → Diagnóstico**, ver origem, fases, perfis escolhido e aplicado e cobertura do modelo. Laboratório isolado validou IFC4, Rhino 3DM e SKP clássico sintéticos em Node, com WASM no IFC e Rhino. Código Android, Service Worker e sincronização são etapas futuras.
+
+A baseline com 79 testes foi executada antes das alterações. A candidata aprovou lint, tipos, 85 testes unitários, build web e exportação estática, 11 suítes legadas e smoke V0.10 em Chrome nos builds web e estático. No benchmark de 10 mil ocorrências, a mediana de importação aumentou de 136,07 ms para 146,01 ms. O p95 passou de 140,62 ms para 173,54 ms. A matriz, resultados, commits e limitações estão no [relatório técnico](docs/v010/TECHNICAL_REPORT.md). O [roadmap](ROADMAP.md#roadmap-akg) torna IFC obrigatório na V1.0 e dá prioridade a 3DM na V0.11.
+
+**Continuidade.** Caracterizar 3DM de Rhino 8 com e sem render meshes, validar transformações e blocos e prototipar o Worker da V0.11. Ainda faltam Android WebView, tablet físico, arquivo autorizado da Casa Gerassi e homologação do exportador no Rhino 8. O build exportável prepara a prova de distribuição. O fluxo atual fica no navegador após carregar a aplicação.
+
+## Histórico V0.9.14
+
+A seção abaixo registra o handoff de 02/12/2026 da candidata editorial e da sua integração.
 
 ## Candidata editorial
 
