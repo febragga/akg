@@ -13,6 +13,7 @@ export type TreeTab = "hierarchy" | "layers" | "groups" | "categories" | "materi
 export type Workspace = "explore" | "explode" | "assembly" | "inspect" | "compare" | "quantities" | "knolling" | "catalog";
 
 export function allowsWorkspace(graph: ViewerSceneGraph | null, workspace: Workspace): boolean {
+  if (graph?.representationPartial) return workspace === "explore" || workspace === "inspect";
   if (graph?.mode === "skp") return workspace === "explore" || workspace === "inspect" || workspace === "quantities";
   if (graph?.mode === "ifc") {
     return workspace === "explore" || workspace === "inspect" || workspace === "quantities" ||

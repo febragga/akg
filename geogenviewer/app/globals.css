@@ -3793,3 +3793,65 @@ body:has(.gg-app[data-graphics-theme="blueprint"]) .gg-tree-row--dragover {
 .gg-bim-quantity-list li { padding-block: 8px; border-block-end: 1px solid var(--gg-border-subtle); }
 .gg-bim-inspector :is(dd, li, button) { overflow-wrap: anywhere; }
 .gg-bim-inspector small { display: block; color: var(--gg-text-secondary); }
+
+.gg-project-library {
+  width: min(42rem, calc(100vw - 1.5rem));
+}
+
+.gg-project-library .gg-dialog__body {
+  max-height: min(70dvh, 40rem);
+  overflow-y: auto;
+}
+
+.gg-project-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.gg-project-tools label {
+  display: grid;
+  gap: 0.25rem;
+  flex: 1 1 100%;
+}
+
+.gg-project-tools p {
+  flex: 1 1 100%;
+  margin-block: 0 0.25rem;
+}
+
+.gg-project-entry {
+  border-top: 1px solid var(--gg-border-subtle);
+  padding-block: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.gg-project-entry h4,
+.gg-project-entry p {
+  margin-block: 0 0.5rem;
+}
+
+.gg-project-regions {
+  margin-block: 0.5rem;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.gg-project-confirm {
+  margin-block-start: 0.75rem;
+}
+
+.gg-project-partial {
+  position: absolute;
+  inset-block-start: 0.55rem;
+  inset-inline-start: 50%;
+  z-index: 8;
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.25rem;
+  background: var(--gg-bg-panel);
+  color: var(--gg-text);
+  pointer-events: none;
+  font-size: 0.75rem;
+}

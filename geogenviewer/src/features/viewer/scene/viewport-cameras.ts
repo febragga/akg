@@ -490,7 +490,7 @@ function createRig(
         materials: stats.materials,
       };
       if (typeof CustomEvent !== "undefined") {
-        canvas.dispatchEvent(new CustomEvent("geogen-camera-frame", { bubbles: true, detail: { orientation: slots[activeSlot()].controls.object.quaternion, pose: activePose(), camera: slots[activeSlot()].controls.object, slot: activeSlot(), region: regions.find((item) => item.slot === activeSlot()) } }));
+        canvas.dispatchEvent(new CustomEvent("geogen-camera-frame", { bubbles: true, detail: { orientation: slots[activeSlot()].controls.object.quaternion, pose: activePose(), camera: slots[activeSlot()].controls.object, slot: activeSlot(), region: regions.find((item) => item.slot === activeSlot()), render: { ...stats, textures: gl.info.memory.textures, frameMs: elapsed < 500 ? elapsed : null } } }));
       }
     },
     dispose() {

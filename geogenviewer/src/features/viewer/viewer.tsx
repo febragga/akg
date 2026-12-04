@@ -6,6 +6,7 @@ import { resolveDisplayProfile } from "./scene/display-profiles";
 import { componentLabel } from "../../lib/geogen/domain/component-identity.ts";
 import { Tooltip } from "@base-ui/react/tooltip";
 import dynamic from "next/dynamic";
+import { libraryHint, rememberProjectSource } from "../../lib/geogen/projects/source";
 import {
   useCallback,
   useEffect,
@@ -153,8 +154,23 @@ const panelPrefsStore = {
   getServerSnapshot: () => DEFAULT_PANEL_PREFS,
 };
 
+const ProjectLibrary = dynamic(() => import("./components/project-library"));
 const IfcQuantities = dynamic(() => import("./components/ifc-panels").then((module) => module.IfcQuantities));
 const SkpQuantities = dynamic(() => import("./components/sketchup-panels").then((module) => module.SkpQuantities));
+
+async function openSourceProject(source: Parameters<typeof modelImportRegistry.open>[0],
+  options: NonNullable<Parameters<typeof modelImportRegistry.open>[1]>) {
+  try {
+    if (localStorage.getItem(libraryHint) === "1") {
+      const { matchingProject } = await import("../../lib/geogen/projects/library");
+      const cached = await matchingProject(source, options);
+      if (cached) return cached;
+    }
+  } catch {
+    options.signal?.throwIfAborted();
+  }
+  return modelImportRegistry.open(source, options);
+}
 
 function isKnownUserError(message: string): boolean {
   return /^(O arquivo|O modelo|Selecione|O GLB|O glTF|A versão|Exporte|A cena|Manifesto|Incompatibilidade|Conflito|Referência|Formato|O leitor SketchUp|A importação SKP)/.test(
@@ -170,6 +186,7 @@ interface PendingFallback {
 
 export function Viewer() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [projectsOpen, setProjectsOpen] = useState(false);
   const requestRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const loadStartedAt = useRef(0);
@@ -381,6 +398,7 @@ export function Viewer() {
         scenePackage.dispose();
         throw error;
       }
+      rememberProjectSource(scenePackage);
       const priorWorkspace = useViewerStore.getState().workspace;
       useAssembly.getState().initialize(scenePackage.manifest ?? null);
       useOrganizationStore.getState().initializeForRevision(scenePackage.sceneGraph, {
@@ -471,7 +489,11 @@ export function Viewer() {
         setStatus(copy.decoding);
         if (jsonBytes) {
           try {
-            const pkg = await modelImportRegistry.open({ bytes: glbBytes, manifest: jsonBytes, name: glbFile.name }, options);
+            const { sha256 } = await import("../../lib/geogen/projects/resources");
+            const sidecarHash = await sha256(jsonBytes).catch(() => null);
+            const source = { bytes: glbBytes, manifest: jsonBytes, name: glbFile.name };
+            const pkg = await openSourceProject(source, options);
+            pkg.projectSidecarHash = sidecarHash;
             if (id !== requestRef.current) {
               pkg.dispose();
               return;
@@ -497,7 +519,7 @@ export function Viewer() {
           return;
         }
 
-        const pkg = await modelImportRegistry.open({ bytes: glbBytes, name: glbFile.name }, options);
+        const pkg = await openSourceProject({ bytes: glbBytes, name: glbFile.name }, options);
         if (id !== requestRef.current) {
           pkg.dispose();
           return;
@@ -708,6 +730,31 @@ export function Viewer() {
     }
   }
 
+  function activateProcessed(project: ImportedScene) {
+    abortRef.current?.abort();
+    const id = ++requestRef.current;
+    loadStartedAt.current = performance.now() - (project.processedProject?.restoreMs ?? 0);
+    setStatus("");
+    setError("");
+    activatePackage(project, project.sceneGraph.projectTitle, id);
+  }
+
+  function closeActiveProject() {
+    abortRef.current?.abort();
+    ++requestRef.current;
+    secondary.release();
+    setLoaded(undefined);
+    setPendingFallback(null);
+    setSceneGraph(null);
+    setStatus("");
+    setError("");
+    useAppSettings.getState().clearModelPerformance();
+    useAssembly.getState().initialize(null);
+    useInspection.getState().load(null);
+    usePresentation.getState().resetViews();
+    setAnnouncement("Modelo fechado.");
+  }
+
   const onContextLost = useCallback(() => {
     setAnnouncement(copy.noWebgl);
     setLost(true);
@@ -857,7 +904,7 @@ export function Viewer() {
       } else if (key === "e" && loaded && !lost) {
         event.preventDefault();
         const viewer = useViewerStore.getState();
-        if (!viewer.bim && viewer.sceneGraph?.mode !== "skp") setExplodeOpen(!viewer.explodeOpen);
+        if (!viewer.bim && viewer.sceneGraph?.mode !== "skp" && !viewer.sceneGraph?.representationPartial) setExplodeOpen(!viewer.explodeOpen);
       } else if (key === "v" && loaded && !lost) {
         event.preventDefault();
         const views = usePresentation.getState();
@@ -1186,7 +1233,7 @@ export function Viewer() {
           onIsolateSelected={() => isolateIds(selectedIds)}
           onShowAll={showAll}
           onClearSelection={clearSelection}
-          onToggleExplode={loaded?.scenePackage.ifc || loaded?.scenePackage.skp ? undefined : () => setExplodeOpen(!explodeOpen)}
+          onToggleExplode={loaded?.scenePackage.ifc || loaded?.scenePackage.skp || loaded?.scenePackage.sceneGraph.representationPartial ? undefined : () => setExplodeOpen(!explodeOpen)}
           onCommand={(next) => {
             if (next.kind === "fit") {
               issueCommand({
@@ -1214,6 +1261,7 @@ export function Viewer() {
           <ViewerTopbar
             modelName={loaded?.name}
             experimentalImport={Boolean(loaded?.scenePackage.skp)}
+            onProjects={() => setProjectsOpen(true)}
             partialImport={loaded?.scenePackage.rhino?.partial ?? Boolean(loaded?.scenePackage.ifc?.warnings.length)}
             isBusy={Boolean(status)}
             leftOpen={leftOpen || mobileTab === "structure"}
@@ -1232,6 +1280,12 @@ export function Viewer() {
             onToggleTheme={toggleColorScheme}
           />
         )}
+
+        {projectsOpen && <ProjectLibrary active={loaded?.scenePackage} close={() => setProjectsOpen(false)}
+          activate={activateProcessed} closeModel={closeActiveProject} />}
+        {loaded?.scenePackage.processedProject?.partition && <p className="gg-project-partial" role="status">
+          Projeto parcial · {loaded.scenePackage.processedProject.partitions.find(({ id }) => id === loaded.scenePackage.processedProject?.partition)?.name}
+        </p>}
 
         <input
           type="file"

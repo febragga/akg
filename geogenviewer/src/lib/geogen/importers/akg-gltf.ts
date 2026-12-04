@@ -12,8 +12,12 @@ import type { SkpSceneInfo } from "./sketchup/scene.ts";
 import type { IfcSceneInfo } from "./ifc/scene.ts";
 import type { RhinoImportDetails } from "./rhino/scene.ts";
 
+import type { ProjectOpenInfo } from "../projects/representation.ts";
+
 export type ImportedScene = LoadedScenePackage & ImportResult & {
   readonly complexity: ModelComplexity;
+  projectSidecarHash?: string | null;
+  readonly processedProject?: ProjectOpenInfo;
   readonly rhino?: RhinoImportDetails;
   readonly ifc?: IfcSceneInfo;
   readonly skp?: SkpSceneInfo;

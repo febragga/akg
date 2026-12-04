@@ -28,6 +28,7 @@ interface ViewerTopbarProps {
   modelName?: string;
   partialImport?: boolean;
   experimentalImport?: boolean;
+  onProjects: () => void;
   isBusy: boolean;
   leftOpen: boolean;
   rightOpen: boolean;
@@ -56,6 +57,7 @@ export function ViewerTopbar({
   modelName,
   partialImport,
   experimentalImport,
+  onProjects,
   isBusy,
   leftOpen,
   rightOpen,
@@ -171,6 +173,11 @@ export function ViewerTopbar({
           <span className="gg-open-label-short">{copy.openShort}</span>
         </button>}
 
+        <ActionTooltip label="Projetos locais">
+          <button type="button" className="gg-btn gg-btn--ghost gg-btn--icon" aria-label="Projetos locais" onClick={onProjects}>
+            <FolderOpenIcon size={16} strokeWidth={1.75} />
+          </button>
+        </ActionTooltip>
         <ThemeToggle className="gg-hide-sm" />
 
         <div className="gg-topbar__menu">
