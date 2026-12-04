@@ -84,7 +84,7 @@ export class SceneDisplay {
         id: loaded.resolveComponentId(obj),
       });
     });
-    if (batchHost && loaded.sceneGraph.mode !== "skp") {
+    if (batchHost) {
       this.batches = new InstancedBatchManager(
         loaded.model.scene,
         batchHost,
@@ -186,7 +186,7 @@ export class SceneDisplay {
         mode,
         opacity: settings.opacity,
         shadows: settings.shadows && !unlit,
-        edges: showProfileEdges,
+        edges: sourceEdges ? mode === "wireframe" : showProfileEdges,
         unlit,
         selected,
         hovered,

@@ -1,8 +1,8 @@
 # GeoGenViewer — roadmap
 
-**Revisão** V0.13 · 04/12/2026
+**Revisão** V0.14 · 04/12/2026
 
-**Estado** Candidata V0.13 em `feat/v0.13-sketchup-native-import`, sobre a fundação OpenBIM V0.12. A abertura direta de SKP clássico e VFF é experimental. A V0.14 investigará representações processadas para os quatro formatos. A base estável `main` permanece na V0.9.14.
+**Estado** Candidata V0.14 em `feat/v0.14-optimized-project-engine`. Os quatro importadores podem preparar e reabrir representações processadas em IndexedDB. Portabilidade, partições e variante Tablet seguem experimentais. A base estável `main` permanece na V0.9.14.
 
 ## Roadmap AKG
 
@@ -20,7 +20,7 @@
 | Projetos conectados | V0.19 | PDF e desenhos associados, issues, avaliação BCF, apresentação integrada |
 | Consolidação | V1.0 | Web e Android, GLB/glTF, 3DM, SKP e IFC obrigatórios, toolkit, projetos conectados, estabilidade e GeoGen |
 
-Os critérios, validações e pendências estão nos relatórios [V0.10](docs/v010/TECHNICAL_REPORT.md) [V0.11](docs/v011/TECHNICAL_REPORT.md) [V0.12](docs/v012/TECHNICAL_REPORT.md) e [V0.13](docs/v013/TECHNICAL_REPORT.md). Os marcos históricos abaixo preservam a sequência da entrega GeoGen.
+Os critérios, validações e pendências estão nos relatórios [V0.10](docs/v010/TECHNICAL_REPORT.md) [V0.11](docs/v011/TECHNICAL_REPORT.md) [V0.12](docs/v012/TECHNICAL_REPORT.md) [V0.13](docs/v013/TECHNICAL_REPORT.md) e [V0.14](docs/v014/TECHNICAL_REPORT.md). Os marcos históricos abaixo preservam a sequência da entrega GeoGen.
 
 ## 1. Prioridade
 

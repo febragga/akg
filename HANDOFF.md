@@ -1,11 +1,19 @@
 # GeoGenViewer — handoff
 
-- **Versão** `0.13.0` · Importação SketchUp experimental
+- **Versão** `0.14.0` · Motor de projetos processados
 - **Data** 04/12/2026
-- **Branch** `feat/v0.13-sketchup-native-import`, a partir de `b08e29e` (candidata V0.12)
+- **Branch** `feat/v0.14-optimized-project-engine`, a partir de `7c8e09d` (candidata V0.13)
 - **Responsável pelas decisões** Fernando Braga
 
-## Entrega AKG V0.13
+## Entrega AKG V0.14
+
+Use **Projetos locais** para preparar uma representação, fechar a cena e reabri-la sem o parser original. O armazenamento por hash compartilha recursos entre variantes e preserva as vistas locais ao remover o cache. Pacote, regiões e variante Tablet estão disponíveis em caráter experimental.
+
+O caso SKP de 10 mil ocorrências compatíveis passou de 20.001 para 5 chamadas WebGL por quadro em Chrome/SwiftShader. A reabertura pesada ainda consome mais tempo que a abertura original no ensaio Node. Testes, benchmarks, limites e estados de validação constam no [relatório V0.14](docs/v014/TECHNICAL_REPORT.md).
+
+**Continuidade.** A V0.15 pode partir dos IDs escopados, coordenadas e estados editáveis para Markup, Walk, Presentation e BIM Toolkit. As primeiras otimizações candidatas para projetos maiores são metadados carregáveis por partes e restauração progressiva com orçamento medido. Tablet físico, Android WebView e recarga fria offline ainda carecem de homologação.
+
+## Histórico AKG V0.13
 
 A abertura de SKP clássico e VFF usa OpenSKP 1.8.0 em Worker local sob demanda. O renderer existente recebe geometrias de definição compartilhadas, ocorrências selecionáveis, materiais por lado e arestas nativas. A árvore mostra componentes e tags. Há inspetor, cenas importadas, quantitativos por definição e diagnóstico JSON.
 

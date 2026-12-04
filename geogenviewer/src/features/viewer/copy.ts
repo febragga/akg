@@ -16,6 +16,7 @@ export const copy = {
   modeBasic: "GLB Básico",
   modeRhino: "Rhino 3DM",
   modeIfc: "OpenBIM IFC",
+  modeSkp: "SketchUp · experimental",
   rhinoImportedViews: "Vistas importadas do Rhino",
   rhinoChooseView: "Escolher vista Rhino",
   rhinoMissingRepresentation: "Este objeto foi preservado sem representação visual.",

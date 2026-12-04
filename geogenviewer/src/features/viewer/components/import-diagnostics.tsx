@@ -198,6 +198,12 @@ export function ImportDiagnostics({ model, chosen, applied, largeModelReason }: 
   const elapsed = (value: number | undefined) => value === undefined ? "—" : `${integer.format(value)} ms`;
   const metrics = [
     ["Perfil escolhido", performanceProfiles[chosen]], ["Perfil aplicado", performanceProfiles[applied]],
+    ["Abertura", model.processedProject ? "Representação processada" : "Fonte original"],
+    ...(model.processedProject ? [["Reabertura", elapsed(model.processedProject.restoreMs)],
+      ["Metadados e integridade", elapsed(model.processedProject.phases.metadataMs)],
+      ["Recursos e cena", elapsed(model.processedProject.phases.sceneMs)],
+      ["Índices e estado inicial", elapsed(model.processedProject.phases.indicesMs)],
+      ["Cache", formatBytes(model.processedProject.bytes)]] : []),
     ["Formato de origem", source.format.toUpperCase() + (model.manifest ? " · GeoGen" : "")],
     ["Objetos renderizáveis", integer.format(complexity.objects)], ["Entidades", integer.format(complexity.entities)],
     ["Instâncias adicionais", integer.format(complexity.instances)], ["Triângulos de origem", integer.format(complexity.triangles)],

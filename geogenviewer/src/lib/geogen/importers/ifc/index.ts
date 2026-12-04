@@ -82,7 +82,7 @@ export function indexIfc({ entities, edges, sets }: Pick<IfcDocument, "entities"
     for (const entity of association(id, "material")) visit(entity, 0);
     return result;
   }
-  return { byId, setById, persistentGuid, parent, path, inconsistentSpatial: invalidParents, incident, typeIds, association, materialDetails, properties };
+  return { byId, setById, sourceTables: { entities, edges, sets }, persistentGuid, parent, path, inconsistentSpatial: invalidParents, incident, typeIds, association, materialDetails, properties };
 }
 
 export function effectiveIfcProperties(groups: ReturnType<ReturnType<typeof indexIfc>["properties"]>) {

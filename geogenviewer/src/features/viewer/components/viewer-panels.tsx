@@ -816,7 +816,7 @@ export function StructureContent({
             <span className="gg-tree-meta-bar__summary">
               {sceneGraph.mode === "manifest-full"
                 ? copy.structureLoadedManifestSummary
-                : sceneGraph.mode === "rhino" ? copy.modeRhino : sceneGraph.mode === "ifc" ? copy.modeIfc : sceneGraph.mode === "skp" ? "SketchUp · experimental" : copy.structureLoadedBasicSummary}
+                : sceneGraph.mode === "rhino" ? copy.modeRhino : sceneGraph.mode === "ifc" ? copy.modeIfc : sceneGraph.mode === "skp" ? copy.modeSkp : copy.structureLoadedBasicSummary}
               {" · "}
               <span className="gg-mono">{sceneGraph.componentOrder.length}</span>
             </span>
@@ -1625,7 +1625,8 @@ export function PropertiesContent({
               >
                 {sceneGraph.mode === "manifest-full"
                   ? copy.modeManifest
-                  : sceneGraph.mode === "rhino" ? copy.modeRhino : copy.modeBasic}
+                  : sceneGraph.mode === "rhino" ? copy.modeRhino : sceneGraph.mode === "ifc" ? copy.modeIfc
+                    : sceneGraph.mode === "skp" ? copy.modeSkp : copy.modeBasic}
               </span>
             </dd>
           </div>

@@ -244,6 +244,7 @@ export interface ImportDiagnostics {
 
 export interface ViewerSceneGraph {
   mode: "glb-basic" | "manifest-full" | "rhino" | "ifc" | "skp";
+  representationPartial?: boolean;
   fileName: string;
   fileSizeBytes: number;
   projectTitle: string;
