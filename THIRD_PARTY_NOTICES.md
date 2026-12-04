@@ -1,5 +1,9 @@
 # Avisos de terceiros
 
+## That Open web-ifc 0.0.81
+
+A distribuição inclui os arquivos originais `web-ifc-api.js` e `web-ifc.wasm` sob MPL-2.0. O build copia a licença e informa a revisão do código correspondente junto aos assets. [Licença no repositório](geogenviewer/third-party/web-ifc-LICENSE.md) · [Código correspondente](https://github.com/ThatOpen/engine_web-ifc/tree/43189a7d65cd6e471d3fb674939dd1844ee46ac6)
+
 ## McNeel rhino3dm 8.32.1
 
 O importador 3DM distribui o wrapper JavaScript e o runtime WASM32 do pacote npm `rhino3dm` 8.32.1. O build preserva junto aos assets a licença MIT com o aviso de copyright fornecido por McNeel. [Cópia no repositório](geogenviewer/third-party/rhino3dm-LICENSE.txt) · [Origem da licença e versão](https://github.com/mcneel/rhino3dm/blob/8.32.1/LICENSE)

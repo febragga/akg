@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.12.0] · 04/12/2026 — Fundação OpenBIM
+
+- Abre IFC2x3 e IFC4 localmente com web-ifc em Worker sob demanda. Preserva entidades, relações, unidades, GlobalIds e geometrias compartilhadas.
+- Integra Explorer e Inspector BIM, filtros, visualização temática, quantitativos declarados, CSV e diagnóstico IFC.
+- Pré-compila os validadores Ajv dos documentos GeoGen. [Verificação e limites](docs/v012/TECHNICAL_REPORT.md)
+
 ## [0.11.0] · 04/12/2026 — Importação nativa Rhino
 
 - Abre 3DM local com Worker e WASM sob demanda. Preserva objetos, layers, grupos, GUIDs, blocos, unidades, User Text e vistas disponíveis.

@@ -1,6 +1,10 @@
 # GeoGenViewer — arquitetura de software
 
-**Revisão:** importação nativa Rhino V0.11 · 04/12/2026
+**Revisão:** fundação OpenBIM V0.12 · 04/12/2026
+
+## Importador IFC
+
+O adaptador IFC usa web-ifc em Worker descartável, exporta buffers e relações IFC tipadas e compartilha conjuntos de propriedades por referência. A cena existente recebe apenas a projeção geométrica e os identificadores necessários a seleção, clipping e medidas. O acesso às propriedades passa pelo contrato `ModelData.readProperties`. As alternativas de parser, persistência e Fragments, os limites e a precisão estão no [ADR V0.12](docs/v012/IFC_IMPORT.md).
 
 ## Importador Rhino 3DM
 
