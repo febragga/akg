@@ -15,6 +15,8 @@ export interface RhinoMaterial {
 export interface RhinoResource {
   kind: "mesh" | "curve" | "points";
   pivot: Vec3;
+  curveApproximate?: boolean;
+  circularCenter?: { point: Vec3; recognized: boolean };
   position: Float32Array<ArrayBuffer>; index?: Uint32Array<ArrayBuffer>;
   normal?: Float32Array<ArrayBuffer>; uv?: Float32Array<ArrayBuffer>; color?: Float32Array<ArrayBuffer>;
 }

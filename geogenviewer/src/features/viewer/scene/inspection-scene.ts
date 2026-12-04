@@ -292,12 +292,16 @@ export class InspectionScene {
         if (start && end) marks.push({ start, end, kind: "measure", label: formatPrecision(result, precision.unit, precision.decimals) });
       }
       if (state.tool === "precision" && (precision.preview?.slot ?? usePresentation.getState().active) === slot) {
-        const candidate = precision.preview?.input.candidate;
+        const candidate = precision.preview?.input?.candidate;
         const held = precision.first?.candidate?.point ?? precision.first?.geometry.point;
         const first = held && pointSurvives(held, planes) && projectPoint(held, camera, width, height);
         const current = candidate && projectPoint(candidate.point, camera, width, height);
+        const center = precision.preview?.center?.point;
+        const centerMark = center && pointSurvives(center, planes) && projectPoint(center, camera, width, height);
+        if (centerMark && candidate?.type !== "center") marks.push({ start: centerMark, label: precisionCopy.snaps.center, kind: "candidate" });
         if (current && candidate) {
-          const label = precisionCopy.snaps[candidate.type] + " · " + precisionCopy.accuracy[candidate.accuracy];
+          const axis = candidate.guide?.axis ? " " + candidate.guide.axis : "";
+          const label = precisionCopy.snaps[candidate.type] + axis + " · " + precisionCopy.accuracy[candidate.accuracy];
           marks.push({ start: first || current, end: first ? current : undefined, label, kind: "candidate" });
         } else if (first) marks.push({ start: first, kind: "candidate" });
       }

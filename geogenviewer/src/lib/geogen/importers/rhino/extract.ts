@@ -302,7 +302,16 @@ export function extractRhino(rhino: Rhino, bytes: ArrayBuffer, limits: ImportLim
             case enumNumber(rhino.ObjectType.Curve): {
               const sampled = curvePoints(geom as Curve, tolerance, own);
               const key = sampled && pointsBuffer(sampled.points, "curve");
-              if (typeof key === "number") record.pieces.push(key);
+              if (typeof key === "number" && sampled) {
+                record.pieces.push(key);
+                const resource = resources[key];
+                resource.curveApproximate = sampled.approximate;
+                const recognized = geom instanceof rhino.NurbsCurve && sampled.approximate;
+                const arc = geom instanceof rhino.ArcCurve ? own(geom.arc())
+                  : recognized ? own(geom.tryGetArc() as InstanceType<Rhino["Arc"]> | null) : null;
+                const center = arc?.isValid && vec3(arc.center);
+                if (center) resource.circularCenter = { point: center, recognized };
+              }
               if (sampled?.approximate) record.issue = "approximation";
               break;
             }

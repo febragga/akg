@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { rectangle, type Point2, type RegionRule, type SelectionOperation } from "../../../lib/akg/interaction/selection";
 import {
-  defaultPrecision, measurePrecision, type MeasureInput, type PrecisionMeasure, type PrecisionResult,
+  defaultPrecision, measurePrecision, type MeasureInput, type NativeCenter, type PrecisionMeasure, type PrecisionResult,
   type PrecisionSettings, type PrecisionUnit,
 } from "../../../lib/akg/interaction/precision";
 
@@ -13,6 +13,8 @@ export type ToolMode = "navigate" | "select" | "box-select" | "measure" | "secti
 type BoxQuery = (draft: BoxDraft | null, rule: RegionRule) => string[];
 type ApplySelection = (ids: string[], operation: SelectionOperation) => void;
 
+export type PrecisionPreview = { input: MeasureInput | null; slot: number; center?: NativeCenter };
+
 interface InteractionState {
   rule: RegionRule | "direction";
   operation: "replace" | "add" | "remove";
@@ -23,7 +25,7 @@ interface InteractionState {
   unit: PrecisionUnit;
   decimals: number;
   first: MeasureInput | null;
-  preview: { input: MeasureInput; slot: number } | null;
+  preview: PrecisionPreview | null;
   records: { result: PrecisionResult; slot: number }[];
   start: (slot: number, point: Point2, input: InputType) => void;
   update: (point: Point2) => void;
@@ -33,6 +35,8 @@ interface InteractionState {
   confirmBox: () => void;
   context: (operation: "clear" | "all" | "invert") => void;
   bindSelection: (query: BoxQuery, apply: ApplySelection) => () => void;
+  setPrecisionSettings: (patch: Partial<PrecisionSettings>) => void;
+  setPrecisionPreview: (preview: PrecisionPreview | null) => void;
   confirmPoint: (input: MeasureInput, slot: number) => void;
   cancel: () => void;
   reset: () => void;
@@ -82,8 +86,13 @@ export const useInteraction = create<InteractionState>((set, get) => {
       provider = binding;
       return () => { if (provider === binding) provider = null; };
     },
+    setPrecisionSettings(patch) { set({ settings: { ...get().settings, ...patch }, preview: null }); },
+    setPrecisionPreview(preview) {
+      if (preview || get().preview) set({ preview });
+    },
     confirmPoint(input, slot) {
-      const { first, records, kind } = get();
+      const { first, records, kind, settings } = get();
+      if (kind === "point-point" && first && settings.ortho && input.candidate?.type !== "ortho") return;
       if (!first) {
         set({ first: input, preview: null });
         return;

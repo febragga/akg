@@ -8,6 +8,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   GridHelper,
+  type Intersection,
   LineDashedMaterial,
   LineSegments,
   Object3D,
@@ -20,8 +21,8 @@ import {
 } from "three";
 import { clippedBounds, firstVisibleHit, sectionAt } from "../../../lib/geogen/inspection/sections";
 import { snapOnHit } from "../../../lib/geogen/inspection/snapping";
-import { queryRegion, rectangle, selectionChange } from "../../../lib/akg/interaction/selection";
-import { chooseSnap, geometryOnHit } from "../../../lib/akg/interaction/precision";
+import { clipPrimitive, queryRegion, rectangle, selectionChange } from "../../../lib/akg/interaction/selection";
+import { chooseSnap, geometryOnHit, maxIntersectionSegments, type PrecisionGeometry } from "../../../lib/akg/interaction/precision";
 import { useInteraction } from "../state/interaction-store";
 import { bindBoxInput } from "./box-input";
 import { useInspection } from "../state/inspection-store";
@@ -643,6 +644,10 @@ function SceneController({
     let multiTouch = false;
     let hoverFrame = 0;
     let hoverEvent: PointerEvent | null = null;
+    let armedCenter: { hit: Intersection; slot: number } | null = null;
+    const stopCenter = useInspection.subscribe((state, previous) => {
+      if (state.tool !== previous.tool) armedCenter = null;
+    });
 
     function report(operation: string, started: number) {
       canvas.dispatchEvent(new CustomEvent("akg-query-timing", { bubbles: true, detail: {
@@ -716,32 +721,77 @@ function SceneController({
         (shape === "edge" ? "isLine" in candidate.object : "isMesh" in candidate.object) && selectable(candidate));
       const hit = preferred || foremost;
       const id = hit ? resolveCandidateId(hit) : null;
+      let precisionId: string | null = null;
       report("pick", started);
       if (precision) {
         const snapStarted = performance.now();
-        const state = useInteraction.getState();
-        const source = hit && (sceneDisplayRef.current?.sourceIntersection(hit) ?? hit);
-        const root = id && scenePackage.objectByComponentId.get(id);
-        const path: number[] = [];
-        let node = source?.object;
-        while (node && node !== root && node.parent) {
-          path.unshift(node.parent.children.indexOf(node));
-          node = node.parent;
+        const state = interaction;
+        const rhinoSource = scenePackage.sceneGraph.mode === "rhino";
+        function readHit(item: Intersection): PrecisionGeometry | null {
+          const entity = resolveCandidateId(item);
+          const source = sceneDisplayRef.current?.sourceIntersection(item) ?? item;
+          const root = entity && scenePackage.objectByComponentId.get(entity);
+          const path: number[] = [];
+          let node = source.object;
+          while (node !== root && node.parent) {
+            path.unshift(node.parent.children.indexOf(node));
+            node = node.parent;
+          }
+          return entity && node === root ? geometryOnHit(source, entity, path, rhinoSource) : null;
         }
-        const geometry = source && id && node === root ? geometryOnHit(source, id, path) : null;
-        const candidate = geometry && chooseSnap(geometry, {
+
+        const pointStage = state.kind === "point-point" || (!state.first &&
+          (state.kind === "point-edge" || state.kind === "point-surface"));
+        const tracking = state.kind === "point-point" && state.first ? { first: state.first } : undefined;
+        const snapEnabled = (type: "intersection" | "center" | "parallel" | "nearest") =>
+          state.settings.enabled && state.settings.types.includes(type);
+        const geometry = hit ? readHit(hit) : null;
+        const nearby: PrecisionGeometry[] = [];
+        if (foremost && (pointStage && (snapEnabled("intersection") || (tracking && snapEnabled("parallel"))) ||
+          geometry?.edges.length && snapEnabled("nearest"))) {
+          const maxHits = Math.min(64, hits.length);
+          for (let i = 0; i < maxHits && nearby.length < maxIntersectionSegments - Number(Boolean(geometry?.edges.length)); i++) {
+            const item = hits[i];
+            if (item.distance > foremost.distance + tolerance) break;
+            if (item !== hit && "isLine" in item.object && firstVisibleHit([item], planes, selectable)) {
+              const line = readHit(item);
+              if (line?.edges.length) nearby.push(line);
+            }
+          }
+        }
+
+        let centerGeometry: PrecisionGeometry | null = null;
+        if (rhinoSource && pointStage && snapEnabled("center")) {
+          if (hit && geometry?.center) {
+            armedCenter = { hit, slot: hitRegion.slot };
+            centerGeometry = geometry;
+          } else if (armedCenter?.slot === hitRegion.slot && firstVisibleHit([armedCenter.hit], [], selectable)) {
+            const armedGeometry = readHit(armedCenter.hit);
+            if (armedGeometry?.edges.some((edge) => clipPrimitive([...edge], planes).length === 2)) centerGeometry = armedGeometry;
+          }
+          if (!centerGeometry?.center) armedCenter = null;
+        } else armedCenter = null;
+
+        const settings = pointStage ? state.settings : { ...state.settings, types: state.settings.types.filter((type) => type !== "center") };
+        const candidate = chooseSnap(geometry, {
           camera: hitRegion.camera, width: hitRegion.width, height: hitRegion.height,
           cursor: { x: (pointerNdc.x + 1) * hitRegion.width / 2, y: (1 - pointerNdc.y) * hitRegion.height / 2 },
-        }, state.settings, planes, state.first?.candidate?.point ?? state.first?.geometry.point,
-        state.preview?.slot === hitRegion.slot ? state.preview.input.candidate : null);
+        }, settings, planes, state.first?.candidate?.point ?? state.first?.geometry.point,
+        state.preview?.slot === hitRegion.slot ? state.preview.input?.candidate : null,
+        { nearby, armedCenter: centerGeometry?.center, tracking, spatialIntersections: pointStage });
         report("snap", snapStarted);
-        const input = geometry && { geometry, candidate, planes };
-        if (confirm && input && (candidate || !state.settings.enabled || geometry.surface)) {
+
+        const isCenter = candidate?.reference.provenance === "native-arc" || candidate?.reference.provenance === "recognized-arc";
+        const target = isCenter ? centerGeometry : geometry ?? nearby[0];
+        const input = target && { geometry: target, candidate, planes };
+        precisionId = candidate?.reference.entityId ?? null;
+        if (confirm && input && (candidate || (!tracking || !settings.ortho) && (!settings.enabled || input.geometry.surface))) {
           const measureStarted = performance.now();
           state.confirmPoint(input, hitRegion.slot);
           report("measurement", measureStarted);
         } else if (!confirm) {
-          useInteraction.setState({ preview: input ? { input, slot: hitRegion.slot } : null });
+          const center = centerGeometry?.center;
+          useInteraction.getState().setPrecisionPreview(input || center ? { input, slot: hitRegion.slot, center } : null);
         }
       }
       if (measuring && runtime) {
@@ -757,7 +807,7 @@ function SceneController({
         }
       }
       onDraw(usePresentation.getState().active);
-      return id;
+      return precisionId ?? id;
     }
 
     function onPointerDown(event: PointerEvent) {
@@ -795,7 +845,8 @@ function SceneController({
 
     function onPointerLeave() {
       hoverEvent = null;
-      if (useInteraction.getState().preview) useInteraction.setState({ preview: null });
+      armedCenter = null;
+      useInteraction.getState().setPrecisionPreview(null);
       canvas.style.cursor = "";
       inspector.current?.clearCandidate();
       callbacksRef.current.onHover(null);
@@ -856,6 +907,7 @@ function SceneController({
     return () => {
       stopBox();
       stopSelection();
+      stopCenter();
       cancelAnimationFrame(hoverFrame);
       useInteraction.getState().cancel();
       canvas.style.cursor = "";

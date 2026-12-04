@@ -40,6 +40,11 @@ function clipPlanes(matrix: Matrix4, rect: Rect) {
   };
 }
 
+export function cameraDepthPlanes(camera: Camera) {
+  const matrix = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  return clipPlanes(matrix, { left: -1, right: 1, top: -1, bottom: 1 }).depth;
+}
+
 function classify(box: Box3, planes: readonly Plane[]) {
   let contained = true;
   for (const { normal: n, constant } of planes) {
@@ -53,13 +58,13 @@ function classify(box: Box3, planes: readonly Plane[]) {
   return contained ? 1 : 0;
 }
 
-export function clipPrimitive(points: Vector3[], planes: readonly Plane[]): Vector3[] {
+export function clipPrimitive(points: Vector3[], planes: readonly Plane[], epsilon = tolerance): Vector3[] {
   for (const plane of planes) {
     if (points.length === 0) break;
     if (points.length === 2) {
       const [from, to] = points;
-      const a = plane.distanceToPoint(from) + tolerance;
-      const b = plane.distanceToPoint(to) + tolerance;
+      const a = plane.distanceToPoint(from) + epsilon;
+      const b = plane.distanceToPoint(to) + epsilon;
       if (a < 0 && b < 0) return [];
       if ((a < 0) !== (b < 0)) {
         const cut = from.clone().lerp(to, a / (a - b));
@@ -71,8 +76,8 @@ export function clipPrimitive(points: Vector3[], planes: readonly Plane[]): Vect
     for (let i = 0; i < points.length; i++) {
       const from = points[i];
       const to = points[(i + 1) % points.length];
-      const a = plane.distanceToPoint(from) + tolerance;
-      const b = plane.distanceToPoint(to) + tolerance;
+      const a = plane.distanceToPoint(from) + epsilon;
+      const b = plane.distanceToPoint(to) + epsilon;
       if (a >= 0) clipped.push(from);
       if ((a >= 0) !== (b >= 0)) clipped.push(from.clone().lerp(to, a / (a - b)));
     }

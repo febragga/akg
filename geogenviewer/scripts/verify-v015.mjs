@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import createRhino from "rhino3dm";
 
 const directory = fileURLToPath(new URL("../", import.meta.url));
 const out = join(directory, "test-results", "v015");
@@ -34,6 +35,24 @@ function precisionFixture() {
   return { name: "precisao.gltf", mimeType: "model/gltf+json", buffer: Buffer.from(JSON.stringify(gltf)) };
 }
 
+async function circleFixture() {
+  const rhino = await createRhino();
+  const doc = new rhino.File3dm();
+  const release = Object.getPrototypeOf(Object.getPrototypeOf(doc)).delete;
+  const items = [doc.settings(), doc.objects(), new rhino.ObjectAttributes(), new rhino.Circle(2000)];
+  const [settings, objects, attributes, circle] = items;
+  const curve = rhino.ArcCurve.createFromCircle(circle);
+  try {
+    settings.modelUnitSystem = rhino.UnitSystem.Millimeters;
+    objects.addCurve(curve, attributes);
+    objects.addLine([3000, -500, 0], [5000, 500, 0], attributes);
+    objects.addLine([3000, 500, 0], [5000, -500, 0], attributes);
+    return { name: "centro.3dm", mimeType: "application/octet-stream", buffer: Buffer.from(doc.toByteArray()) };
+  } finally {
+    for (const item of [curve, ...items.reverse(), doc]) release.call(item);
+  }
+}
+
 try {
   await mkdir(out, { recursive: true });
   let ready = false;
@@ -50,6 +69,7 @@ try {
     await context.addInitScript(() => {
       window.queryTimings = [];
       window.addEventListener("akg-query-timing", ({ detail }) => window.queryTimings.push(detail));
+      window.addEventListener("geogen-camera-frame", ({ detail }) => { window.precisionFrame = detail; });
     });
     const page = await context.newPage();
     page.on("pageerror", (error) => errors.push(error.message));
@@ -106,6 +126,52 @@ try {
       await page.screenshot({ path: join(out, "desktop-precisao.png") });
       await inspect.click();
       assert.match(await page.getByText(/Ponto a ponto · .* mm · Geometria representada/).first().innerText(), /ΔXYZ/);
+      await page.getByRole("checkbox", { name: "Restringir a X, Y ou Z" }).check();
+      await page.keyboard.press("Escape");
+      await page.mouse.click(center.x, center.y);
+      await hint.getByText("Indique a segunda referência.").waitFor();
+      await page.mouse.move(center.x + 40, center.y + 25);
+      await page.locator(".gg-inspection-overlay").getByText(/^Orto [XYZ] · Ponto construído$/).waitFor();
+      await page.mouse.click(center.x + 40, center.y + 25);
+      await hint.getByText(/mm$/).waitFor();
+      await inspect.click();
+      const ortho = await page.getByText(/Ponto a ponto · .* mm · Ponto construído/).first().innerText();
+      const delta = ortho.split("ΔXYZ ")[1].match(/-?[\d.,]+\s+mm/g) ?? [];
+      assert.equal(delta.length, 3, ortho);
+      assert.equal(delta.filter((item) => /^-?0\s+mm$/.test(item)).length, 2, ortho);
+
+      await page.keyboard.press("Escape");
+      await picker.setInputFiles(await circleFixture());
+      await page.getByText("centro.3dm", { exact: true }).first().waitFor();
+      await inspect.click();
+      await page.getByRole("button", { name: "Medição de precisão" }).click();
+      const orthoCheckbox = page.getByRole("checkbox", { name: "Restringir a X, Y ou Z" });
+      if (await orthoCheckbox.isChecked()) await orthoCheckbox.uncheck();
+      await page.keyboard.press("Escape");
+      const locations = await page.evaluate(() => {
+        const { camera, region } = window.precisionFrame;
+        const canvas = document.querySelector(".gg-viewport canvas");
+        const bounds = canvas.getBoundingClientRect();
+        const matrix = camera.matrixWorldInverse.elements;
+        const projection = camera.projectionMatrix.elements;
+        const apply = (m, [x, y, z, w]) => [0, 1, 2, 3].map((i) => m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12] * w);
+        const project = (x) => {
+          const [px, py, , w] = apply(projection, apply(matrix, [x, 0, 0, 1]));
+          return { x: bounds.left + region.x + (1 + px / w) * region.width / 2,
+            y: bounds.top + region.y + (1 - py / w) * region.height / 2 };
+        };
+        return { rim: project(-2), center: project(0), intersection: project(4) };
+      });
+      await page.mouse.move(locations.rim.x, locations.rim.y);
+      await page.locator(".gg-inspection-overlay").getByText("Centro", { exact: true }).waitFor();
+      await page.mouse.move(locations.center.x, locations.center.y);
+      await page.locator(".gg-inspection-overlay").getByText("Centro · Geometria de origem", { exact: true }).waitFor();
+      await page.mouse.click(locations.center.x, locations.center.y);
+      await hint.getByText("Indique a segunda referência.").waitFor();
+      await page.mouse.click(locations.rim.x, locations.rim.y);
+      await hint.getByText(/mm$/).waitFor();
+      await page.mouse.move(locations.intersection.x, locations.intersection.y);
+      await page.locator(".gg-inspection-overlay").getByText("Interseção 3D · Geometria representada", { exact: true }).waitFor();
     }
     timing.push(...await page.evaluate(() => window.queryTimings));
     evidence.push({ touch, candidates });

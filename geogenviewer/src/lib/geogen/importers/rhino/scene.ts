@@ -263,6 +263,13 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
         const item = resource.kind === "curve" ? new Line(buffer, surface)
           : resource.kind === "points" ? new Points(buffer, surface) : new Mesh(buffer, surface);
         item.name = object.name;
+        if (resource.kind === "curve") {
+          if (resource.curveApproximate !== undefined) item.userData.akgRhinoCurveApproximate = resource.curveApproximate;
+          if (resource.circularCenter) item.userData.akgRhinoCenter = {
+            local: resource.circularCenter.point.map((coordinate, axis) => coordinate - resource.pivot[axis]),
+            recognized: resource.circularCenter.recognized,
+          };
+        }
         item.position.set(...resource.pivot);
         item.updateMatrix();
         node.add(item);

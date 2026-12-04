@@ -13,6 +13,14 @@ export const precisionCopy = {
     "point-point": "Ponto a ponto", "point-edge": "Ponto a aresta",
     "point-surface": "Ponto a superfície", clearance: "Folga", angle: "Ângulo",
   },
-  snaps: { perpendicular: "Perpendicular", endpoint: "Extremo", vertex: "Vértice", midpoint: "Ponto médio", nearest: "Mais próximo", face: "Face" },
-  accuracy: { "represented-geometry": "Geometria representada", discretized: "Curva discretizada", approximate: "Aproximada" },
+  snaps: {
+    intersection: "Interseção 3D", perpendicular: "Perpendicular", endpoint: "Extremo", vertex: "Vértice",
+    center: "Centro", midpoint: "Ponto médio", "axis-alignment": "Alinhamento", parallel: "Paralela",
+    nearest: "Mais próximo", face: "Face", ortho: "Orto",
+  },
+  ortho: "Restringir a X, Y ou Z",
+  accuracy: {
+    "represented-geometry": "Geometria representada", discretized: "Curva discretizada", approximate: "Aproximada",
+    "source-geometry": "Geometria de origem", constructed: "Ponto construído",
+  },
 } as const;

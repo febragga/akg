@@ -39,7 +39,10 @@ export function PrecisionOptions() {
   const unit = useInteraction((state) => state.unit);
   const decimals = useInteraction((state) => state.decimals);
   const settings = useInteraction((state) => state.settings);
+  const setSettings = useInteraction((state) => state.setPrecisionSettings);
   const records = useInteraction((state) => state.records);
+  const rhinoSource = useViewerStore((state) => state.sceneGraph?.mode === "rhino");
+  const selectsPoint = kind !== "angle" && kind !== "clearance";
   return <>
     <div className="gg-v05-actions">
       <label>Tipo <select value={kind} onChange={(event) => {
@@ -56,12 +59,16 @@ export function PrecisionOptions() {
     <fieldset>
       <legend>Snaps</legend>
       <label><input type="checkbox" checked={settings.enabled} onChange={(event) =>
-        useInteraction.setState({ settings: { ...settings, enabled: event.target.checked }, preview: null })} /> Ativos</label>
+        setSettings({ enabled: event.target.checked })} /> Ativos</label>
       <label>Tolerância (px) <input type="range" min={4} max={32} value={settings.pixels} onChange={(event) =>
-        useInteraction.setState({ settings: { ...settings, pixels: Number(event.target.value) }, preview: null })} /> {settings.pixels}</label>
-      {snapTypes.map((type) => <label key={type}><input type="checkbox" checked={settings.types.includes(type)} onChange={(event) =>
-        useInteraction.setState({ settings: { ...settings, types: event.target.checked ? [...settings.types, type] : settings.types.filter((item) => item !== type) }, preview: null })} /> {copy.snaps[type]} </label>)}
+        setSettings({ pixels: Number(event.target.value) })} /> {settings.pixels}</label>
+      {snapTypes.map((type) => <label key={type}><input type="checkbox" checked={settings.types.includes(type)}
+        disabled={type === "center" && (!rhinoSource || !selectsPoint) || type === "intersection" && !selectsPoint ||
+          (type === "axis-alignment" || type === "parallel") && (kind !== "point-point" || settings.ortho)}
+        onChange={(event) => setSettings({ types: event.target.checked ? [...settings.types, type] : settings.types.filter((item) => item !== type) })} /> {copy.snaps[type]} </label>)}
     </fieldset>
+    {kind === "point-point" && <label><input type="checkbox" checked={Boolean(settings.ortho)}
+      onChange={(event) => setSettings({ ortho: event.target.checked })} /> {copy.ortho}</label>}
     {records.length > 0 && <ul>{records.map(({ result }) => <li key={result.id}>
       {copy.types[result.type]} · {formatPrecision(result, unit, decimals)} · {copy.accuracy[result.accuracy]}
       {result.deltaXYZ && <span> · ΔXYZ {result.deltaXYZ.map((value) => formatPrecision({ ...result, value }, unit, decimals)).join(" / ")}</span>}
