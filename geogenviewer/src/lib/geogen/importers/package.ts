@@ -13,7 +13,9 @@ import {
   ManifestValidationError,
   parseAndValidateManifest,
 } from "../validation/manifest.ts";
-import { importGlb, type ImportedModel } from "./glb.ts";
+import { importGlb, type GltfReadOptions, type ImportedModel } from "./glb.ts";
+
+type PackageReadOptions = GltfReadOptions & { onNormalizing?: () => void };
 
 export interface LoadedScenePackage {
   manifest?: ManifestV1;
@@ -201,11 +203,14 @@ function countSharedGeometries(
 
 export async function importGlbBasicPackage(
   glbBytes: ArrayBuffer,
-  fileName: string
+  fileName: string,
+  options: PackageReadOptions = {},
 ): Promise<LoadedScenePackage> {
-  const model = await importGlb(glbBytes);
+  const model = await importGlb(glbBytes, options);
   try {
+    options.onNormalizing?.();
     const binarySha256 = await optionalBinaryHash(glbBytes);
+    options.signal?.throwIfAborted();
     const warnings: string[] = [];
     const components: Record<string, ComponentRecord> = Object.create(null);
     const componentOrder: string[] = [];
@@ -465,8 +470,10 @@ export async function importGlbBasicPackage(
 export async function importGlbWithManifestPackage(
   glbBytes: ArrayBuffer,
   manifestBytes: ArrayBuffer,
-  fileName: string
+  fileName: string,
+  options: PackageReadOptions = {},
 ): Promise<LoadedScenePackage> {
+  options.signal?.throwIfAborted();
   const manifest = parseAndValidateManifest(manifestBytes);
   const warnings: string[] = [];
 
@@ -489,8 +496,10 @@ export async function importGlbWithManifestPackage(
     );
   }
 
-  const model = await importGlb(glbBytes);
+  const model = await importGlb(glbBytes, options);
   try {
+    options.onNormalizing?.();
+    options.signal?.throwIfAborted();
     const strategy: NodeMatchStrategy =
       manifest.geometry.nodeMatchStrategy ?? "extras";
 

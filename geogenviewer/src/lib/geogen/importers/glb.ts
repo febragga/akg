@@ -1,7 +1,8 @@
 import { Box3, LoadingManager, Sphere, type BufferGeometry, type Material, type Object3D, type Texture, type Skeleton, type InstancedMesh } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { defaultImportLimits, ImportError, type ImportLimits } from "../../akg/import.ts";
 
-export const maxGlbBytes = 100 * 1024 * 1024;
+export const maxGlbBytes = defaultImportLimits.sourceBytes;
 export const invalidGlb = "Selecione um arquivo GLB 2.0 válido.";
 
 const requiredExtensions = new Set([
@@ -34,8 +35,8 @@ function nodeIndices(value: unknown, count: number): number[] {
   return indices;
 }
 
-export function validateGlb(bytes: ArrayBuffer) {
-  if (bytes.byteLength > maxGlbBytes) throw new Error("O arquivo excede 100 MiB.");
+export function validateGlb(bytes: ArrayBuffer, limits = defaultImportLimits) {
+  if (bytes.byteLength > limits.sourceBytes) resourceLimit("tamanho do arquivo");
   if (bytes.byteLength < 20) throw new Error(invalidGlb);
   const header = new DataView(bytes);
   if (header.getUint32(0, true) !== 0x46546c67 ||
@@ -52,9 +53,77 @@ export function validateGlb(bytes: ArrayBuffer) {
     if (length % 4 || length > bytes.byteLength - offset - 8) throw new Error(invalidGlb);
     offset += 8 + length;
   }
+  if (jsonLength > limits.jsonBytes) resourceLimit("tamanho do documento JSON");
+  let bin: Uint8Array | undefined;
+  const binaryOffset = 20 + jsonLength;
+  if (binaryOffset + 8 <= bytes.byteLength && header.getUint32(binaryOffset + 4, true) === 0x004e4942) {
+    bin = new Uint8Array(bytes, binaryOffset + 8, header.getUint32(binaryOffset, true));
+  }
+  validateDocument(decodeJson(new Uint8Array(bytes, 20, jsonLength)), limits, bin);
+}
+
+function decodeJson(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error(invalidGlb);
+  }
+}
+
+function resourceLimit(resource: string): never {
+  throw new ImportError("RESOURCE_LIMIT", `O modelo excede o limite de ${resource}. Use uma representação otimizada.`);
+}
+
+function natural(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) throw new Error(invalidGlb);
+  return value;
+}
+
+function imageDimensions(bytes: Uint8Array): readonly [number, number] | null {
+  const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length >= 24 && header.getUint32(0) === 0x89504e47 && header.getUint32(12) === 0x49484452) {
+    return [header.getUint32(16), header.getUint32(20)];
+  }
+  if (bytes.length >= 10 && header.getUint32(0) === 0x47494638) {
+    return [header.getUint16(6, true), header.getUint16(8, true)];
+  }
+  if (bytes.length >= 30 && header.getUint32(0) === 0x52494646 && header.getUint32(8) === 0x57454250) {
+    const chunk = header.getUint32(12);
+    if (chunk === 0x56503858) return [1 + (header.getUint32(24, true) & 0xffffff), 1 + (header.getUint32(26, true) >>> 8)];
+    if (chunk === 0x5650384c) {
+      const size = header.getUint32(21, true);
+      return [1 + (size & 0x3fff), 1 + ((size >> 14) & 0x3fff)];
+    }
+    if (chunk === 0x56503820) return [header.getUint16(26, true) & 0x3fff, header.getUint16(28, true) & 0x3fff];
+  }
+  if (bytes.length > 4 && header.getUint16(0) === 0xffd8) {
+    for (let offset = 2; offset + 4 <= bytes.length && bytes[offset] === 0xff;) {
+      const marker = bytes[offset + 1];
+      const length = header.getUint16(offset + 2);
+      if (length < 2 || offset + 2 + length > bytes.length || marker === 0xda) break;
+      if ([0xc0, 0xc1, 0xc2, 0xc3].includes(marker) && length >= 7) {
+        return [header.getUint16(offset + 7), header.getUint16(offset + 5)];
+      }
+      offset += 2 + length;
+    }
+  }
+  return null;
+}
+
+function dataImageHeader(uri: string): Uint8Array | undefined {
+  const comma = uri.indexOf(",");
+  if (comma < 0 || !uri.slice(0, comma).endsWith(";base64")) return undefined;
+  try {
+    const decoded = atob(uri.slice(comma + 1, comma + 1 + 128 * 1024));
+    return Uint8Array.from(decoded, (char) => char.charCodeAt(0));
+  } catch {
+    throw new Error(invalidGlb);
+  }
+}
+
+function validateDocument(json: string, limits: ImportLimits, bin?: Uint8Array, textFormat = false) {
   let document: JsonObject;
   try {
-    const json = new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes, 20, jsonLength));
     document = asObject(JSON.parse(json));
   } catch {
     throw new Error(invalidGlb);
@@ -81,6 +150,55 @@ export function validateGlb(bytes: ArrayBuffer) {
       throw new Error("O GLB precisa conter todos os buffers e imagens.");
     }
   }
+  const buffers = optionalArray(document.buffers).map(asObject);
+  const bufferEnds = buffers.map((buffer, index) => {
+    const length = natural(buffer.byteLength);
+    if (buffer.uri === undefined && (textFormat || index !== 0 || !bin || length > bin.byteLength)) {
+      throw new Error("O glTF precisa conter todos os buffers e imagens.");
+    }
+    return length;
+  });
+  if (bufferEnds.reduce((sum, length) => sum + length, 0) > limits.declaredBufferBytes) resourceLimit("buffers declarados");
+  const views = optionalArray(document.bufferViews).map((value) => {
+    const view = asObject(value);
+    const buffer = natural(view.buffer);
+    const start = natural(view.byteOffset ?? 0);
+    const length = natural(view.byteLength);
+    if (buffer >= bufferEnds.length || start + length > bufferEnds[buffer]) throw new Error(invalidGlb);
+    return { buffer, start, length };
+  });
+  const images = optionalArray(document.images).map(asObject);
+  let imagePixels = 0;
+  for (const image of images) {
+    const view = image.bufferView === undefined ? undefined : views[natural(image.bufferView)];
+    const bytes = typeof image.uri === "string" ? dataImageHeader(image.uri)
+      : view?.buffer === 0 && buffers[0].uri === undefined ? bin?.subarray(view.start, view.start + view.length) : undefined;
+    const size = bytes && imageDimensions(bytes);
+    if (!size) continue;
+    const [width, height] = size;
+    imagePixels += width * height;
+    if (width > limits.textureEdge || height > limits.textureEdge || imagePixels > limits.texturePixels) {
+      resourceLimit("dimensões das texturas");
+    }
+  }
+
+  let totalElements = 0;
+  const accessorCounts = optionalArray(document.accessors).map((item) => {
+    const count = natural(asObject(item).count);
+    totalElements += count;
+    if (count > limits.accessorElements || totalElements > limits.totalAccessorElements) resourceLimit("elementos de geometria");
+    return count;
+  });
+  const meshTriangles = optionalArray(document.meshes).map((item) =>
+    optionalArray(asObject(item).primitives).reduce<number>((total, value) => {
+      const primitive = asObject(value);
+      const kind = primitive.mode ?? 4;
+      if (kind !== 4 && kind !== 5 && kind !== 6) return total;
+      const count = accessorCounts[natural(primitive.indices ?? asObject(primitive.attributes).POSITION)];
+      if (count === undefined) throw new Error(invalidGlb);
+      return total + (kind === 4 ? Math.floor(count / 3) : Math.max(0, count - 2));
+    }, 0));
+  let expandedTriangles = 0;
   const required = optionalArray(document.extensionsRequired);
   if (required.some((name) => typeof name === "string" &&
     ["KHR_draco_mesh_compression", "EXT_meshopt_compression", "KHR_meshopt_compression", "KHR_texture_basisu"].includes(name))) {
@@ -99,6 +217,18 @@ export function validateGlb(bytes: ArrayBuffer) {
           !tuple.every((n) => typeof n === "number" && Number.isFinite(n)))) {
         throw new Error("O GLB contém uma transformação inválida.");
       }
+    }
+    if (node.mesh !== undefined) {
+      const triangles = meshTriangles[natural(node.mesh)];
+      if (triangles === undefined) throw new Error(invalidGlb);
+      const extensions = node.extensions === undefined ? {} : asObject(node.extensions);
+      const instancing = extensions.EXT_mesh_gpu_instancing;
+      const counts = instancing === undefined ? [] : Object.values(asObject(asObject(instancing).attributes))
+        .map((index) => accessorCounts[natural(index)]);
+      const instances = counts[0] ?? 1;
+      if (counts.some((count) => count !== instances)) throw new Error(invalidGlb);
+      expandedTriangles += triangles * instances;
+      if (instances > limits.accessorElements || expandedTriangles > limits.expandedTriangles) resourceLimit("triângulos expandidos");
     }
     const children = nodeIndices(node.children, nodes.length);
     for (const child of children) {
@@ -164,8 +294,29 @@ function disposeScenes(scenes: readonly Object3D[]) {
   for (const geometry of geometries) geometry.dispose();
 }
 
-export async function importGlb(bytes: ArrayBuffer) {
-  validateGlb(bytes);
+export interface GltfReadOptions {
+  format?: "glb" | "gltf";
+  limits?: ImportLimits;
+  signal?: AbortSignal;
+  onParsing?: () => void;
+}
+
+export async function importGlb(bytes: ArrayBuffer, { format = "glb", limits = defaultImportLimits, signal, onParsing }: GltfReadOptions = {}) {
+  signal?.throwIfAborted();
+  let input: ArrayBuffer | string = bytes;
+  if (format === "glb") validateGlb(bytes, limits);
+  else {
+    if (bytes.byteLength > limits.sourceBytes || bytes.byteLength > limits.jsonBytes) resourceLimit("tamanho do documento JSON");
+    try {
+      input = decodeJson(new Uint8Array(bytes));
+      validateDocument(input, limits, undefined, true);
+    } catch (error) {
+      if (error instanceof Error && error.message === invalidGlb) throw new Error("Selecione um arquivo glTF 2.0 válido.");
+      throw error;
+    }
+  }
+  onParsing?.();
+  signal?.throwIfAborted();
   const manager = new LoadingManager();
   const urls = new Set<string>();
   let finished = false;
@@ -177,11 +328,12 @@ export async function importGlb(bytes: ArrayBuffer) {
     if (!finished && /^(blob:|data:)/.test(url)) return url;
     throw new Error("O GLB contém um recurso externo ou foi interrompido.");
   });
-  const { scene, scenes, parser } = await new GLTFLoader(manager).parseAsync(bytes, "").finally(() => {
+  const { scene, scenes, parser } = await new GLTFLoader(manager).parseAsync(input, "").finally(() => {
     finished = true;
     for (const url of urls) URL.revokeObjectURL(url);
   });
   try {
+    signal?.throwIfAborted();
     const bounds = new Box3().setFromObject(scene);
     if (bounds.isEmpty() || !Number.isFinite(bounds.getBoundingSphere(new Sphere()).radius)) {
       throw new Error("A cena não contém geometria com dimensões válidas.");
