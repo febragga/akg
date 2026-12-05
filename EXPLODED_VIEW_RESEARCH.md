@@ -8,7 +8,7 @@
 
 ## 1. Análise do CraftBot (revisão auditada `2d52c09288c34f8b0e95157c213c4ed883ef59eb`)
 
-Conforme a auditoria estática registrada em [CRAFTBOT_ANALYSIS.md](file:///C:/Site-GeoGenViewer/CRAFTBOT_ANALYSIS.md):
+Conforme a auditoria estática registrada em [CRAFTBOT_ANALYSIS.md](CRAFTBOT_ANALYSIS.md):
 
 1. **Separação de poses e estado base:**
    - Em `viewer/js/knolling.js` e `viewer/js/animations.js`, o CraftBot mantém poses originais e alvos calculados separadamente para evitar deriva acumulada durante interpolação.

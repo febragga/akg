@@ -1,11 +1,36 @@
-# GeoGenViewer — handoff
+# AKG — handoff
 
-- **Versão** `0.14.0` · Motor de projetos processados
+- **Versão** `0.15.0` · Product Identity, Design System & Architectural Experience
 - **Data** 04/12/2026
-- **Branch** `feat/v0.14-optimized-project-engine`, a partir de `7c8e09d` (candidata V0.13)
+- **Branch** `feat/v0.15-akg-product-experience`, a partir de `feat/v0.15-interaction-precision-engine` (`4c3be5a`)
 - **Responsável pelas decisões** Fernando Braga
 
-## Entrega AKG V0.14
+## Integração visual, aprovação da marca e refinamento final AKG V0.15.0 (Antigravity)
+
+A identidade oficial (**Seção Triádica** — Direção B aprovada por Fernando Braga), o design system consolidado e o refinamento visual final da V0.15.0 foram integrados sobre a engine do Codex na pasta renomeada `akg/` (com `.gitignore` atualizado para ignorar `/akg/public/_akg/`, `/akg/src/lib/geogen/validation/validators.generated.cjs` e `/akg/out/`), preservando integralmente parsers, motores geométricos, caches, schemas e `GeoGenExporter`:
+
+- **Marca oficial (Seção Triádica):** ativos definitivos consolidados em `akg/public/brand/` (`akg-symbol.svg`, `-light`, `-dark`, `-mono`, `-android-adaptive.svg`, `akg-geogen-lockup.svg`, `akg-og.png`), ícones da aplicação substituídos (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`, `public/icons/icon-192.png`, `icon-512.png`, `manifest.ts`, `public-metadata.ts`) e componente único centralizado em `akg/src/features/viewer/components/akg-symbol.tsx`. A wordmark permanece reservada ao desenvolvedor (`Geist` temporária independente do símbolo) e `public/brand/proposals/` fica preservado como arquivo histórico. Prancha de aplicação em `docs/v015/evidence/00-brand-triadic-sheet.png` e documento em [AKG_BRAND_IDENTITY.md](AKG_BRAND_IDENTITY.md).
+- **Refinamentos visuais finais (Seção 07):** correção da captura/decodificação e fallback da prancha na homepage (`01-home-light.png`); calibração da iluminação padrão de 3 pontos (`display-profiles.ts`) e contraste de fundo da viewport (`#DEDDD7` claro) sem alterar materiais dos modelos; hierarquia de clusters na toolbar superior e grupos semânticos na toolbar inferior; barra **OSNAP** diferenciando **Snaps geométricos**, **Tracking (`GUIAS`)** e **Restrição direcional (`RESTR.` / `Orto`)**; overlays arquitetônicos adaptativos para temas claro, escuro e Blueprint (`inspection-overlay.ts`).
+- **Revisão tablet (emulação touch):** validados retrato (`768×1024`) e paisagem (`1024×768`) com hierarquia, inspector, Window/Crossing + alças táteis, OSNAP + medição, planos de corte, BIM IFC e quantitativos, com ajuste de quebra limpa no dock CAD (`22-tablet-portrait-crossing.png`).
+- **Verificação final (04/12/2026 em `akg/`):** passaram `npm run lint`, `npm run typecheck`, `npm run test` (129/129), `npm run build`, `GEOGEN_STATIC_EXPORT=1 npm run build`, `node scripts/verify-v015-ux.mjs` (26 capturas em `docs/v015/evidence/`, 6 resoluções 375–1920 px com `0 px` overflow, 11 auditorias `axe-core` com 0 violações, 0 erros de página e 0 requisições externas), `npm run test:v015`, `npm run test:v014` e `npm run test:v0914`. Relatório final em [UI_UX_REPORT_V015.md](UI_UX_REPORT_V015.md).
+
+**Próxima etapa:** auditoria técnica pelo Codex, homologação do desenvolvedor (incluindo atualização do *Root Directory* da Vercel de `geogenviewer` para `akg` antes do deploy, tablet físico/stylus na V0.16 e criação autoral futura da wordmark) e preparação da V0.15.1. Push, merge e deploy permanecem pendentes de autorização.
+
+## Migração de repositório e infraestrutura
+
+A identidade pública e os metadados de `/` e `/viewer` usam AKG e o [domínio oficial](https://akg.fernandobragaportfolio.com.br/). O GitHub já recebe status de implantação da Vercel na `main`. Os resultados e o procedimento para dados locais estão no [registro da migração](docs/v015/REPOSITORY_MIGRATION.md).
+
+A próxima etapa é a integração visual com Gemini pelo Antigravity, seguindo o [handoff para a V0.15](UI_UX_HANDOFF_V015.md). A publicação da migração e a validação final no painel Vercel dependem de acesso e autorização.
+
+## Entrega AKG V0.15.0
+
+O painel **Inspeção espacial** oferece modos de navegação, seleção retangular e medição de precisão. O retângulo consulta geometria real carregada por ocorrência, incluindo oclusos. A medição trabalha na representação disponível e registra proveniência, avisos e precisão. O registro de workspaces usa capacidades, e o GeoGen mantém seus fluxos especializados. [Identidade oficial](docs/v015/PRODUCT_IDENTITY.md)
+
+A verificação inclui testes geométricos e de unidade, corpora existentes e smoke de desktop e toque emulado. Folgas de 0,1 / 0,2 / 0,5 / 1 / 2 mm têm referência sintética. O limite da busca em superfície é a face triangulada clicada. Medições avançadas são de sessão. [Relatório técnico](docs/v015/TECHNICAL_REPORT.md)
+
+**Continuidade.** O Gemini pode integrar o desenho final aos contratos em [UI_UX_HANDOFF_V015.md](UI_UX_HANDOFF_V015.md). Validar caneta, tablet físico, Android e arquivos autorizados em sessão de homologação. O refinamento de precisão acrescenta interseção 3D de segmentos, centro de arcos Rhino elegíveis, alinhamento, paralela e Orto em Ponto a ponto. Visible Only, interseções analíticas de curvas gerais, persistência das medidas novas e quantitativos personalizados seguem explicitados no relatório. Mantêm-se as pendências da V0.14 de reabertura pesada, expansão de metadados, tamanho de pacotes e memória.
+
+## Histórico AKG V0.14
 
 Use **Projetos locais** para preparar uma representação, fechar a cena e reabri-la sem o parser original. O armazenamento por hash compartilha recursos entre variantes e preserva as vistas locais ao remover o cache. Pacote, regiões e variante Tablet estão disponíveis em caráter experimental.
 

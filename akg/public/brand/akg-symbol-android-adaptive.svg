@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" role="img" aria-label="AKG — Android Adaptive Icon Foreground (Seção Triádica)">
+  <title>AKG — Seção Triádica (Android Adaptive Icon Foreground · Safe Zone 66×66)</title>
+  <!--
+    Android Adaptive Icon canvas: 108x108 dp.
+    Safe zone: centered 66x66 dp (circle r=33 around 54,54).
+    Triadic Section (64x64) scaled by 0.84375 -> 54x54 centered at (54,54) with optical centroid alignment (+2dp Y).
+  -->
+  <g transform="translate(27, 29) scale(0.84375)">
+    <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7" fill="#F1F1EE"/>
+    <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52" fill="#F1F1EE"/>
+    <polygon points="32,39.2 24.6,52 39.4,52" fill="#B5DAF2"/>
+  </g>
+</svg>

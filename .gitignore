@@ -3,12 +3,15 @@ node_modules/
 *.3dm
 *.glb
 !geogenviewer/public/demos/*.glb
+!akg/public/demos/*.glb
+!akg/public/demos/**/*.glb
 !exporter-contract/model.example.glb
 *.gltf
 *.geogen
 manifest.json
 !manifest.example.json
 !exporter-contract/manifest.example.json
+!akg/public/demos/**/manifest.json
 /private/
 .env*
 .vercel/
@@ -16,6 +19,9 @@ manifest.json
 test-results/
 /geogenviewer/public/_akg/
 /geogenviewer/src/lib/geogen/validation/validators.generated.cjs
+/akg/public/_akg/
+/akg/src/lib/geogen/validation/validators.generated.cjs
+/akg/out/
 playwright-report/
 blob-report/
 playwright/.cache/

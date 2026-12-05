@@ -1,7 +1,9 @@
-# GeoGenViewer — contrato de dados
+# AKG — contrato de dados e interoperabilidade GeoGen
 
 **Versão proposta:** 1.0.0 · 25/11/2026  
 **Status:** schema executável (`geogenviewer/schemas/manifest-v1.schema.json` e `exporter-contract/manifest.schema.json`) e exemplos sintéticos (`exporter-contract/manifest.example.json` + `model.example.glb`) disponíveis; exportador externo em desenvolvimento paralelo.
+
+Os identificadores `$id` dos schemas v1 mantêm a origem histórica do GeoGenViewer. Validadores compilam os schemas locais em build. O domínio público atual está documentado na [identidade do AKG](docs/v015/PRODUCT_IDENTITY.md).
 
 ## Fundação AKG V0.10
 

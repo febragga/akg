@@ -1,0 +1,122 @@
+{
+  "resolutions": [
+    {
+      "name": "1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "touch": false,
+      "overflow": 0
+    },
+    {
+      "name": "1440x900",
+      "width": 1440,
+      "height": 900,
+      "touch": false,
+      "overflow": 0
+    },
+    {
+      "name": "1280x800",
+      "width": 1280,
+      "height": 800,
+      "touch": false,
+      "overflow": 0
+    },
+    {
+      "name": "1024x768-tablet-landscape",
+      "width": 1024,
+      "height": 768,
+      "touch": true,
+      "overflow": 0
+    },
+    {
+      "name": "768x1024-tablet-portrait",
+      "width": 768,
+      "height": 1024,
+      "touch": true,
+      "overflow": 0
+    },
+    {
+      "name": "375x812-smartphone",
+      "width": 375,
+      "height": 812,
+      "touch": true,
+      "overflow": 0
+    }
+  ],
+  "audits": [
+    {
+      "label": "home-light",
+      "violations": []
+    },
+    {
+      "label": "home-dark",
+      "violations": []
+    },
+    {
+      "label": "viewer-empty-light",
+      "violations": []
+    },
+    {
+      "label": "explorar-light",
+      "violations": []
+    },
+    {
+      "label": "explorar-dark",
+      "violations": []
+    },
+    {
+      "label": "biblioteca-local",
+      "violations": []
+    },
+    {
+      "label": "window-selection",
+      "violations": []
+    },
+    {
+      "label": "precision-osnap-bar",
+      "violations": []
+    },
+    {
+      "label": "bim-workspace",
+      "violations": []
+    },
+    {
+      "label": "tablet-landscape-window",
+      "violations": []
+    },
+    {
+      "label": "tablet-landscape-osnap",
+      "violations": []
+    }
+  ],
+  "pageErrors": [],
+  "externalRequests": [],
+  "screenshots": [
+    "01-home-light.png",
+    "02-home-dark.png",
+    "03-viewer-empty-light.png",
+    "04-explorar-light.png",
+    "05-explorar-dark.png",
+    "06-geogen-montagem.png",
+    "07-quantificar.png",
+    "08-inspecionar.png",
+    "09-biblioteca-local.png",
+    "10-window-selection.png",
+    "11-crossing-selection.png",
+    "12-snaps-osnap-bar.png",
+    "13-medicao-perpendicular.png",
+    "14-medicao-folga.png",
+    "15-bim-workspace.png",
+    "16-tablet-landscape.png",
+    "19-tablet-landscape-hierarchy.png",
+    "21-tablet-landscape-window.png",
+    "23-tablet-landscape-osnap.png",
+    "25-tablet-landscape-bim.png",
+    "17-tablet-portrait.png",
+    "20-tablet-portrait-inspector.png",
+    "22-tablet-portrait-crossing.png",
+    "24-tablet-portrait-sections.png",
+    "26-tablet-portrait-quantities.png",
+    "18-smartphone.png"
+  ]
+}

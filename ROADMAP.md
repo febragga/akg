@@ -1,8 +1,8 @@
-# GeoGenViewer — roadmap
+# AKG — roadmap
 
-**Revisão** V0.14 · 04/12/2026
+**Revisão** V0.15.0 · 04/12/2026
 
-**Estado** Candidata V0.14 em `feat/v0.14-optimized-project-engine`. Os quatro importadores podem preparar e reabrir representações processadas em IndexedDB. Portabilidade, partições e variante Tablet seguem experimentais. A base estável `main` permanece na V0.9.14.
+**Estado** V0.15.0 em `feat/v0.15-interaction-precision-engine`, a partir da V0.14 consolidada em `main`. Seleção retangular e precisão estão integradas à viewport. Portabilidade, partições e variante Tablet seguem experimentais.
 
 ## Roadmap AKG
 
@@ -13,14 +13,16 @@
 | Núcleo e interoperabilidade | V0.12 | OpenBIM, IFC2x3 e IFC4, investigação IFC4.3, relações espaciais, psets/Qto, inspeção BIM e filtros |
 | Núcleo e interoperabilidade | V0.13 | SketchUp SKP, grupos/componentes, instâncias, tags, materiais, texturas, cenas e diagnóstico |
 | Núcleo e interoperabilidade | V0.14 | Cache e representações processadas, persistência, carregamento progressivo e avaliação de pacote de projeto |
-| Experiência arquitetônica | V0.15 | Markup, Walk, Presentation, BIM Explorer/Quantify/Compare e federação inicial |
-| Experiência arquitetônica | V0.16 | Interação tablet, toque e caneta, modos portrait e landscape e apresentação |
-| Experiência arquitetônica | V0.17 | PWA, Android Alpha, arquivos e compartilhamento nativos, offline e atualização |
-| Projetos conectados | V0.18 | Biblioteca e sincronização opcionais, autorização, revisões, dados offline |
-| Projetos conectados | V0.19 | PDF e desenhos associados, issues, avaliação BCF, apresentação integrada |
-| Consolidação | V1.0 | Web e Android, GLB/glTF, 3DM, SKP e IFC obrigatórios, toolkit, projetos conectados, estabilidade e GeoGen |
+| Experiência arquitetônica | V0.15.0 | Interaction & Precision Foundation, seleção, snapping, medição e integração funcional |
+| Experiência arquitetônica | V0.15.1 | Architectural Toolkit, Markup, Walk e Presentation |
+| BIM e conhecimento | V0.15.2 | BIM & Quantitative Intelligence, propriedades e quantitativos personalizados |
+| Experiência arquitetônica | V0.16 | AKG Design System & Tablet Experience, interação por toque e caneta |
+| Experiência arquitetônica | V0.17 | Android Alpha, PWA, arquivos e compartilhamento nativos, offline e atualização |
+| Projetos conectados | V0.18 | AKG Connected, biblioteca e sincronização opcionais, autorização, revisões |
+| Projetos conectados | V0.19 | Project Workspace, PDF, desenhos, issues e avaliação BCF |
+| Consolidação | V1.0 | Universal Architectural Platform, formatos prioritários, web, Android, GeoGen e projetos conectados |
 
-Os critérios, validações e pendências estão nos relatórios [V0.10](docs/v010/TECHNICAL_REPORT.md) [V0.11](docs/v011/TECHNICAL_REPORT.md) [V0.12](docs/v012/TECHNICAL_REPORT.md) [V0.13](docs/v013/TECHNICAL_REPORT.md) e [V0.14](docs/v014/TECHNICAL_REPORT.md). Os marcos históricos abaixo preservam a sequência da entrega GeoGen.
+Os critérios, validações e pendências estão nos relatórios [V0.10](docs/v010/TECHNICAL_REPORT.md) [V0.11](docs/v011/TECHNICAL_REPORT.md) [V0.12](docs/v012/TECHNICAL_REPORT.md) [V0.13](docs/v013/TECHNICAL_REPORT.md) [V0.14](docs/v014/TECHNICAL_REPORT.md) e [V0.15.0](docs/v015/TECHNICAL_REPORT.md). Os marcos históricos abaixo preservam a sequência da entrega GeoGen.
 
 ## 1. Prioridade
 
@@ -136,7 +138,7 @@ A sprint amplia o marco de montagem anterior com gestão de vistas, filtros e mo
 - [x] Verificações automatizadas: `lint`, `typecheck`, 62 testes unitários (`tests/*.test.mjs`), `build` e 6 suítes Playwright (`test:ui`, `test:v05`..`test:v09`) com 0 violações `axe` ([Relatório de Testes](V09_TEST_REPORT.md)).
 - [x] V0.9.1: auditoria de engenharia, correções de identidade, retenção de estado, rendering e recuperação. [Implementação](V091_IMPLEMENTATION_REPORT.md) · [Regressão](V091_REGRESSION_REPORT.md).
 - [ ] Medir em dispositivos físicos (tablet/smartphone reais), validar exportação real do Rhino 8 (`GeoGenExporter`) e testar com modelo autorizado da Casa Gerassi. [Checklist de homologação](V1_RELEASE_CANDIDATE_CHECKLIST.md).
-- [ ] Build de produção final e smoke test em URL de preview (`geogenviewer.fernandobragaportfolio.com.br`); configurar CNAME DNS only e HTTPS quando aprovado.
+- [ ] Homologar o build final no [domínio oficial do AKG](https://akg.fernandobragaportfolio.com.br/) após aprovação da publicação. [Migração GitHub–Vercel](docs/v015/REPOSITORY_MIGRATION.md).
 - [ ] Verificar que nenhum dado da IC foi publicado inadvertidamente antes do release V1.0.
 
 ## 3. Backlog futuro

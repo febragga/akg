@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 56" width="192" height="56" role="img" aria-label="AKG — Proposta C: Wordmark Arquitetônico">
+  <title>AKG — Proposta C: Wordmark Arquitetônico</title>
+  <!--
+    Authorial architectural letterforms on 4px module, cap-height 36 (y: 10..46), stroke 5.5.
+    A: open 60deg triangular apex with subtle keystone datum at base.
+    K: vertical spine with 60deg mitered arms.
+    G: squared architectural plan return.
+  -->
+  <g fill="none" stroke="#242627" stroke-width="5.5" stroke-linecap="butt" stroke-linejoin="miter">
+    <!-- A -->
+    <polyline points="14,46 34,11 54,46"/>
+    <!-- K -->
+    <line x1="76" y1="10" x2="76" y2="46"/>
+    <polyline points="108,11 80,29 109,46"/>
+    <!-- G -->
+    <path d="M168,18 V12 H130 V44 H168 V29 H148"/>
+  </g>
+  <!-- Subtle triangular keystone anchoring A -->
+  <polygon points="34,34 28,46 40,46" fill="#24668B"/>
+</svg>

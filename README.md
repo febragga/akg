@@ -1,10 +1,16 @@
-# GeoGenViewer
+# AKG — Architecture, Knowledge & Geometry
 
-Visualizador web independente (*local-first*) de modelos arquitetônicos e de geometria computacional, com foco em inspeção por componentes, vista explodida, sequenciamento construtivo, organização personalizada, planos de corte, medições e documentação técnica.
+**The generalist toolkit for architecture.**
+
+**One project. Every format. Any device.**
+
+O AKG abre modelos arquitetônicos localmente no navegador. O AKG Viewer cobre visualização, inspeção e precisão. O AKG BIM expõe dados e relações IFC. O GeoGen reúne montagem, fabricação digital, knolling e documentação especializada.
+
+**Site oficial** [AKG](https://akg.fernandobragaportfolio.com.br/) · **Repositório** [febragga/akg](https://github.com/febragga/akg)
 
 - **Aplicação Next.js (Root Directory no Vercel):** [`geogenviewer/`](geogenviewer/) — rotas `/` e `/viewer`
 - **Contrato de interoperabilidade Rhino 8 (`v1.0.0`):** [`exporter-contract/`](exporter-contract/)
-- **Versão atual** `0.9.12`, candidata à homologação. [Auditoria](SPRINT_C_RELEASE_AUDIT.md) · [Desempenho](SPRINT_C_PERFORMANCE_REPORT.md) · [Checklist V1.0](V1_RELEASE_CANDIDATE_CHECKLIST.md)
+- **Versão** 0.15.0 experimental. [Identidade](docs/v015/PRODUCT_IDENTITY.md) · [Relatório](docs/v015/TECHNICAL_REPORT.md) · [Migração e dados locais](docs/v015/REPOSITORY_MIGRATION.md)
 
 ## Funcionalidades implementadas
 
@@ -21,6 +27,9 @@ Visualizador web independente (*local-first*) de modelos arquitetônicos e de ge
 
 - **V0.9.12:** rótulos por PartID, Resumo, orientação e nomenclatura de Knolling, modos Mono, Blueprint, Dither e Clay. [Changelog](CHANGELOG.md)
 
+- **V0.10–V0.13:** núcleo multiformato, GLB/glTF autocontido, 3DM, IFC e SKP. Os importadores nativos usam processamento local no navegador.
+- **V0.14–V0.15:** biblioteca local, cache, pacote experimental .akg, seleção retangular e medição de precisão com snaps e tracking. [Handoff da V0.15](UI_UX_HANDOFF_V015.md)
+
 ## Homologações pendentes
 
 - Execução e homologação do `GeoGenExporter` em ambiente real do Rhino 8.
@@ -29,4 +38,4 @@ Visualizador web independente (*local-first*) de modelos arquitetônicos e de ge
 
 ## Executar e verificar localmente
 
-Consulte [`geogenviewer/README.md`](geogenviewer/README.md) para os scripts `lint`, `typecheck`, `test`, `build` e suítes Playwright, incluindo `test:sprint-c` para a candidata.
+Consulte [`geogenviewer/README.md`](geogenviewer/README.md) para os scripts `lint`, `typecheck`, `test`, `build` e suítes Playwright, incluindo os fluxos de cache e de precisão da V0.15.

@@ -1,14 +1,14 @@
-# GeoGenViewer — arquitetura de interface (UI)
+# AKG — arquitetura de interface (UI)
 
 **Revisão:** 0.2 · 25/11/2026 (Sprint 02.1 — atualizado após implementação e auditoria Playwright/axe-core)  
 **Responsável:** Antigravity (Product Design & Frontend Engineering)  
-**Alinhamento:** [ARCHITECTURE.md](file:///C:/Site-GeoGenViewer/ARCHITECTURE.md) · [ROADMAP.md](file:///C:/Site-GeoGenViewer/ROADMAP.md) · [DATA_SCHEMA.md](file:///C:/Site-GeoGenViewer/DATA_SCHEMA.md) · [DESIGN_TOOLCHAIN.md](file:///C:/Site-GeoGenViewer/DESIGN_TOOLCHAIN.md)
+**Alinhamento:** [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md) · [DATA_SCHEMA.md](DATA_SCHEMA.md) · [DESIGN_TOOLCHAIN.md](DESIGN_TOOLCHAIN.md)
 
 ---
 
 ## 1. Arquitetura de informação e rotas
 
-O GeoGenViewer utiliza Next.js App Router com separação estrita entre páginas institucionais/de entrada (renderizadas normalmente) e o ambiente WebGL (`'use client'` + `next/dynamic(..., { ssr: false })`).
+O AKG utiliza Next.js App Router com separação estrita entre páginas institucionais/de entrada (renderizadas normalmente) e o ambiente WebGL (`'use client'` + `next/dynamic(..., { ssr: false })`).
 
 | Rota | Propósito | Renderização | Marco no Roadmap |
 |---|---|---|---|
@@ -22,7 +22,7 @@ O GeoGenViewer utiliza Next.js App Router com separação estrita entre páginas
 
 ## 2. Organização do Workspace e evolução por marcos
 
-O workspace completo prevê seis zonas funcionais. Para evitar **simulação de funções inexistentes**, cada zona entra em produção estritamente no marco correspondente do [ROADMAP.md](file:///C:/Site-GeoGenViewer/ROADMAP.md).
+O workspace completo prevê seis zonas funcionais. Para evitar **simulação de funções inexistentes**, cada zona entra em produção estritamente no marco correspondente do [ROADMAP.md](ROADMAP.md).
 
 ### 2.1 Matriz das 6 zonas por marco
 
@@ -134,7 +134,7 @@ Para regressão visual e de acessibilidade, o repositório preserva o script `ge
 
 ## 5. Contrato entre Frontend (UI) e Motor Gráfico (Scene / Estado)
 
-Seguindo [ARCHITECTURE.md](file:///C:/Site-GeoGenViewer/ARCHITECTURE.md), a UI **nunca** armazena instâncias `THREE.Object3D`, `BufferGeometry` ou `Material` no estado Zustand, e **nunca** executa raycasting ou manipulação de cena diretamente dentro de componentes React de interface.
+Seguindo [ARCHITECTURE.md](ARCHITECTURE.md), a UI **nunca** armazena instâncias `THREE.Object3D`, `BufferGeometry` ou `Material` no estado Zustand, e **nunca** executa raycasting ou manipulação de cena diretamente dentro de componentes React de interface.
 
 ### 5.1 Fatia de estado compartilhado (Zustand — v0.1 e extensão prevista)
 
@@ -206,30 +206,15 @@ Ações pontuais de câmera e ciclo de vida devem ser invocadas via callback/ref
 
 ## 6. Achados técnicos do repositório e recomendações para o Codex
 
-A inspeção real de `c:\Site-GeoGenViewer` revelou pontos importantes que exigem alinhamento antes do início da codificação:
+A configuração atual separa a estrutura da aplicação e os contratos de dados.
 
-### 6.1 Estrutura de diretórios atual vs `ARCHITECTURE.md`
+### 6.1 Estrutura atual
 
-- **Observado:** o projeto Next.js foi inicializado em `c:\Site-GeoGenViewer\geogenviewer\` usando a convenção **sem `src/`**: `geogenviewer/app/`, `geogenviewer/public/`, e `tsconfig.json` configura `"@/*": ["./*"]`.
-- **Diferença:** `ARCHITECTURE.md` (seção 4) esboçava `src/app/`, `src/features/` e `src/lib/`.
-- **Recomendação ao Codex:** manter a raiz sem `src/` (`geogenviewer/app/`, `geogenviewer/features/viewer/`, `geogenviewer/lib/geogen/`) para não brigar com o bootstrap existente e atualizar a árvore documental em `ARCHITECTURE.md` quando a v0.0 for consolidada.
+O App Router usa [geogenviewer/app/](geogenviewer/app/) para as rotas e [geogenviewer/src/](geogenviewer/src/) para features, estado e domínio. O viewport mantém seu wrapper cliente e usa importação dinâmica sem SSR.
 
-### 6.2 Compatibilidade crítica: React `19.3.0` + Next.js `16.4.6` vs React Three Fiber
+### 6.2 Execução e validação
 
-- **Observado:** [package.json](file:///C:/Site-GeoGenViewer/geogenviewer/package.json) declara `"next": "16.4.6"`, `"react": "19.3.0"` e `"react-dom": "19.3.0"`.
-- **Risco técnico:** `@react-three/fiber@8` é incompatível com React 19 (quebra o reconciler interno). Para React 19, é necessário utilizar **`@react-three/fiber@^9`** e verificar versão compatível de `@react-three/drei` e `three`/`@types/three` (além de `zustand` v5 compatível com React 19).
-- **Risco Next.js 16:** [next.config.ts](file:///C:/Site-GeoGenViewer/geogenviewer/next.config.ts) possui `experimental.agentFeedback: true`, `cacheComponents: true` e `partialPrefetching: true` habilitados por padrão do template, e [geogenviewer/AGENTS.md](file:///C:/Site-GeoGenViewer/geogenviewer/AGENTS.md) alerta explicitamente para consultar `node_modules/next/dist/docs/`. O viewport deve ser isolado via `next/dynamic(..., { ssr: false })` dentro de wrapper client-side adequado.
-
-### 6.3 Estado do repositório Git e `.gitignore` na raiz
-
-- **Observado:** existe um repositório Git inicializado na raiz `c:\Site-GeoGenViewer\.git` (branch `main`, `No commits yet`), pertencente ao usuário `PC2/CodexSandboxOffline` — ao executar `git -C C:\Site-GeoGenViewer status` como `PC2/_`, o Git reporta `detected dubious ownership` (enquanto `git --git-dir=C:\Site-GeoGenViewer\.git --work-tree=C:\Site-GeoGenViewer status` mostra todos os arquivos e `geogenviewer/` como *untracked*).
-- **Risco:** há `.gitignore` dentro de `geogenviewer/`, mas ainda não foi verificado/adicionado um `.gitignore` na raiz `c:\Site-GeoGenViewer\` cobrindo modelos privados da IC (`.3dm`, `.glb`, etc.) e regras de pasta raiz antes do primeiro commit, além da configuração de Root Directory (`geogenviewer`) quando houver deploy na Vercel.
-- **Recomendação ao Codex / Responsável:** alinhar a propriedade/`safe.directory` do repositório Git raiz, garantir `.gitignore` adequado na raiz conforme `ROADMAP.md` (v0.0) e realizar o commit inicial antes de criar branches de trabalho (`feat/...`).
-
-### 6.4 Scripts ausentes no `package.json`
-
-- **Observado:** `geogenviewer/package.json` possui apenas `dev`, `build`, `start` e `lint`. Ainda não existem `typecheck` (`tsc --noEmit`), `test` (Vitest) ou `test:e2e` (Playwright), exigidos em `ROADMAP.md` (v0.0) e `AGENTS.md`.
-- **Recomendação ao Codex:** incluir `typecheck` e configuração de Vitest/Playwright já na v0.0.
+Os scripts e dependências da aplicação estão em [geogenviewer/package.json](geogenviewer/package.json). A configuração padrão serve o app via Next.js. A opção de exportação estática gera os arquivos servidos pelo host de destino. [Configuração e verificação](docs/v015/REPOSITORY_MIGRATION.md)
 
 ### 6.5 Sugestões futuras para `DATA_SCHEMA.md` (sem alterar v1.0 agora)
 

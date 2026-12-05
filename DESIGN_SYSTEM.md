@@ -1,14 +1,14 @@
-# GeoGenViewer — design system
+# AKG — design system
 
 **Revisão:** 0.2 · 25/11/2026 (Sprint 02.1 — alinhamento ao portfólio [febragga/portfolio](https://github.com/febragga/portfolio))  
 **Responsável:** Antigravity (Product Design & Frontend Engineering)  
-**Base técnica implementada:** Next.js `16.4.6` · React `19.3.0` · CSS puro com `light-dark()` + `<meta name="color-scheme">` em [layout.tsx](file:///C:/Site-GeoGenViewer/geogenviewer/app/layout.tsx) e [globals.css](file:///C:/Site-GeoGenViewer/geogenviewer/app/globals.css) · Primitivos `@base-ui/react` + ícones `lucide-react`.
+**Base técnica implementada:** Next.js `16.4.6` · React `19.3.0` · CSS puro com `light-dark()` + `<meta name="color-scheme">` em [layout.tsx](geogenviewer/app/layout.tsx) e [globals.css](geogenviewer/app/globals.css) · Primitivos `@base-ui/react` + ícones `lucide-react`.
 
 ---
 
 ## 1. Identidade e princípios visuais
 
-O GeoGenViewer adota uma linguagem visual **técnica, neutra e silenciosa**, projetada para que a geometria arquitetônica (madeira, concreto, PLA, juntas, eixos e seleção) seja o único protagonista cromático da tela.
+O AKG adota uma linguagem visual **técnica, neutra e silenciosa**, projetada para que a geometria arquitetônica (madeira, concreto, PLA, juntas, eixos e seleção) seja o único protagonista cromático da tela.
 
 ### Diretrizes inegociáveis
 
@@ -74,7 +74,7 @@ Os tokens de `globals.css` são resolvidos via `light-dark()` e preferência de 
 
 ## 3. Tipografia
 
-O template em [layout.tsx](file:///C:/Site-GeoGenViewer/geogenviewer/app/layout.tsx) já carrega `Geist` (`--font-geist-sans`) e `Geist_Mono` (`--font-geist-mono`) via `next/font/google` — excelente escolha de alta legibilidade técnica sem adicionar dependências externas. **Atenção:** remover a regra residual `font-family: Arial, Helvetica, sans-serif;` no `body` de [globals.css](file:///C:/Site-GeoGenViewer/geogenviewer/app/globals.css) quando a UI começar a ser implementada, para que `--font-sans` seja aplicada de fato.
+A folha [globals.css](geogenviewer/app/globals.css) define `--gg-font-sans` e `--gg-font-mono` com alternativas do sistema. O layout aplica as preferências de cor mantendo a execução local.
 
 | Papel tipográfico | Família | Tamanho / Altura | Peso | Uso |
 |---|---|---|---|---|
