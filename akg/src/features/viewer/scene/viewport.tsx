@@ -26,6 +26,7 @@ import { clipPrimitive, queryRegion, rectangle, selectionChange } from "../../..
 import { chooseSnap, geometryOnHit, maxIntersectionSegments, type PrecisionGeometry } from "../../../lib/akg/interaction/precision";
 import { makeSpatialReference } from "../../../lib/akg/spatial-reference";
 import { useEditable } from "../state/editable-store";
+import { bindWalkCollision } from "./walk-collision-source";
 import { useToolkit } from "../state/toolkit-session";
 import { saveAdvanced } from "./spatial-annotations";
 import { useInteraction } from "../state/interaction-store";
@@ -447,7 +448,9 @@ function SceneController({
       const edgeH = target ? target.height : Math.max(1, vpVec.w || gl.domElement.clientHeight);
       sceneDisplay.syncEdgeResolution(edgeW, edgeH, lineScale);
     };
+    const stopWalkCollision = bindWalkCollision(scenePackage, sceneDisplay, onDraw);
     return () => {
+      stopWalkCollision();
       beforeDraw.current = null;
       inspector.current = null;
       sceneDisplayRef.current = null;
@@ -457,7 +460,7 @@ function SceneController({
       animRef.current.active = false;
       controller.reset();
     };
-  }, [assemblyPose, controller, gl, invalidate, rootScene, scenePackage, syncReferenceLines]);
+  }, [assemblyPose, controller, gl, invalidate, onDraw, rootScene, scenePackage, syncReferenceLines]);
 
   useEffect(() => {
     onDraw(usePresentation.getState().active);

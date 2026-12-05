@@ -170,7 +170,7 @@ try {
   await page.getByText("Posição e ajustes", { exact: true }).click();
   await button("Escolher ponto inicial").click();
   await page.mouse.click(x, y);
-  await page.waitForFunction(() => !document.querySelector(".akg-walk-panel button[aria-pressed=true]"));
+  await page.waitForFunction(() => !document.querySelector(".akg-walk-panel[data-picking]"));
   await button("Restaurar vista anterior").click();
   await page.waitForFunction((position) => JSON.stringify(window.framesAKG.at(-1).pose.position) === JSON.stringify(position), prior.position);
   await button("Walk livre").click();

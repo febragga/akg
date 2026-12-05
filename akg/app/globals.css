@@ -6969,3 +6969,26 @@ dialog::backdrop {
     transition: none;
   }
 }
+
+.akg-walk-mode { display: inline-flex; gap: 4px; pointer-events: auto; }
+.akg-walk-mode button {
+  min-block-size: 28px;
+  padding-inline: 8px;
+  color: var(--gg-text-primary);
+  background: var(--gg-bg-elevated);
+  border: 1px solid var(--gg-border-strong);
+  border-radius: 5px;
+  font: inherit;
+  white-space: nowrap;
+}
+.akg-walk-mode button[aria-pressed="true"] { outline: 2px solid var(--akg-focus-ring); outline-offset: -2px; opacity: 1; }
+.akg-walk-badge { flex-wrap: wrap; }
+.akg-walk-badge__contact { font-weight: 650; white-space: nowrap; }
+.akg-walk-badge__contact[data-contact="blocked"],
+.akg-walk-badge__contact[data-contact="invalid"] { color: var(--gg-status-warning); }
+.akg-walk-reticle[data-blocked] { outline: 1px solid var(--gg-status-warning); border-radius: 50%; }
+.akg-walk-hud__top-left > button { pointer-events: auto; align-self: start; }
+.akg-walk-settings__popover { max-block-size: min(72dvh, 600px); overflow-y: auto; }
+.akg-walk-body { min-inline-size: 0; border: 1px solid var(--gg-border-strong); border-radius: 5px; }
+.akg-walk-body > button { display: block; margin-block-start: 6px; }
+@media (pointer: coarse) { .akg-walk-mode button { min-block-size: 40px; } }
