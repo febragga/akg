@@ -27,12 +27,15 @@ import {
 } from "./icons";
 import { InteractionOverlay } from "./interaction-tools";
 import { ActionTooltip } from "./ui-tooltip";
+import { ViewportBottomDock } from "./viewport-bottom-dock";
 
 interface ViewerToolbarProps {
   mode: NavigationMode;
   activeTool: InspectionTool;
   disabled: boolean;
   precision?: ReactNode;
+  precisionOpen?: boolean;
+  status?: ReactNode;
   contextTray?: ReactNode;
   onMarkup?: () => void;
   markupOpen?: boolean;
@@ -64,7 +67,14 @@ interface ViewerToolbarProps {
 export function ViewerToolbar({
   mode,
   activeTool,
-  disabled, precision, contextTray, onMarkup, markupOpen, onWalk,
+  disabled,
+  precision,
+  precisionOpen = false,
+  status,
+  contextTray,
+  onMarkup,
+  markupOpen,
+  onWalk,
   canBoxSelect,
   canMeasure,
   canPrecisionMeasure = true,
@@ -99,8 +109,15 @@ export function ViewerToolbar({
     activeTool !== "box" &&
     !measuringActive;
 
-  return (
-    <div className="gg-toolbar-wrap">
+  const hasSelectionTools = hasSelection;
+  const hasVisibilityOnly = !hasSelection && hasVisibilityOverrides;
+  const hasContext =
+    showSelectionContextBar ||
+    Boolean(contextTray) ||
+    (Boolean(precision) && (activeTool === "box" || activeTool === "precision"));
+
+  const contextSlot = hasContext ? (
+    <>
       {showSelectionContextBar && (
         <div
           className="akg-selection-bar"
@@ -189,7 +206,10 @@ export function ViewerToolbar({
 
       {contextTray}
       {precision && <InteractionOverlay part="controls" />}
-      {precision}
+    </>
+  ) : undefined;
+
+  const mainToolbar = (
       <div className="gg-toolbar" role="toolbar" aria-label="Navegação e interação CAD 3D">
         <div className="gg-toolbar__group" role="group" aria-label="Navegação">
           <ActionTooltip label={copy.orbit} side="top">
@@ -499,6 +519,18 @@ export function ViewerToolbar({
           </>
         )}
       </div>
-    </div>
+  );
+
+  return (
+    <ViewportBottomDock
+      precision={precision}
+      precisionOpen={precisionOpen && activeTool !== "box"}
+      main={mainToolbar}
+      status={status}
+      context={contextSlot}
+      hasExplode={Boolean(onToggleExplode)}
+      hasSelectionTools={hasSelectionTools}
+      hasVisibilityOnly={hasVisibilityOnly}
+    />
   );
 }

@@ -114,3 +114,54 @@ A inspeção das 5 capturas de referência geradas pelo Codex ([`docs/v0151/evid
 - **Dispositivos físicos:** A validação tátil (`1024 × 768`, `768 × 1024`, `375 × 812`) foi executada via emulação Playwright (`hasTouch: true`) e **não substitui testes em tablet físico, Safari/iPadOS e caneta/stylus**.
 - **Walk com colisão / Grounded Walk:** Não implementado nesta etapa (conforme escopo); a interface atual expõe exclusivamente **Walk livre** e documenta o contrato de evolução para o Codex em [`WALK_COLLISION_UI_HANDOFF.md`](WALK_COLLISION_UI_HANDOFF.md).
 - **Miniaturas no storyboard:** Adotam cartões geométricos com metadados reais; miniaturas assíncronas opcionais ficam propostas para etapa futura sem impacto no JSON editável.
+
+---
+
+## 8. Alinhamento da barra inferior e Precision Dock horizontal (05/12/2026)
+
+Durante a homologação manual da V0.15.1, identificou-se que o contador de elementos visíveis (`18 vis.`) ficava parcialmente sobreposto atrás da extremidade direita da toolbar principal (`Explodir`), enquanto o painel `Precisão` ainda ocupava uma segunda fileira acima da barra principal.
+
+### 8.1 Causa raiz da sobreposição
+
+- **Dois elementos `position: absolute` independentes na mesma faixa inferior de `.gg-viewport`:** `.gg-toolbar-wrap` (`left: 50%; transform: translateX(-50%); z-index: 12`) e `.gg-viewport-status` (`inset: auto 12px 14px auto; z-index: 8`) competiam pela mesma região sem qualquer contêiner de layout compartilhado.
+- **Falha por capacidade do modelo + largura real da viewport:** quando um modelo GeoGen expunha `Explodir` + `Walk`, a toolbar principal atingia `1.014 px`. Em viewports reais entre `1.081 px` e `1.180 px` (acima da container query antiga de `1.080 px` que ocultava `.gg-viewport-status`, por exemplo `1390 × 900` com o painel direito aberto → viewport real `1.093 px`), a borda direita da toolbar (`x = 1.053 px`) avançava sobre `.gg-viewport-status` (`x = 1.014 px`), gerando **sobreposição medida de `39 × 28 px` (58% do contador encoberto)** com `0 px` de overflow horizontal da página.
+- **Alturas desalinhadas:** os três módulos inferiores tinham alturas distintas (`36 px` em `.akg-precision-tab`, `42 px` em `.gg-toolbar`, `29 px` em `.gg-viewport-status`) e `Precisão` empilhava verticalmente acima da barra.
+
+### 8.2 Solução arquitetural aplicada
+
+- **Contêiner compartilhado (`akg/src/features/viewer/components/viewport-bottom-dock.tsx` + `bottom-dock-layout.ts`):** criado `ViewportBottomDock`, único contêiner inferior dentro de `.gg-viewport`, coordenando:
+  - Faixa contextual acima (`.akg-bottom-dock__context`: `akg-selection-bar`, `akg-markup-bar`, `akg-storyboard`, `akg-cad-dock` / `akg-precision-banner`).
+  - Fileira horizontal compartilhada `[ Precision Toolbar ]  [ Main Toolbar ]  [ Visible Count ]` em Flexbox (`gap: 8px`, `min-inline-size: 0`), com altura unificada (`--akg-dock-height: calc(var(--gg-target-size) + 10px)` → **`42 px` desktop / `54 px` touch**), bordas (`--gg-border-strong`) e raios (`--gg-radius-lg`) coerentes, preservando independência visual entre os três módulos.
+  - Resolução determinística `resolveBottomDockLayout` via `ResizeObserver` sobre a largura real da viewport (descontando painéis laterais abertos/redimensionados), combinada às capacidades do modelo (`hasExplode`), ferramentas condicionais de seleção/visibilidade, estado expandido de `Precisão` e tipo de ponteiro (`pointer: coarse`).
+- **Precision Dock horizontal (`precision-panel.tsx`, `globals.css`):**
+  - **Estado recolhido:** ícone `Crosshair`, texto `Precisão`, indicador de OSNAP ativo (`on` / `measuring` / `off`), resumo `OSNAP N · unidade` (oculto automaticamente quando em modo `collapsed-compact`) e seta horizontal **`ChevronRight`** comunicando abertura lateral (sem seta vertical).
+  - **Estado expandido:** revela lateralmente, na mesma altura (`42 px` desktop / `54 px` touch), o botão de recolhimento lateral (`Crosshair` + ponto + **`ChevronLeft`**), `OSNAP` global, os **8 snaps geométricos** (`Extremo`, `Ponto médio`, `Vértice`, `Próximo`, `Interseção 3D`, `Perpendicular`, `Centro`, `Face`), **2 guias de rastreamento** (`Alinhamento por eixos`, `Paralelismo`), **restrição `Orto`**, seletor de **Unidade** e popover **Configurações** (`Casas decimais`, `Tolerância` e atalho `Abrir painel de medições`), utilizando os `SnapGlyph` CAD com tooltips (`ActionTooltip`) e nomes acessíveis. Campos de edição e listas persistidas permanecem exclusivamente nos painéis laterais; os modos de medição continuam no split-button `Medir`.
+  - **Transição e isolamento:** abertura lateral curta (`160 ms`, `cubic-bezier(0.2, 0, 0, 1)`, `interpolate-size: allow-keywords` como melhoria progressiva, desativada em `prefers-reduced-motion: reduce`), sem deslocar câmera, alterar modelo, iniciar medição automaticamente ou modificar snaps ativos.
+  - **Banner de medição preservado:** removida a regra que ocultava `.akg-precision-banner` quando a barra de precisão estava aberta, garantindo acesso contínuo ao status da medição e ao botão `Cancelar`.
+
+### 8.3 Adaptação responsiva em três camadas
+
+| Camada | Condição real na viewport | Precision Toolbar | Main Toolbar | Visible Count |
+|---|---|---|---|---|
+| **Wide** | `1920 × 1080` (com ou sem painéis), `1440 × 900` (painéis fechados) | Recolhida completa (`OSNAP 7 · mm`) ou **expandida lateralmente na mesma linha** (ícones CAD + tooltips ou rótulos completos acima de ~`1.850 px`) | Completa (recolhida) ou adaptada em ícones com tooltips ao expandir Precisão, sem recorte | Visível e alinhado à direita (`42 px`) |
+| **Medium** | `1440 × 900` / `1366 × 768` com painéis abertos, `1024 × 768` tablet paisagem | Recolhida completa ou compacta (`Precisão ● ›`) na mesma linha; ao expandir em largura insuficiente, promove fallback horizontal de 2ª fileira acima da Main Toolbar | Redução seletiva de rótulos (`.gg-hide-md`) ou ícones com tooltips (`42 px` desktop / `54 px` touch) | Visível e compacto (`18 vis.`), sem sobreposição |
+| **Narrow / Tablet retrato / Mobile** | `1280 × 720` com ambos painéis abertos, `768 × 1024`, `375 × 812` | Fileira superior dedicada (`Precisão` + contador quando recolhida; faixa horizontal com rolagem localizada `overscroll-behavior-inline: contain` quando expandida) | Fileira inferior preservada e funcional com alvos touch `44 px` e rolagem horizontal suave (`scroll-snap-type: x proximity`) | Sempre legível (no topo quando recolhido ou ao lado da barra principal quando expandido) |
+
+### 8.4 Evidências visuais Antes × Depois (`docs/v0151/evidence/dock/`)
+
+| # | Cenário | Evidência | Verificação |
+|---|---|---|---|
+| 1 | Toolbar anterior + sobreposição (`39 × 28 px`) | [01-before-toolbar-overlap.png](docs/v0151/evidence/dock/01-before-toolbar-overlap.png) · [ref](docs/v0151/evidence/dock/01-before-toolbar-overlap-ref.png) | Reprodução exata de `18 vis.` atrás de `Explodir` |
+| 2 | Nova organização recolhida (`1440 × 900` escuro) | [02-after-collapsed-1440-dark.png](docs/v0151/evidence/dock/02-after-collapsed-1440-dark.png) | `[203 px] + 8 px + [1014 px] + 8 px + [71 px]`, `h = 42 px` |
+| 3 | Nova organização expandida horizontal (`1440 × 900` & `1920 × 1080` com painéis) | [03-after-expanded-1440-dark.png](docs/v0151/evidence/dock/03-after-expanded-1440-dark.png) · [03b-desktop-1920x1080-panels-expanded.png](docs/v0151/evidence/dock/03b-desktop-1920x1080-panels-expanded.png) | `[642 px] + 8 px + [504 px] + 8 px + [71 px]`, `0` recorte, câmera inalterada |
+| 4 | Tema claro (`1440 × 900` expandido) | [04-theme-light-1440-expanded.png](docs/v0151/evidence/dock/04-theme-light-1440-expanded.png) | 0 violações Axe WCAG 2.2 AA |
+| 5 | Tema escuro com painel direito aberto (`1440 × 900`) | [05-theme-dark-1440-panel-open.png](docs/v0151/evidence/dock/05-theme-dark-1440-panel-open.png) | Zona exata da antiga sobreposição (`1.143 px`), agora com `0` interseção |
+| 6 | Notebook com painéis laterais abertos (`1366 × 768` & `1280 × 720`) | [06-notebook-1366x768-panels-open.png](docs/v0151/evidence/dock/06-notebook-1366x768-panels-open.png) · [06b-notebook-1280x720-panels-open.png](docs/v0151/evidence/dock/06b-notebook-1280x720-panels-open.png) | Compactação progressiva em `1366` e fallback limpo em 2 fileiras em `1280` expandido |
+| 7 | Tablet em orientação paisagem (`1024 × 768`, `hasTouch`) | [07-tablet-landscape-1024x768.png](docs/v0151/evidence/dock/07-tablet-landscape-1024x768.png) | 1 fileira (`h = 54 px`, alvos touch `44 px`), `18 vis.` legível |
+| 8 | Adaptação para viewport estreita (`768 × 1024` & `375 × 812`, `hasTouch`) | [08-narrow-viewport-768x1024.png](docs/v0151/evidence/dock/08-narrow-viewport-768x1024.png) · [09-mobile-375x812.png](docs/v0151/evidence/dock/09-mobile-375x812.png) | 2 fileiras com rolagem localizada, `0 px` overflow, `18 vis.` legível |
+
+### 8.5 Matriz de validação automatizada (`scripts/verify-v0151-dock.mjs` e regressões)
+
+- **23 verificações geométricas de bounding rectangles** (interseção par-a-par `<= 1 px`, checagem de recorte interno em fileira única e `scrollWidth <= innerWidth`) cobrindo `1920 × 1080`, `1440 × 900`, `1366 × 768`, `1280 × 720`, `1024 × 768`, `768 × 1024` e `375 × 812`, com painéis abertos/fechados, seleção ativa, medição ativa, markup ativo, alteração dinâmica de snaps (`OSNAP 7 → 5 → off → 7`) e unidades (`mm → m → mm`).
+- **5 formatos validados:** GLB genérico, GeoGen (`pavilhao-explosao` com `Explodir` e `18 vis.`), Rhino `.3dm` (confirmando snap `Centro` habilitado), IFC e SketchUp `.skp` — todos com `0` sobreposições ([dock-verification-report.json](docs/v0151/evidence/dock/dock-verification-report.json)).
+- **Comandos executados com sucesso (05/12/2026 em `akg/`):** `npm run typecheck`, `npm run lint`, `npm run test` (**152/152**, incluindo 3 testes novos em `tests/v0151-bottom-dock.test.mjs`), `npm run build`, `GEOGEN_STATIC_EXPORT=1 npm run build`, `node scripts/verify-v0151-dock.mjs` (**0 violações Axe WCAG 2.2 AA** nos temas Claro e Escuro), `npm run test:v0151`, `npm run test:v015`, `node scripts/verify-v0151-ux.mjs`, `npm run test:v014` e `npm run test:v0914`.

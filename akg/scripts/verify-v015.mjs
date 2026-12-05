@@ -111,9 +111,8 @@ try {
       await picker.setInputFiles(precisionFixture());
       await page.getByText("precisao.gltf", { exact: true }).first().waitFor();
       const precisionTab = page.locator(".akg-precision-tab");
-      await precisionTab.click();
+      await page.getByRole("button", { name: "Escolher modo de medição", exact: true }).click();
       await page.getByRole("button", { name: "Ponto a ponto", exact: true }).click();
-      await precisionTab.click(); // collapse drawer while keeping precision measurement active
       const activeCanvas = await canvas.boundingBox();
       assert.ok(activeCanvas);
       const center = { x: activeCanvas.x + activeCanvas.width / 2, y: activeCanvas.y + activeCanvas.height / 2 };
@@ -143,8 +142,9 @@ try {
       await page.keyboard.press("Escape");
       await picker.setInputFiles(await circleFixture());
       await page.getByText("centro.3dm", { exact: true }).first().waitFor();
-      if ((await precisionTab.getAttribute("aria-expanded")) !== "true") await precisionTab.click();
+      await page.getByRole("button", { name: "Escolher modo de medição", exact: true }).click();
       await page.getByRole("button", { name: "Ponto a ponto", exact: true }).click();
+      if ((await precisionTab.getAttribute("aria-expanded")) !== "true") await precisionTab.click();
       const orthoCheckbox = page.getByRole("checkbox", { name: "Restringir a X, Y ou Z" });
       if (await orthoCheckbox.isChecked()) await orthoCheckbox.uncheck();
       await precisionTab.click();

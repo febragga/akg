@@ -134,10 +134,15 @@ try {
   await page.getByRole("button", { name: /^OSNAP/ }).waitFor();
   assert.equal(await page.locator(".akg-precision-banner").count(), 0);
   const dock = await page.locator(".gg-toolbar").boundingBox();
-  const precision = await tab.boundingBox();
-  assert.ok(precision.y + precision.height <= dock.y);
-  await button("Ponto a ponto").click();
+  const precision = await page.locator(".akg-precision-tray").boundingBox();
+  const status = await page.locator(".gg-viewport-status").boundingBox();
+  const overlaps = (a, b) => a && b && a.x < b.x + b.width - 1 && a.x + a.width > b.x + 1 && a.y < b.y + b.height - 1 && a.y + a.height > b.y + 1;
+  assert.ok(!overlaps(precision, dock), "Precision dock must not overlap Main Toolbar");
+  assert.ok(!overlaps(dock, status), "Main Toolbar must not overlap Visible Count");
+  assert.ok(!overlaps(precision, status), "Precision dock must not overlap Visible Count");
   await tab.click();
+  await page.getByRole("button", { name: "Escolher modo de medição", exact: true }).click();
+  await button("Ponto a ponto").click();
   await page.mouse.click(x - 30, y + 3);
   await page.mouse.click(x + 34, y - 12);
   await page.waitForFunction(() => Object.keys(localStorage).filter((k) => k.startsWith("akg:editable:v1:"))

@@ -3,11 +3,16 @@
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { Popover } from "@base-ui/react/popover";
-import { ChevronDown, ChevronUp, Crosshair, ListChecks, Magnet, SlidersHorizontal, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Crosshair,
+  ListChecks,
+  Magnet,
+  SlidersHorizontal,
+} from "lucide-react";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
-import type { MeasureKind } from "../../../lib/geogen/inspection/measurements";
 import type {
-  PrecisionMeasure,
   PrecisionUnit,
   SnapType,
 } from "../../../lib/akg/interaction/precision";
@@ -20,6 +25,7 @@ import { describeTools } from "../state/workspace-registry";
 import { precisionCopy as copy } from "../v015-copy";
 import { v06 } from "../v06-copy";
 import { SnapGlyph } from "./interaction-tools";
+import { ActionTooltip } from "./ui-tooltip";
 
 interface PrecisionPanelUiState {
   open: boolean;
@@ -45,16 +51,6 @@ const GEOMETRIC_SNAPS: readonly SnapType[] = [
 ];
 
 const TRACKING_SNAPS: readonly SnapType[] = ["axis-alignment", "parallel"];
-
-const PRECISION_MEASURES: readonly PrecisionMeasure[] = [
-  "point-point",
-  "point-edge",
-  "point-surface",
-  "clearance",
-  "angle",
-];
-
-const CONVENTIONAL_MEASURES: readonly MeasureKind[] = ["distance", "delta", "point"];
 
 const PRECISION_UNITS: readonly PrecisionUnit[] = ["mm", "cm", "m", "in", "ft"];
 
@@ -100,7 +96,8 @@ export function PrecisionPanel({
   const prevCount = useRef(records.length);
   useEffect(() => {
     if (records.length > prevCount.current) {
-      const docked = typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
+      const docked =
+        typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
       useInspector.getState().setTab("measurements", docked);
     }
     prevCount.current = records.length;
@@ -125,120 +122,206 @@ export function PrecisionPanel({
       }).length
     : 0;
   const totalMeasurements = records.length + (inspectionDoc?.measurements.length ?? 0);
+  const indicatorState = isMeasuring || first ? "measuring" : settings.enabled ? "on" : "off";
 
   function toggleSnap(type: SnapType) {
     const active = settings.types.includes(type);
     setSettings({
-      types: active ? settings.types.filter((item) => item !== type) : [...settings.types, type],
+      types: active
+        ? settings.types.filter((item) => item !== type)
+        : [...settings.types, type],
     });
   }
 
-  function activatePrecisionMeasure(nextKind: PrecisionMeasure) {
-    if (isPrecisionActive && kind === nextKind) {
+  function handleToggle() {
+    if (tool === "box") {
       setTool("selection");
-      return;
+      setOpen(true);
+    } else {
+      toggle();
     }
-    useInteraction.getState().cancel();
-    useInteraction.setState({ kind: nextKind });
-    if (tool !== "precision") setTool("precision");
   }
 
-  function activateConventionalMeasure(nextKind: MeasureKind) {
-    if (isConventionalActive && conventionalKind === nextKind) {
-      setTool("selection");
-      return;
-    }
-    useInspection.setState({ kind: nextKind, draft: null });
-    if (tool !== "measure") setTool("measure");
-  }
-
-  function cancelMeasurement() {
-    useInspection.getState().cancel();
-    setTool("selection");
-  }
-
-  const collapsedSummary = isPrecisionActive
+  const osnapSummary = isPrecisionActive
     ? copy.types[kind]
     : isConventionalActive
       ? v06[conventionalKind]
       : settings.ortho
-        ? `Orto · ${unit}`
+        ? "Orto"
         : settings.enabled
-          ? `OSNAP ${activeGeometricCount} · ${unit}`
-          : `OSNAP off · ${unit}`;
+          ? `OSNAP ${activeGeometricCount}`
+          : "OSNAP off";
+
+  const collapsedSummary = isMeasuring ? osnapSummary : `${osnapSummary} · ${unit}`;
 
   return (
     <aside
       className={`akg-precision-tray ${open ? "akg-precision-tray--open" : ""}`}
       data-measuring={isMeasuring || undefined}
-      aria-label="Painel de precisão e snaps"
+      aria-label="Barra de precisão e snaps"
     >
-      {open && (
+      {!open ? (
+        <ActionTooltip label={`Precisão · ${collapsedSummary}`} side="top">
+          <button
+            type="button"
+            className="akg-precision-tab"
+            aria-expanded={false}
+            aria-controls="akg-precision-drawer"
+            data-active={isMeasuring || settings.ortho || undefined}
+            onClick={handleToggle}
+          >
+            <Crosshair size={14} strokeWidth={1.85} aria-hidden="true" />
+            <span className="akg-precision-tab__label">Precisão</span>
+            <span
+              className="akg-precision-tab__dot"
+              data-state={indicatorState}
+              aria-hidden="true"
+            />
+            <span className="akg-precision-tab__meta gg-mono gg-tabular">
+              <span className="akg-precision-tab__osnap">{osnapSummary}</span>
+              {!isMeasuring && (
+                <>
+                  <span className="akg-precision-tab__sep" aria-hidden="true">·</span>
+                  <span className="akg-precision-tab__unit">{unit}</span>
+                </>
+              )}
+            </span>
+            {totalMeasurements > 0 && (
+              <span className="akg-precision-tab__badge gg-mono gg-tabular">
+                {totalMeasurements}
+              </span>
+            )}
+            <ChevronRight
+              size={13}
+              strokeWidth={2}
+              className="akg-precision-tab__chevron"
+              aria-hidden="true"
+            />
+          </button>
+        </ActionTooltip>
+      ) : (
         <section
           id="akg-precision-drawer"
           className="akg-precision-bar"
-          aria-label="Barra rápida de precisão"
+          aria-label="Controles de precisão e OSNAP"
         >
           <div className="akg-precision-inline">
-            <div className="akg-precision-inline__scroll" role="group" aria-label="Snaps geométricos e guias">
+            <ActionTooltip label="Recolher barra de precisão" side="top">
               <button
                 type="button"
-                className="akg-osnap-btn akg-osnap-btn--master"
-                aria-pressed={settings.enabled}
-                title="Ativar ou desativar snap geométrico (OSNAP)"
-                onClick={() => setSettings({ enabled: !settings.enabled })}
+                className="akg-precision-tab akg-precision-tab--expanded"
+                aria-expanded={true}
+                aria-controls="akg-precision-drawer"
+                aria-label="Recolher Precisão"
+                data-active={isMeasuring || settings.ortho || undefined}
+                onClick={handleToggle}
               >
-                <Magnet size={13} strokeWidth={1.85} aria-hidden="true" />
-                <span>{settings.enabled ? "OSNAP" : "OSNAP off"}</span>
+                <Crosshair size={14} strokeWidth={1.85} aria-hidden="true" />
+                <span
+                  className="akg-precision-tab__dot"
+                  data-state={indicatorState}
+                  aria-hidden="true"
+                />
+                <ChevronLeft
+                  size={13}
+                  strokeWidth={2}
+                  className="akg-precision-tab__chevron"
+                  aria-hidden="true"
+                />
               </button>
+            </ActionTooltip>
 
-              <span className="akg-precision-inline__sep" aria-hidden="true" />
+            <span className="akg-precision-inline__sep" aria-hidden="true" />
 
-              <div className="akg-precision-inline__group" role="group" aria-label="Snaps geométricos">
+            <div
+              className="akg-precision-inline__scroll"
+              role="toolbar"
+              aria-label="Snaps geométricos, rastreamento e restrições"
+            >
+              <ActionTooltip
+                label={settings.enabled ? "Desativar OSNAP global" : "Ativar OSNAP global"}
+                side="top"
+              >
+                <button
+                  type="button"
+                  className="akg-osnap-btn akg-osnap-btn--master"
+                  aria-pressed={settings.enabled}
+                  onClick={() => setSettings({ enabled: !settings.enabled })}
+                >
+                  <Magnet size={13} strokeWidth={1.85} aria-hidden="true" />
+                  <span>{settings.enabled ? "OSNAP" : "OSNAP off"}</span>
+                </button>
+              </ActionTooltip>
+
+              <span className="akg-precision-inline__sep" role="separator" aria-orientation="vertical" />
+
+              <div
+                className="akg-precision-inline__group"
+                role="group"
+                aria-label="Snaps geométricos"
+              >
                 {GEOMETRIC_SNAPS.map((type) => {
                   const unavailable =
                     !settings.enabled ||
                     (type === "center" && (!rhinoSource || !selectsPoint)) ||
                     (type === "intersection" && !selectsPoint);
                   const active = !unavailable && settings.types.includes(type);
+                  const label = copy.snaps[type];
                   return (
-                    <button
-                      key={type}
-                      type="button"
-                      className="akg-osnap-btn"
-                      disabled={unavailable}
-                      aria-pressed={active}
-                      title={copy.snaps[type]}
-                      onClick={() => toggleSnap(type)}
-                    >
-                      <SnapGlyph type={type} />
-                      <span>{SHORT_SNAP_LABELS[type]}</span>
-                    </button>
+                    <ActionTooltip key={type} label={label} side="top">
+                      <button
+                        type="button"
+                        className="akg-osnap-btn akg-osnap-btn--snap"
+                        disabled={unavailable}
+                        aria-pressed={active}
+                        aria-label={label}
+                        onClick={() => toggleSnap(type)}
+                      >
+                        <SnapGlyph type={type} size={13} />
+                        <span className="akg-osnap-btn__label">{SHORT_SNAP_LABELS[type]}</span>
+                      </button>
+                    </ActionTooltip>
                   );
                 })}
               </div>
 
-              <span className="akg-precision-inline__sep" aria-hidden="true" />
+              <span className="akg-precision-inline__sep" role="separator" aria-orientation="vertical" />
 
-              <div className="akg-precision-inline__group" role="group" aria-label="Guias de rastreamento e Ortho">
+              <div
+                className="akg-precision-inline__group"
+                role="group"
+                aria-label="Rastreamento"
+              >
                 {TRACKING_SNAPS.map((type) => {
-                  const unavailable = !settings.enabled || !enablesTracking || Boolean(settings.ortho);
+                  const unavailable =
+                    !settings.enabled || !enablesTracking || Boolean(settings.ortho);
                   const active = !unavailable && settings.types.includes(type);
+                  const label = copy.snaps[type];
                   return (
-                    <button
-                      key={type}
-                      type="button"
-                      className="akg-osnap-btn"
-                      disabled={unavailable}
-                      aria-pressed={active}
-                      title={copy.snaps[type]}
-                      onClick={() => toggleSnap(type)}
-                    >
-                      <SnapGlyph type={type} />
-                      <span>{SHORT_SNAP_LABELS[type]}</span>
-                    </button>
+                    <ActionTooltip key={type} label={label} side="top">
+                      <button
+                        type="button"
+                        className="akg-osnap-btn akg-osnap-btn--snap"
+                        disabled={unavailable}
+                        aria-pressed={active}
+                        aria-label={label}
+                        onClick={() => toggleSnap(type)}
+                      >
+                        <SnapGlyph type={type} size={13} />
+                        <span className="akg-osnap-btn__label">{SHORT_SNAP_LABELS[type]}</span>
+                      </button>
+                    </ActionTooltip>
                   );
                 })}
+              </div>
+
+              <span className="akg-precision-inline__sep" role="separator" aria-orientation="vertical" />
+
+              <div
+                className="akg-precision-inline__group"
+                role="group"
+                aria-label="Restrições"
+              >
                 <label
                   className="akg-ortho-toggle"
                   data-checked={settings.ortho ? "true" : "false"}
@@ -250,25 +333,32 @@ export function PrecisionPanel({
                     checked={Boolean(settings.ortho)}
                     disabled={!enablesTracking}
                     aria-label={copy.ortho}
-                    onChange={(event) => setSettings({ ortho: event.currentTarget.checked })}
+                    onChange={(event) =>
+                      setSettings({ ortho: event.currentTarget.checked })
+                    }
                   />
+                  <SnapGlyph type="ortho" size={12} />
                   <span>Orto</span>
                 </label>
               </div>
             </div>
 
             <div className="akg-precision-inline__pinned">
-              <label className="akg-unit-select">
+              <label className="akg-unit-select" title="Unidade de precisão">
                 <span className="visually-hidden">Unidade de precisão</span>
                 <select
                   aria-label="Unidade de precisão"
                   value={unit}
                   onChange={(event) =>
-                    useInteraction.setState({ unit: event.currentTarget.value as PrecisionUnit })
+                    useInteraction.setState({
+                      unit: event.currentTarget.value as PrecisionUnit,
+                    })
                   }
                 >
                   {PRECISION_UNITS.map((u) => (
-                    <option key={u} value={u}>{u}</option>
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -277,12 +367,17 @@ export function PrecisionPanel({
                 <Popover.Trigger
                   className="akg-osnap-btn akg-osnap-btn--icon"
                   aria-label="Configurações de precisão"
-                  title="Tolerância e casas decimais"
+                  title="Configurações de precisão"
                 >
                   <SlidersHorizontal size={13} strokeWidth={1.8} aria-hidden="true" />
                 </Popover.Trigger>
                 <Popover.Portal>
-                  <Popover.Positioner side="top" align="end" sideOffset={8} className="gg-v05-positioner">
+                  <Popover.Positioner
+                    side="top"
+                    align="end"
+                    sideOffset={10}
+                    className="gg-v05-positioner"
+                  >
                     <Popover.Popup className="akg-precision-popover">
                       <div className="akg-precision-popover__head">
                         <h3>Configurações de precisão</h3>
@@ -295,11 +390,15 @@ export function PrecisionPanel({
                             aria-label="Casas decimais"
                             value={decimals}
                             onChange={(event) =>
-                              useInteraction.setState({ decimals: Number(event.currentTarget.value) })
+                              useInteraction.setState({
+                                decimals: Number(event.currentTarget.value),
+                              })
                             }
                           >
                             {[0, 1, 2, 3, 4, 5, 6].map((digits) => (
-                              <option key={digits} value={digits}>{digits}</option>
+                              <option key={digits} value={digits}>
+                                {digits}
+                              </option>
                             ))}
                           </select>
                         </label>
@@ -317,6 +416,19 @@ export function PrecisionPanel({
                           />
                         </label>
                       </div>
+                      <button
+                        type="button"
+                        className="gg-btn gg-btn--secondary gg-btn--xs akg-precision-popover__records"
+                        onClick={() => useInspector.getState().setTab("measurements", true)}
+                      >
+                        <ListChecks size={13} strokeWidth={1.8} aria-hidden="true" />
+                        <span>Abrir painel de medições</span>
+                        {totalMeasurements > 0 && (
+                          <span className="akg-inspector-tab__count gg-mono gg-tabular">
+                            {totalMeasurements}
+                          </span>
+                        )}
+                      </button>
                       <p className="akg-precision-limitation">
                         Snaps operam na representação carregada. Centro requer arcos/círculos nativos 3DM.
                       </p>
@@ -324,94 +436,10 @@ export function PrecisionPanel({
                   </Popover.Positioner>
                 </Popover.Portal>
               </Popover.Root>
-
-              <button
-                type="button"
-                className="akg-osnap-btn akg-osnap-btn--records"
-                title="Abrir registros de medição no inspetor lateral"
-                onClick={() => useInspector.getState().setTab("measurements", true)}
-              >
-                <ListChecks size={13} strokeWidth={1.8} aria-hidden="true" />
-                <span>Medições</span>
-                {totalMeasurements > 0 && (
-                  <span className="akg-inspector-tab__count gg-mono gg-tabular">{totalMeasurements}</span>
-                )}
-              </button>
             </div>
-          </div>
-
-          <div className="akg-precision-modes" role="group" aria-label="Modos de medição">
-            {canPrecision && PRECISION_MEASURES.map((measure) => (
-              <button
-                key={measure}
-                type="button"
-                className="akg-measure-chip"
-                aria-pressed={isPrecisionActive && kind === measure}
-                onClick={() => activatePrecisionMeasure(measure)}
-              >
-                {copy.types[measure]}
-              </button>
-            ))}
-            {canConventional && (
-              <>
-                <span className="akg-precision-inline__sep" aria-hidden="true" />
-                {CONVENTIONAL_MEASURES.map((measure) => (
-                  <button
-                    key={measure}
-                    type="button"
-                    className="akg-measure-chip akg-measure-chip--conv"
-                    aria-pressed={isConventionalActive && conventionalKind === measure}
-                    onClick={() => activateConventionalMeasure(measure)}
-                  >
-                    {v06[measure]}
-                  </button>
-                ))}
-              </>
-            )}
-            {isMeasuring && (
-              <button
-                type="button"
-                className="gg-btn gg-btn--ghost gg-btn--xs"
-                onClick={cancelMeasurement}
-              >
-                <X size={12} aria-hidden="true" />
-                <span>{copy.cancel}</span>
-              </button>
-            )}
           </div>
         </section>
       )}
-
-      <button
-        type="button"
-        className="akg-precision-tab"
-        aria-expanded={open}
-        aria-controls="akg-precision-drawer"
-        data-active={isMeasuring || settings.ortho || undefined}
-        onClick={() => {
-          if (tool === "box") {
-            setTool("selection");
-            setOpen(true);
-          } else toggle();
-        }}
-      >
-        <Crosshair size={14} strokeWidth={1.85} aria-hidden="true" />
-        <span className="akg-precision-tab__label">Precisão</span>
-        <span
-          className="akg-precision-tab__dot"
-          data-state={isMeasuring || first ? "measuring" : settings.enabled ? "on" : "off"}
-          aria-hidden="true"
-        />
-        <span className="akg-precision-tab__meta gg-mono gg-tabular">{collapsedSummary}</span>
-        {totalMeasurements > 0 && (
-          <span className="akg-precision-tab__badge gg-mono gg-tabular">{totalMeasurements}</span>
-        )}
-        {open ? (
-          <ChevronDown size={13} strokeWidth={1.85} aria-hidden="true" />
-        ) : (
-          <ChevronUp size={13} strokeWidth={1.85} aria-hidden="true" />
-        )}
-      </button>
     </aside>
   );
 }

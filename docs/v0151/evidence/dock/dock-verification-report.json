@@ -1,0 +1,929 @@
+{
+  "checks": [
+    {
+      "label": "1440x900-dark-closed-collapsed",
+      "tier": "wide",
+      "rowLayout": "single",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "full",
+      "viewportW": 1440,
+      "precisionRect": {
+        "x": 68,
+        "y": 844,
+        "w": 203,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 279,
+        "y": 844,
+        "w": 1014,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 1301,
+        "y": 844,
+        "w": 71,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "1440x900-dark-closed-expanded",
+      "tier": "wide",
+      "rowLayout": "single",
+      "precisionMode": "inline-icons",
+      "toolbarDensity": "icons",
+      "viewportW": 1440,
+      "precisionRect": {
+        "x": 104,
+        "y": 844,
+        "w": 642,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 753,
+        "y": 844,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 1265,
+        "y": 844,
+        "w": 71,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "1440x900-dark-right-panel-collapsed",
+      "tier": "medium",
+      "rowLayout": "single",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "medium",
+      "viewportW": 1143,
+      "precisionRect": {
+        "x": 30,
+        "y": 844,
+        "w": 203,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 242,
+        "y": 844,
+        "w": 798,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 1047,
+        "y": 844,
+        "w": 65,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "1440x900-dark-both-panels-collapsed",
+      "tier": "medium",
+      "rowLayout": "single",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "icons",
+      "viewportW": 870,
+      "precisionRect": {
+        "x": 314,
+        "y": 844,
+        "w": 203,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 525,
+        "y": 844,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 1037,
+        "y": 844,
+        "w": 65,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "1440x900-dark-both-panels-expanded",
+      "tier": "medium",
+      "rowLayout": "two-row",
+      "precisionMode": "stacked",
+      "toolbarDensity": "icons",
+      "viewportW": 870,
+      "precisionRect": {
+        "x": 387,
+        "y": 796,
+        "w": 642,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 419,
+        "y": 844,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 931,
+        "y": 844,
+        "w": 65,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "1440x900-active-selection",
+      "tier": "narrow",
+      "rowLayout": "two-row",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "icons",
+      "viewportW": 870,
+      "precisionRect": {
+        "x": 573,
+        "y": 796,
+        "w": 203,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 401,
+        "y": 844,
+        "w": 615,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 784,
+        "y": 796,
+        "w": 59,
+        "h": 42,
+        "text": "1 sel."
+      }
+    },
+    {
+      "label": "1440x900-active-measurement",
+      "tier": "medium",
+      "rowLayout": "two-row",
+      "precisionMode": "stacked",
+      "toolbarDensity": "icons",
+      "viewportW": 870,
+      "precisionRect": {
+        "x": 387,
+        "y": 796,
+        "w": 642,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 419,
+        "y": 844,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 931,
+        "y": 844,
+        "w": 65,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "1440x900-active-markup-collapsed",
+      "tier": "medium",
+      "rowLayout": "single",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "icons",
+      "viewportW": 870,
+      "precisionRect": {
+        "x": 314,
+        "y": 844,
+        "w": 203,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 525,
+        "y": 844,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 1037,
+        "y": 844,
+        "w": 65,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "1440x900-active-markup-expanded",
+      "tier": "medium",
+      "rowLayout": "two-row",
+      "precisionMode": "stacked",
+      "toolbarDensity": "icons",
+      "viewportW": 870,
+      "precisionRect": {
+        "x": 387,
+        "y": 796,
+        "w": 642,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 419,
+        "y": 844,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 931,
+        "y": 844,
+        "w": 65,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "1440x900-light-collapsed",
+      "tier": "wide",
+      "rowLayout": "single",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "full",
+      "viewportW": 1440,
+      "precisionRect": {
+        "x": 68,
+        "y": 844,
+        "w": 203,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 279,
+        "y": 844,
+        "w": 1014,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 1301,
+        "y": 844,
+        "w": 71,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "1440x900-light-expanded",
+      "tier": "wide",
+      "rowLayout": "single",
+      "precisionMode": "inline-icons",
+      "toolbarDensity": "icons",
+      "viewportW": 1440,
+      "precisionRect": {
+        "x": 104,
+        "y": 844,
+        "w": 642,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 753,
+        "y": 844,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 1265,
+        "y": 844,
+        "w": 71,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "desktop-1920x1080-collapsed",
+      "tier": "wide",
+      "rowLayout": "single",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "full",
+      "viewportW": 1350,
+      "precisionRect": {
+        "x": 296,
+        "y": 1024,
+        "w": 203,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 507,
+        "y": 1024,
+        "w": 1014,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 1529,
+        "y": 1024,
+        "w": 71,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "desktop-1920x1080-expanded",
+      "tier": "wide",
+      "rowLayout": "single",
+      "precisionMode": "inline-icons",
+      "toolbarDensity": "icons",
+      "viewportW": 1350,
+      "precisionRect": {
+        "x": 332,
+        "y": 1024,
+        "w": 642,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 981,
+        "y": 1024,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 1493,
+        "y": 1024,
+        "w": 71,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "notebook-1366x768-collapsed",
+      "tier": "medium",
+      "rowLayout": "single",
+      "precisionMode": "collapsed-compact",
+      "toolbarDensity": "icons",
+      "viewportW": 796,
+      "precisionRect": {
+        "x": 321,
+        "y": 712,
+        "w": 116,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 444,
+        "y": 712,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 956,
+        "y": 712,
+        "w": 65,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "notebook-1366x768-expanded",
+      "tier": "medium",
+      "rowLayout": "two-row",
+      "precisionMode": "stacked",
+      "toolbarDensity": "icons",
+      "viewportW": 796,
+      "precisionRect": {
+        "x": 350,
+        "y": 664,
+        "w": 642,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 382,
+        "y": 712,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 894,
+        "y": 712,
+        "w": 65,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "notebook-1280x720-collapsed",
+      "tier": "narrow",
+      "rowLayout": "two-row",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "icons",
+      "viewportW": 710,
+      "precisionRect": {
+        "x": 490,
+        "y": 616,
+        "w": 203,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 376,
+        "y": 664,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 701,
+        "y": 616,
+        "w": 65,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "notebook-1280x720-expanded",
+      "tier": "narrow",
+      "rowLayout": "two-row",
+      "precisionMode": "stacked",
+      "toolbarDensity": "icons",
+      "viewportW": 710,
+      "precisionRect": {
+        "x": 307,
+        "y": 616,
+        "w": 642,
+        "h": 42
+      },
+      "toolbarRect": {
+        "x": 339,
+        "y": 664,
+        "w": 504,
+        "h": 42
+      },
+      "statusRect": {
+        "x": 851,
+        "y": 664,
+        "w": 65,
+        "h": 42,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "tablet-landscape-1024x768-collapsed",
+      "tier": "medium",
+      "rowLayout": "single",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "icons",
+      "viewportW": 1024,
+      "precisionRect": {
+        "x": 40,
+        "y": 700,
+        "w": 203,
+        "h": 54
+      },
+      "toolbarRect": {
+        "x": 251,
+        "y": 700,
+        "w": 660,
+        "h": 54
+      },
+      "statusRect": {
+        "x": 919,
+        "y": 700,
+        "w": 65,
+        "h": 54,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "tablet-landscape-1024x768-expanded",
+      "tier": "medium",
+      "rowLayout": "two-row",
+      "precisionMode": "stacked",
+      "toolbarDensity": "icons",
+      "viewportW": 1024,
+      "precisionRect": {
+        "x": 132,
+        "y": 640,
+        "w": 760,
+        "h": 54
+      },
+      "toolbarRect": {
+        "x": 145,
+        "y": 700,
+        "w": 660,
+        "h": 54
+      },
+      "statusRect": {
+        "x": 813,
+        "y": 700,
+        "w": 65,
+        "h": 54,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "tablet-portrait-768x1024-collapsed",
+      "tier": "narrow",
+      "rowLayout": "two-row",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "icons",
+      "viewportW": 768,
+      "precisionRect": {
+        "x": 246,
+        "y": 896,
+        "w": 203,
+        "h": 54
+      },
+      "toolbarRect": {
+        "x": 54,
+        "y": 956,
+        "w": 660,
+        "h": 54
+      },
+      "statusRect": {
+        "x": 457,
+        "y": 896,
+        "w": 65,
+        "h": 54,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "tablet-portrait-768x1024-expanded",
+      "tier": "medium",
+      "rowLayout": "two-row",
+      "precisionMode": "stacked",
+      "toolbarDensity": "icons",
+      "viewportW": 768,
+      "precisionRect": {
+        "x": 12,
+        "y": 896,
+        "w": 744,
+        "h": 54
+      },
+      "toolbarRect": {
+        "x": 17,
+        "y": 956,
+        "w": 660,
+        "h": 54
+      },
+      "statusRect": {
+        "x": 685,
+        "y": 956,
+        "w": 65,
+        "h": 54,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "mobile-375x812-collapsed",
+      "tier": "narrow",
+      "rowLayout": "two-row",
+      "precisionMode": "collapsed-full",
+      "toolbarDensity": "icons",
+      "viewportW": 375,
+      "precisionRect": {
+        "x": 49,
+        "y": 684,
+        "w": 203,
+        "h": 54
+      },
+      "toolbarRect": {
+        "x": 12,
+        "y": 744,
+        "w": 351,
+        "h": 54
+      },
+      "statusRect": {
+        "x": 261,
+        "y": 684,
+        "w": 65,
+        "h": 54,
+        "text": "18 vis."
+      }
+    },
+    {
+      "label": "mobile-375x812-expanded",
+      "tier": "narrow",
+      "rowLayout": "two-row",
+      "precisionMode": "stacked",
+      "toolbarDensity": "icons",
+      "viewportW": 375,
+      "precisionRect": {
+        "x": 12,
+        "y": 684,
+        "w": 351,
+        "h": 54
+      },
+      "toolbarRect": {
+        "x": 12,
+        "y": 744,
+        "w": 278,
+        "h": 54
+      },
+      "statusRect": {
+        "x": 298,
+        "y": 744,
+        "w": 65,
+        "h": 54,
+        "text": "18 vis."
+      }
+    }
+  ],
+  "formats": [
+    {
+      "format": "glb-generic",
+      "explodeAvailable": true,
+      "collapsed": {
+        "label": "format-glb-generic-collapsed",
+        "tier": "medium",
+        "rowLayout": "single",
+        "precisionMode": "collapsed-full",
+        "toolbarDensity": "icons",
+        "viewportW": 870,
+        "precisionRect": {
+          "x": 317,
+          "y": 844,
+          "w": 203,
+          "h": 42
+        },
+        "toolbarRect": {
+          "x": 528,
+          "y": 844,
+          "w": 504,
+          "h": 42
+        },
+        "statusRect": {
+          "x": 1040,
+          "y": 844,
+          "w": 59,
+          "h": 42,
+          "text": "1 vis."
+        }
+      },
+      "expanded": {
+        "label": "format-glb-generic-expanded",
+        "tier": "medium",
+        "rowLayout": "two-row",
+        "precisionMode": "stacked",
+        "toolbarDensity": "icons",
+        "viewportW": 870,
+        "precisionRect": {
+          "x": 387,
+          "y": 796,
+          "w": 642,
+          "h": 42
+        },
+        "toolbarRect": {
+          "x": 423,
+          "y": 844,
+          "w": 504,
+          "h": 42
+        },
+        "statusRect": {
+          "x": 935,
+          "y": 844,
+          "w": 59,
+          "h": 42,
+          "text": "1 vis."
+        }
+      }
+    },
+    {
+      "format": "geogen-manifest",
+      "explodeAvailable": true,
+      "collapsed": {
+        "label": "format-geogen-manifest-collapsed",
+        "tier": "medium",
+        "rowLayout": "single",
+        "precisionMode": "collapsed-full",
+        "toolbarDensity": "icons",
+        "viewportW": 870,
+        "precisionRect": {
+          "x": 314,
+          "y": 844,
+          "w": 203,
+          "h": 42
+        },
+        "toolbarRect": {
+          "x": 525,
+          "y": 844,
+          "w": 504,
+          "h": 42
+        },
+        "statusRect": {
+          "x": 1037,
+          "y": 844,
+          "w": 65,
+          "h": 42,
+          "text": "18 vis."
+        }
+      },
+      "expanded": {
+        "label": "format-geogen-manifest-expanded",
+        "tier": "medium",
+        "rowLayout": "two-row",
+        "precisionMode": "stacked",
+        "toolbarDensity": "icons",
+        "viewportW": 870,
+        "precisionRect": {
+          "x": 387,
+          "y": 796,
+          "w": 642,
+          "h": 42
+        },
+        "toolbarRect": {
+          "x": 419,
+          "y": 844,
+          "w": 504,
+          "h": 42
+        },
+        "statusRect": {
+          "x": 931,
+          "y": 844,
+          "w": 65,
+          "h": 42,
+          "text": "18 vis."
+        }
+      }
+    },
+    {
+      "format": "rhino-3dm",
+      "explodeAvailable": false,
+      "collapsed": {
+        "label": "format-rhino-3dm-collapsed",
+        "tier": "medium",
+        "rowLayout": "single",
+        "precisionMode": "collapsed-full",
+        "toolbarDensity": "icons",
+        "viewportW": 870,
+        "precisionRect": {
+          "x": 339,
+          "y": 844,
+          "w": 203,
+          "h": 42
+        },
+        "toolbarRect": {
+          "x": 550,
+          "y": 844,
+          "w": 461,
+          "h": 42
+        },
+        "statusRect": {
+          "x": 1019,
+          "y": 844,
+          "w": 59,
+          "h": 42,
+          "text": "7 vis."
+        }
+      },
+      "expanded": {
+        "label": "format-rhino-3dm-expanded",
+        "tier": "medium",
+        "rowLayout": "two-row",
+        "precisionMode": "stacked",
+        "toolbarDensity": "medium",
+        "viewportW": 870,
+        "precisionRect": {
+          "x": 387,
+          "y": 796,
+          "w": 642,
+          "h": 42
+        },
+        "toolbarRect": {
+          "x": 326,
+          "y": 844,
+          "w": 698,
+          "h": 42
+        },
+        "statusRect": {
+          "x": 1032,
+          "y": 844,
+          "w": 59,
+          "h": 42,
+          "text": "7 vis."
+        }
+      }
+    },
+    {
+      "format": "ifc-bim",
+      "explodeAvailable": false,
+      "collapsed": {
+        "label": "format-ifc-bim-collapsed",
+        "tier": "medium",
+        "rowLayout": "single",
+        "precisionMode": "collapsed-full",
+        "toolbarDensity": "icons",
+        "viewportW": 870,
+        "precisionRect": {
+          "x": 339,
+          "y": 844,
+          "w": 203,
+          "h": 42
+        },
+        "toolbarRect": {
+          "x": 550,
+          "y": 844,
+          "w": 461,
+          "h": 42
+        },
+        "statusRect": {
+          "x": 1019,
+          "y": 844,
+          "w": 59,
+          "h": 42,
+          "text": "7 vis."
+        }
+      },
+      "expanded": {
+        "label": "format-ifc-bim-expanded",
+        "tier": "medium",
+        "rowLayout": "two-row",
+        "precisionMode": "stacked",
+        "toolbarDensity": "medium",
+        "viewportW": 870,
+        "precisionRect": {
+          "x": 387,
+          "y": 796,
+          "w": 642,
+          "h": 42
+        },
+        "toolbarRect": {
+          "x": 326,
+          "y": 844,
+          "w": 698,
+          "h": 42
+        },
+        "statusRect": {
+          "x": 1032,
+          "y": 844,
+          "w": 59,
+          "h": 42,
+          "text": "7 vis."
+        }
+      }
+    },
+    {
+      "format": "sketchup-skp",
+      "explodeAvailable": false,
+      "collapsed": {
+        "label": "format-sketchup-skp-collapsed",
+        "tier": "medium",
+        "rowLayout": "single",
+        "precisionMode": "collapsed-full",
+        "toolbarDensity": "icons",
+        "viewportW": 870,
+        "precisionRect": {
+          "x": 317,
+          "y": 844,
+          "w": 203,
+          "h": 42
+        },
+        "toolbarRect": {
+          "x": 528,
+          "y": 844,
+          "w": 504,
+          "h": 42
+        },
+        "statusRect": {
+          "x": 1040,
+          "y": 844,
+          "w": 59,
+          "h": 42,
+          "text": "7 vis."
+        }
+      },
+      "expanded": {
+        "label": "format-sketchup-skp-expanded",
+        "tier": "medium",
+        "rowLayout": "two-row",
+        "precisionMode": "stacked",
+        "toolbarDensity": "medium",
+        "viewportW": 870,
+        "precisionRect": {
+          "x": 387,
+          "y": 796,
+          "w": 642,
+          "h": 42
+        },
+        "toolbarRect": {
+          "x": 302,
+          "y": 844,
+          "w": 745,
+          "h": 42
+        },
+        "statusRect": {
+          "x": 1055,
+          "y": 844,
+          "w": 59,
+          "h": 42,
+          "text": "7 vis."
+        }
+      }
+    }
+  ],
+  "audits": [
+    {
+      "label": "1440x900-dark-expanded",
+      "violations": []
+    },
+    {
+      "label": "1440x900-light-expanded",
+      "violations": []
+    }
+  ],
+  "cameraStableOnExpand": true,
+  "errors": []
+}

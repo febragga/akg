@@ -1,9 +1,19 @@
 # AKG — handoff
 
-- **Versão** `0.15.1` · Architectural Toolkit (UI/UX Integration)
+- **Versão** `0.15.1` · Architectural Toolkit (Bottom Toolbar Alignment & Horizontal Precision Dock)
 - **Data** 05/12/2026
-- **Branch** `feat/v0.15.1-spatial-navigation-collision`, a partir de `f9e5dc7`
+- **Branch** `fix/v0.15.1-bottom-toolbar-dock`, a partir de `main` (`ff85a78`)
 - **Responsável pelas decisões** Fernando Braga
+
+## Alinhamento da Barra Inferior & Precision Dock Horizontal · V0.15.1 (Antigravity · 05/12/2026)
+
+Corrigida a sobreposição entre o contador de elementos visíveis (`18 vis.`) e a extremidade direita da toolbar principal (`Explodir`) — causada por dois blocos `position: absolute` independentes (`.gg-toolbar-wrap` `z-index: 12` vs `.gg-viewport-status` `z-index: 8`) que colidiam em `39 × 28 px` em viewports reais entre `1.081` e `1.180 px` — e reorganizado o `Precision Dock` para operar horizontalmente à esquerda da `Main Toolbar`:
+
+- **Contêiner compartilhado (`viewport-bottom-dock.tsx`, `bottom-dock-layout.ts`, `viewer-toolbar.tsx`, `viewer.tsx`, `globals.css`):** unifica faixas contextuais acima (`akg-selection-bar`, `akg-markup-bar`, `akg-storyboard`, `akg-cad-dock`/`akg-precision-banner`) e a fileira inferior `[ Precision Toolbar ] [ Main Toolbar ] [ Visible Count ]` em Flexbox com altura única (`--akg-dock-height`: `42 px` desktop / `54 px` touch), `gap: 8px`, raios/bordas coerentes e resolução adaptativa (`wide` / `medium` / `narrow` + fallback de 2 fileiras) baseada na largura real da viewport via `ResizeObserver` e capacidades do modelo.
+- **Precision Toolbar horizontal (`precision-panel.tsx`):** estado recolhido mínimo com ícone `Crosshair`, texto `Precisão`, indicador de OSNAP, resumo `OSNAP N · unidade` (oculto no modo compacto) e seta horizontal `ChevronRight`; expansão lateral (`160 ms`, `ChevronLeft` para recolher) revelando OSNAP global, os 8 snaps geométricos CAD, 2 guias de rastreamento, `Orto`, `Unidade` e popover `Configurações` — sem mover câmera, iniciar medição ou duplicar listas de medições.
+- **Validação local (05/12/2026 em `akg/`):** passaram `npm run typecheck`, `npm run lint`, `npm run test` (**152/152**, incluindo 3 testes novos em `tests/v0151-bottom-dock.test.mjs`), `npm run build`, `GEOGEN_STATIC_EXPORT=1 npm run build`, `node scripts/verify-v0151-dock.mjs` (**23 verificações** de interseção de bounding rects em **7 resoluções** `1920×1080`..`375×812`, **5 formatos** GLB/GeoGen/3DM/IFC/SKP, Claro/Escuro, painéis abertos/fechados, câmera estável, **0 sobreposições**, **0 violações Axe WCAG 2.2 AA**), `npm run test:v0151`, `npm run test:v015`, `node scripts/verify-v0151-ux.mjs`, `npm run test:v014` e `npm run test:v0914`. Evidências em `docs/v0151/evidence/dock/` e detalhes em [UI_UX_REPORT_V0151.md](UI_UX_REPORT_V0151.md#8-alinhamento-da-barra-inferior-e-precision-dock-horizontal-05122026).
+
+**Próxima etapa:** homologação visual em dispositivo físico (desktop/notebook/tablet) e aprovação de Fernando Braga para merge/push da branch `fix/v0.15.1-bottom-toolbar-dock`. Push, merge e deploy permanecem pendentes de autorização.
 
 ## Advanced Spatial Navigation · V0.15.1
 

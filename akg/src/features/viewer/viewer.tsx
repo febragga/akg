@@ -230,6 +230,7 @@ export function Viewer() {
 
   const selectedIds = useViewerStore((s) => s.selectedIds);
   const activeTool = useInspection((s) => s.tool);
+  const precisionOpen = usePrecisionPanel((s) => s.open);
   const cameraReady = usePresentation((state) => Boolean(state.access));
   const walk = useToolkit((state) => Boolean(state.walk));
   const playback = useToolkit((state) => Boolean(state.playback));
@@ -1310,18 +1311,6 @@ export function Viewer() {
         />
       )}
 
-      {loaded && !lost && !focusMode && !comparing && !walk && !playback && isDesktopLayout && !analytics && (
-        <div className="gg-viewport-status gg-mono" aria-hidden="true">
-          <span>{selectedIds.length > 0 ? `${selectedIds.length} sel.` : `${effective.visible.length} vis.`}</span>
-          {explode.enabled && explode.factor > 1e-6 && (
-            <>
-              <span className="gg-viewport-status__dot" aria-hidden="true" />
-              <span>Expl. {Math.round(explode.factor * 100)}%</span>
-            </>
-          )}
-        </div>
-      )}
-
       {loaded && !lost && walk && <WalkControls model={loaded.scenePackage} />}
       {loaded && !lost && workspace === "present" && !walk && playback && <PresentationPlaybackHud />}
 
@@ -1336,6 +1325,26 @@ export function Viewer() {
         const canPrecision = !isComparisonView && inventory.some((item) => item.command === "precision" && item.available);
         const canConventional = !isComparisonView && inventory.some((item) => item.command === "measure" && item.available);
         const canMeasure = canPrecision || canConventional;
+        const canShowPrecision = !lost && !isComparisonView && workspace !== "present" && (canPrecision || canConventional || advancedCount > 0 || conventionalCount > 0);
+        const showStatusBadge = !lost && !focusMode && !comparing && !analytics;
+        const statusBadge = showStatusBadge ? (
+          <div
+            className="gg-viewport-status gg-mono gg-tabular"
+            title={
+              selectedIds.length > 0
+                ? `${selectedIds.length} elementos selecionados`
+                : `${effective.visible.length} elementos visíveis`
+            }
+          >
+            <span>{selectedIds.length > 0 ? `${selectedIds.length} sel.` : `${effective.visible.length} vis.`}</span>
+            {explode.enabled && explode.factor > 1e-6 && (
+              <>
+                <span className="gg-viewport-status__dot" aria-hidden="true" />
+                <span className="gg-viewport-status__explode">Expl. {Math.round(explode.factor * 100)}%</span>
+              </>
+            )}
+          </div>
+        ) : undefined;
         const closeMarkup = () => {
           if (useEditable.getState().draft) {
             useEditable.setState({ draft: null });
@@ -1356,7 +1365,9 @@ export function Viewer() {
             mode={mode}
             activeTool={activeTool}
             contextTray={contextTray}
-            precision={!lost && !isComparisonView && workspace !== "present" ? <PrecisionPanel loaded={loaded.scenePackage} onFit={handleFrameIds} /> : undefined}
+            precision={canShowPrecision ? <PrecisionPanel loaded={loaded.scenePackage} onFit={handleFrameIds} /> : undefined}
+            precisionOpen={canShowPrecision && precisionOpen}
+            status={statusBadge}
             markupOpen={markupOpen}
             onMarkup={!isComparisonView && !analytics ? () => {
               if (workspace === "present") useViewerStore.getState().setWorkspace("explore");

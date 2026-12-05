@@ -76,13 +76,26 @@ async function checkLayout(page, label) {
     const loc = page.locator(sel).first();
     return (await loc.count()) > 0 && (await loc.isVisible()) ? loc.boundingBox() : null;
   };
+  const intersects = (a, b) =>
+    Boolean(
+      a &&
+      b &&
+      a.x < b.x + b.width - 1 &&
+      a.x + a.width > b.x + 1 &&
+      a.y < b.y + b.height - 1 &&
+      a.y + a.height > b.y + 1
+    );
   const dock = await boxOf(".gg-toolbar");
   const precision = await boxOf(".akg-precision-tray");
+  const status = await boxOf(".gg-viewport-status");
   if (dock && precision) {
-    assert.ok(
-      precision.y + precision.height <= dock.y + 1,
-      `Precision tray overlaps bottom dock on ${label}: ${precision.y + precision.height} > ${dock.y}`
-    );
+    assert.ok(!intersects(precision, dock), `Precision tray overlaps bottom dock on ${label}`);
+  }
+  if (dock && status) {
+    assert.ok(!intersects(status, dock), `Visible count overlaps bottom dock on ${label}`);
+  }
+  if (precision && status) {
+    assert.ok(!intersects(precision, status), `Precision tray overlaps visible count on ${label}`);
   }
   const storyboard = await boxOf(".akg-storyboard");
   if (dock && storyboard) {
@@ -171,8 +184,9 @@ try {
     await panel.getByRole("button", { name: "Fechar", exact: true }).click();
 
     // B) Precision Bar + Measurement recorded in Contextual Right Inspector
-    await page.locator(".akg-precision-tab").click();
+    await page.getByRole("button", { name: "Escolher modo de medição" }).click();
     await page.getByRole("button", { name: "Ponto a ponto" }).click();
+    await page.locator(".akg-precision-tab").click();
     await page.mouse.click(cx - 35, cy + 5);
     await page.mouse.click(cx + 38, cy - 14);
     await page.waitForTimeout(250);

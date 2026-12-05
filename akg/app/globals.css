@@ -166,7 +166,9 @@
   /* 8. Component Density */
   --gg-target-size: 32px;
   --gg-topbar-height: 44px;
+  --akg-dock-height: calc(var(--gg-target-size) + 10px);
 
+  interpolate-size: allow-keywords;
   accent-color: var(--gg-accent);
   scrollbar-color: var(--gg-border-strong) transparent;
 }
@@ -1181,34 +1183,42 @@ a {
 .akg-axis-dot--z { background: var(--gg-axis-z); }
 
 .gg-viewport-status {
-  position: absolute;
-  inset: auto 12px 14px auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  border-radius: var(--gg-radius-sm);
-  border: 1px solid var(--gg-border-subtle);
-  background: color-mix(in srgb, var(--gg-bg-panel) 88%, transparent);
-  backdrop-filter: blur(6px);
-  color: var(--gg-text-muted);
-  font-size: 11px;
+  justify-content: center;
+  gap: 7px;
+  block-size: var(--akg-dock-height);
+  padding: 0 11px;
+  border-radius: var(--gg-radius-lg);
+  border: 1px solid var(--gg-border-strong);
+  background: var(--gg-bg-elevated);
+  box-shadow: var(--gg-shadow-float);
+  color: var(--gg-text-secondary);
+  font-size: 11.5px;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
-  pointer-events: none;
-  z-index: 8;
+  white-space: nowrap;
+  flex-shrink: 0;
+  pointer-events: auto;
 }
 
 .gg-viewport-status__dot {
-  inline-size: 3px;
-  block-size: 3px;
+  inline-size: 4px;
+  block-size: 4px;
   border-radius: 50%;
   background: var(--gg-accent);
+  flex-shrink: 0;
 }
 
-@media (max-width: 1179px) {
-  .gg-viewport-status {
-    display: none;
-  }
+.akg-bottom-dock[data-tier="medium"] .gg-viewport-status,
+.akg-bottom-dock[data-tier="narrow"] .gg-viewport-status {
+  padding: 0 9px;
+  font-size: 11px;
+}
+
+.akg-bottom-dock[data-tier="narrow"] .gg-viewport-status__explode,
+.akg-bottom-dock[data-tier="narrow"] .gg-viewport-status__dot {
+  display: none;
 }
 
 .gg-axes--focus {
@@ -1227,16 +1237,73 @@ a {
   color: var(--gg-axis-z);
 }
 
-/* ---------- Floating Navigation Toolbar ---------- */
+/* ---------- Shared Viewport Bottom Dock & Floating Navigation Toolbar ---------- */
 
-.gg-toolbar-wrap {
+.gg-toolbar-wrap,
+.akg-bottom-dock {
   position: absolute;
-  left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  max-inline-size: calc(100% - 20px);
+  inset-inline: 12px;
+  inset-block-end: max(14px, env(safe-area-inset-bottom, 0px));
   z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   pointer-events: none;
+}
+
+.akg-bottom-dock__context {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  pointer-events: none;
+}
+
+.akg-bottom-dock__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  pointer-events: none;
+}
+
+.akg-bottom-dock__precision-row,
+.akg-bottom-dock__meta-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  pointer-events: none;
+}
+
+.akg-bottom-dock__precision,
+.akg-bottom-dock__main {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  pointer-events: auto;
+}
+
+.akg-bottom-dock__status {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  pointer-events: auto;
 }
 
 .gg-toolbar {
@@ -1244,13 +1311,48 @@ a {
   display: flex;
   align-items: center;
   gap: 4px;
+  block-size: var(--akg-dock-height);
   padding: 4px;
+  max-inline-size: 100%;
   background: var(--gg-bg-elevated);
   border: 1px solid var(--gg-border-strong);
   border-radius: var(--gg-radius-lg);
   box-shadow: var(--gg-shadow-float);
   overflow-x: auto;
   scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-inline: contain;
+}
+
+.akg-bottom-dock[data-toolbar-density="medium"] .gg-toolbar .gg-hide-md {
+  display: none;
+}
+
+.akg-bottom-dock[data-toolbar-density="icons"] .gg-toolbar .gg-tool-btn__label {
+  display: none;
+}
+
+.akg-bottom-dock[data-toolbar-density="icons"] .gg-toolbar .gg-tool-btn {
+  padding: 0;
+  inline-size: var(--gg-target-size);
+}
+
+.akg-bottom-dock[data-toolbar-density="icons"] .gg-toolbar .gg-tool-btn--caret {
+  inline-size: auto;
+  min-inline-size: 24px;
+  padding: 0 4px;
+}
+
+.akg-bottom-dock[data-toolbar-density="icons"] .gg-toolbar {
+  gap: 3px;
+}
+
+.akg-bottom-dock[data-toolbar-density="icons"] .gg-toolbar__group {
+  gap: 2px;
+}
+
+.akg-bottom-dock[data-toolbar-density="icons"] .gg-toolbar__sep {
+  margin: 0 2px;
 }
 
 .gg-toolbar__group {
@@ -1941,7 +2043,7 @@ a {
 .gg-explode-popover {
   position: absolute;
   right: 12px;
-  bottom: calc(var(--gg-target-size) + 26px);
+  bottom: calc(var(--akg-dock-height) + 22px);
   inline-size: min(336px, calc(100% - 24px));
   max-block-size: min(56dvh, 430px);
   display: grid;
@@ -1952,6 +2054,10 @@ a {
   box-shadow: var(--gg-shadow-float);
   z-index: 13;
   overflow: hidden;
+}
+
+.gg-viewport:has(.akg-bottom-dock[data-stacked="true"]) .gg-explode-popover {
+  bottom: calc(var(--akg-dock-height) * 2 + 28px);
 }
 
 @media (max-width: 639px) {
@@ -3371,12 +3477,8 @@ body:has(.gg-app[data-graphics-theme="blueprint"]) .gg-tree-row--dragover {
 .gg-viewport { container-type: inline-size; }
 .gg-tabs--compact { grid-template-columns: 1.2fr 1fr 0.85fr; }
 .gg-tabs--compact .gg-tab { padding-inline: 3px; }
-@container (max-width: 830px) {
-  .gg-toolbar .gg-tool-btn__label { display: none; }
-}
 @container (max-width: 540px) {
   .gg-toolbar .gg-tool-btn--wide { display: none; }
-  .gg-toolbar { gap: 4px; }
 }
 @media (max-width: 860px) {
   .gg-topbar__actions > .gg-hide-sm { display: none; }
@@ -5063,17 +5165,16 @@ dialog::backdrop {
   outline-offset: 1px;
 }
 
-/* Dedicated Retractable Precision Panel (Rhino OSNAP-inspired, bottom-left) */
+/* Dedicated Horizontal Precision Dock (left of Main Toolbar on same baseline) */
 .akg-precision-tray {
   position: relative;
   z-index: 1;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  pointer-events: none;
-  margin-block: 5px;
+  flex-direction: row;
+  align-items: center;
   max-inline-size: 100%;
+  min-inline-size: 0;
+  pointer-events: auto;
 }
 
 .akg-precision-tab {
@@ -5081,9 +5182,10 @@ dialog::backdrop {
   appearance: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-block-size: 36px;
-  padding: 0 11px;
+  block-size: var(--akg-dock-height);
+  padding: 0 10px;
   border-radius: var(--gg-radius-lg);
   border: 1px solid var(--gg-border-strong);
   background: var(--gg-bg-elevated);
@@ -5092,12 +5194,32 @@ dialog::backdrop {
   box-shadow: var(--gg-shadow-float);
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color var(--gg-duration-fast) var(--gg-ease-out),
+    background-color var(--gg-duration-fast) var(--gg-ease-out),
+    color var(--gg-duration-fast) var(--gg-ease-out);
 }
 
-.akg-precision-tab[aria-expanded="true"],
-.akg-precision-tab[data-active="true"] {
+.akg-precision-tab--expanded {
+  block-size: var(--gg-target-size);
+  min-inline-size: var(--gg-target-size);
+  padding: 0 7px;
+  gap: 4px;
+  border-radius: var(--gg-radius-md);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.akg-precision-tab[data-active="true"]:not(.akg-precision-tab--expanded) {
   border-color: var(--gg-accent-border);
   background: color-mix(in srgb, var(--gg-bg-elevated) 92%, var(--gg-accent) 8%);
+}
+
+.akg-precision-tab--expanded[data-active="true"] {
+  background: var(--gg-accent-soft);
+  border-color: var(--gg-accent-border);
+  color: var(--gg-accent);
 }
 
 .akg-precision-tab__label {
@@ -5122,17 +5244,38 @@ dialog::backdrop {
 }
 
 .akg-precision-tab__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 10.5px;
   font-weight: 600;
   color: var(--gg-text-secondary);
-  padding: 2px 5px;
-  border-radius: 4px;
+  padding: 2px 6px;
+  border-radius: var(--gg-radius-sm);
   background: var(--gg-bg-subtle);
+}
+
+.akg-precision-tab__sep {
+  opacity: 0.6;
+}
+
+.akg-precision-tab__chevron {
+  color: var(--gg-text-muted);
+  flex-shrink: 0;
+}
+
+.akg-bottom-dock[data-precision-mode="collapsed-compact"] .akg-precision-tab__meta {
+  display: none;
 }
 
 @media (hover: hover) {
   .akg-precision-tab:hover {
     border-color: var(--gg-accent-border);
+  }
+  .akg-precision-tab--expanded:hover {
+    border-color: transparent;
+    background: var(--gg-bg-subtle);
+    color: var(--gg-text-primary);
   }
 }
 
@@ -5450,19 +5593,7 @@ dialog::backdrop {
   pointer-events: auto;
 }
 
-/* Notebook & narrow viewport container adaptations (1366x768, 1280x720, open side panels) */
-@container (max-width: 1080px) {
-  .gg-hide-md {
-    display: none;
-  }
-
-  .gg-viewport-status {
-    display: none;
-  }
-
-
-}
-
+/* Notebook & narrow viewport container adaptations (coordinated by ViewportBottomDock) */
 @container (max-width: 720px) {
   .akg-hide-sm {
     display: none;
@@ -5500,16 +5631,11 @@ dialog::backdrop {
 }
 
 @media (pointer: coarse) {
-  .akg-precision-tab,
   .akg-measure-btn,
   .akg-precision-drawer .akg-osnap-btn,
   .akg-ortho-toggle,
   .akg-sel-chip {
     min-block-size: 38px;
-  }
-
-  .akg-precision-tab {
-    min-block-size: 42px;
   }
 }
 
@@ -5531,15 +5657,20 @@ dialog::backdrop {
    ========================================================================== */
 
 .gg-toolbar-wrap .akg-selection-bar { pointer-events: auto; }
+.gg-toolbar-wrap .akg-interaction-controls {
+  display: flex;
+  justify-content: center;
+  max-inline-size: 100%;
+  pointer-events: none;
+}
 .gg-toolbar-wrap .akg-interaction-controls .gg-inspection-hint {
   position: static;
   inset: auto;
   transform: none;
   margin-inline: auto;
-  margin-block-end: 5px;
+  margin-block-end: 0;
   pointer-events: auto;
 }
-.gg-viewport:has(.akg-precision-tray--open) .akg-precision-banner { display: none; }
 
 /* Toolbar Split Caret & Direct Measurement Mode Popover */
 .akg-measure-split { gap: 1px; }
@@ -6071,85 +6202,134 @@ dialog::backdrop {
   gap: 5px;
 }
 
-/* Quick Horizontal Precision Bar (decoupled from heavy drawer) */
+/* Quick Horizontal Precision Bar (single-row inline surface matching Main Toolbar) */
+@keyframes akg-precision-reveal {
+  from {
+    opacity: 0.45;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .akg-precision-bar {
   pointer-events: auto;
-  display: grid;
-  gap: 0;
-  inline-size: min(980px, calc(100cqi - 20px));
+  display: flex;
+  align-items: center;
+  block-size: var(--akg-dock-height);
   max-inline-size: 100%;
-  background: color-mix(in srgb, var(--gg-bg-panel) 96%, transparent);
-  backdrop-filter: blur(8px);
+  min-inline-size: 0;
+  padding: 4px;
+  background: var(--gg-bg-elevated);
   border: 1px solid var(--gg-border-strong);
   border-radius: var(--gg-radius-lg);
   box-shadow: var(--gg-shadow-float);
   overflow: hidden;
+  animation: akg-precision-reveal 160ms var(--gg-ease-out);
 }
+
 .akg-precision-inline {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   min-inline-size: 0;
-  padding: 5px 8px;
-  border-bottom: 1px solid var(--gg-border-hairline);
+  max-inline-size: 100%;
+  inline-size: 100%;
 }
+
 .akg-precision-inline__scroll {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex: 1 1 auto;
   min-inline-size: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  scroll-snap-type: x proximity;
   overscroll-behavior-inline: contain;
 }
+
 .akg-precision-inline__scroll .akg-osnap-btn {
-  padding: 3px 6px;
-  font-size: 10.5px;
-  gap: 3px;
+  padding: 0 7px;
+  min-block-size: var(--gg-target-size);
+  font-size: 11px;
+  gap: 4px;
+  flex-shrink: 0;
+  border-radius: var(--gg-radius-md);
 }
+
 .akg-precision-inline__group {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   flex: none;
 }
+
 .akg-precision-inline__sep {
   inline-size: 1px;
-  block-size: 18px;
+  block-size: 20px;
+  margin-inline: 1px;
   background: var(--gg-border-subtle);
   flex: none;
 }
+
 .akg-precision-inline__pinned {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex: none;
-  padding-inline-start: 6px;
+  padding-inline-start: 5px;
   border-inline-start: 1px solid var(--gg-border-subtle);
 }
+
 .akg-precision-inline :is(button, select, .akg-ortho-toggle) {
-  min-block-size: 28px;
+  min-block-size: var(--gg-target-size);
 }
-.akg-osnap-btn--master {
-  font-weight: 650;
+
+.akg-precision-inline .akg-ortho-toggle {
+  padding: 0 7px;
+  border-radius: var(--gg-radius-md);
+  gap: 4px;
+  flex-shrink: 0;
 }
-.akg-osnap-btn--icon {
+
+.akg-bottom-dock[data-precision-mode="inline-icons"] .akg-osnap-btn__label,
+.akg-bottom-dock[data-precision-mode="stacked"] .akg-osnap-btn__label {
+  display: none;
+}
+
+.akg-bottom-dock[data-precision-mode="inline-icons"] .akg-osnap-btn--snap,
+.akg-bottom-dock[data-precision-mode="stacked"] .akg-osnap-btn--snap {
   min-inline-size: 28px;
   padding-inline: 6px;
 }
-.akg-osnap-btn--records {
-  gap: 5px;
+
+.akg-osnap-btn--master {
+  font-weight: 650;
 }
+
+.akg-osnap-btn--icon {
+  min-inline-size: var(--gg-target-size);
+  padding-inline: 0;
+  justify-content: center;
+}
+
 .akg-unit-select select {
-  min-block-size: 28px;
-  padding: 2px 6px;
-  border-radius: var(--gg-radius-sm);
+  block-size: var(--gg-target-size);
+  padding: 0 6px;
+  border-radius: var(--gg-radius-md);
   border: 1px solid var(--gg-border-subtle);
   background: var(--gg-bg-subtle);
   color: var(--gg-text-primary);
   font: 600 11px/1 var(--gg-font-mono);
+  cursor: pointer;
+}
+
+.akg-precision-popover__records {
+  inline-size: 100%;
+  justify-content: space-between;
 }
 .akg-precision-modes {
   display: flex;
@@ -6920,17 +7100,6 @@ dialog::backdrop {
 }
 
 @container (max-width: 620px) {
-  .akg-precision-inline {
-    flex-wrap: wrap;
-  }
-  .akg-precision-inline__pinned {
-    inline-size: 100%;
-    justify-content: space-between;
-    padding-inline-start: 0;
-    padding-block-start: 4px;
-    border-inline-start: 0;
-    border-top: 1px solid var(--gg-border-hairline);
-  }
   .akg-markup-bar {
     gap: 4px;
     padding: 4px 6px;
@@ -6958,9 +7127,17 @@ dialog::backdrop {
   .akg-walk-save-bar button {
     min-block-size: 40px;
   }
+  .akg-bottom-dock[data-precision-mode="stacked"] .akg-osnap-btn--snap {
+    min-inline-size: 38px;
+    padding-inline: 0;
+    justify-content: center;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .akg-precision-bar {
+    animation: none;
+  }
   .akg-playback-hud,
   .akg-playback-hud__fill,
   .akg-walk-reticle,
