@@ -16,6 +16,12 @@ O Markup usa o picking e os candidatos de snap do Precision System. A projeção
 
 ## Walk e Apresentar
 
-Walk usa o rig atual com projeção perspectiva, direção vertical CAD e movimentação por tempo. Os Pointer Events e os botões de direção chamam o mesmo cálculo de pose que o teclado. A captura de cursor é opcional e o arraste funciona como alternativa. Grounded Walk depende de pesquisa de piso, geometria residente, colisões por ocorrência e testes em hardware real.
+Walk usa o rig atual com projeção perspectiva, direção vertical CAD e movimentação por tempo. Os Pointer Events e os botões de direção chamam o mesmo cálculo de pose que o teclado. A captura de cursor é opcional e o arraste funciona como alternativa.
 
 Apresentar armazena os parâmetros de câmera, exibição, visibilidade, cortes e IDs de overlay. O playback aplica máscaras transitórias e restaura a câmera e o estado do viewer. O renderer usa os parâmetros da cena sem serializar a geometria. A transição suave reutiliza a interpolação do rig e faz um corte imediato entre projeções ou em movimento reduzido.
+
+## Grounded Walk · extensão da V0.15.1
+
+Escolhemos cápsula cinemática e varredura conservadora contra faces trianguladas, com fase ampla em dois níveis. Um corpo em caixa introduziria dependência de orientação nos vãos. Uma física dinâmica completa ampliaria o estado e o custo de integração. Uma malha de navegação seria apropriada para planejamento de trajetórias posterior, com processamento próprio para degraus e passagens.
+
+A geometria local indexada é compartilhada por identidade de buffer. A distância e as normais são calculadas em coordenadas mundiais, preservando o comportamento de espelhos e escalas não uniformes. O índice é criado sob demanda e descartado ao sair. A simulação usa passos fixos de 1/120 s e a câmera segue o corpo via rig existente. Nenhum estado de simulação é persistido junto das vistas. A política de geometria visível e os limites estão em [Consultas espaciais](SPATIAL_QUERY_ENGINE.md) e [Motor de colisão](COLLISION_ENGINE.md).

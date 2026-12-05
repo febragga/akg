@@ -9,6 +9,8 @@ O Markup e as medições armazenam referências espaciais em metros normalizados
 
 **Revisão:** motor de projetos processados V0.14 · 04/12/2026
 
+O Grounded Walk prepara um índice transitório em dois níveis a partir dos drawables originais da representação ativa. O núcleo resolve a cápsula e os contatos em espaço mundial. O HUD e o rig reaproveitam a câmera já usada em Free Walk e Apresentar. [Consultas espaciais](docs/v0151/SPATIAL_QUERY_ENGINE.md)
+
 ## Motor de projetos processados
 
 O importador ainda produz o mesmo modelo normalizado. A biblioteca local captura a representação de repouso e persiste o manifesto e os recursos em IndexedDB, com blobs endereçados por SHA-256. A reabertura usa o renderer existente, restaura a semântica e pode carregar apenas uma região. Os dados editáveis seguem em seus armazenamentos locais. O pacote portátil experimental usa leitura por faixas. [Decisão e orçamentos da V0.14](docs/v014/PROJECT_ENGINE.md)

@@ -60,7 +60,7 @@ Na mesma execução, a mediana de intervalo entre quadros foi de 117 ms durante 
 
 A reconciliação entre fontes revisadas segue manual. Arquivos avulsos sem ID estável de projeto continuam isolados por hash. O estado editável fica limitado à origem e ao perfil do navegador. O transporte entre origens usa sidecars. A captura das medidas descreve a representação disponível. A distância à superfície e a folga seguem limitadas às faces trianguladas, com agregação coplanar e precisão analítica em pesquisa.
 
-Walk está disponível no viewer e nas áreas de inspeção e BIM. O experimento cobre deslocamento livre, configuração de escala e retorno ao ponto de partida. Grounded Walk, colisão, navegação orientada a regiões e testes de tablet físico permanecem pendentes. A apresentação salva uma sequência por modelo e revisão. Miniaturas, referência a etapas de montagem, importação de BCF e trajetórias registradas estão no backlog.
+Walk está disponível no viewer e nas áreas de inspeção e BIM. O experimento cobre deslocamento livre, configuração de escala e retorno ao ponto de partida. A extensão de navegação da V0.15.1 implementa Grounded Walk e colisão. Navegação orientada a regiões e testes de tablet físico seguem no backlog. A apresentação salva uma sequência por modelo e revisão. Miniaturas, referência a etapas de montagem, importação de BCF e trajetórias registradas estão no backlog.
 
 ## Homologação manual
 
@@ -72,3 +72,9 @@ Walk está disponível no viewer e nas áreas de inspeção e BIM. O experimento
 6. Exporte o PNG com e sem marcações. Recupere o sidecar na mesma revisão. Em tablet físico, teste o controle direcional, foco, gesto de olhar e rolagem da faixa de Precisão.
 
 O [handoff de UI](../../UI_UX_HANDOFF_V0151.md) descreve o refinamento para Gemini.
+
+## Extensão Advanced Spatial Navigation
+
+A branch parte de `f9e5dc7`, integração visual do Gemini. O HUD oferece Livre e No piso. A cápsula resolve paredes, deslizamento, gravidade, rampas, degraus, verga, spawn e recuperação. O índice usa os drawables residentes da representação e mantém o batching. O renderer, os importadores, ModelData e o formato do estado editável continuam compatíveis.
+
+A extensão entrega um [GLB sintético](fixtures/walk-lab.glb) e scripts de regeneração, teste e benchmark. [Motor de colisão](COLLISION_ENGINE.md) · [Índice e política](SPATIAL_QUERY_ENGINE.md) · [Relatório de testes](WALK_COLLISION_TEST_REPORT.md)

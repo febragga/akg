@@ -2,8 +2,15 @@
 
 - **Versão** `0.15.1` · Architectural Toolkit (UI/UX Integration)
 - **Data** 05/12/2026
-- **Branch** `feat/v0.15.1-architectural-toolkit-ux`, a partir de `feat/v0.15.1-architectural-toolkit` (`8e382c5`)
+- **Branch** `feat/v0.15.1-spatial-navigation-collision`, a partir de `f9e5dc7`
 - **Responsável pelas decisões** Fernando Braga
+
+## Advanced Spatial Navigation · V0.15.1
+
+O HUD do Gemini oferece Livre e No piso. O índice transitório compartilha o BVH por geometria e mantém a identidade das ocorrências. A cápsula trabalha em metros do modelo, com piso, gravidade, varredura conservadora, deslizamento, degraus e recuperação. A escala é confirmada antes de preparar as colisões. Cortes visuais mantêm obstáculos, e regiões incompletas interrompem o avanço ao perder apoio residente.
+
+Lint, tipos, 149 testes, build normal e estático passaram. O smoke Chrome, a regressão dos formatos e as métricas estão no [relatório](docs/v0151/WALK_COLLISION_TEST_REPORT.md). A [fixture](docs/v0151/fixtures/walk-lab.glb) e o [guia de Walk](docs/v0151/WALK_NAVIGATION.md) servem para homologação. Próxima etapa de verificação em tablet físico e arquivos autorizados, com atenção a escadas estreitas, vistas carregadas por região e orçamento de consulta em malhas densas.
+
 
 ## Integração UI/UX da V0.15.1 — Architectural Toolkit (Antigravity · 05/12/2026)
 
