@@ -16,6 +16,7 @@ import { resolvedRule, useInteraction } from "../state/interaction-store";
 import { usePresentation } from "../state/presentation-store";
 import { useViewerStore } from "../state/viewer-store";
 import { precisionCopy as copy } from "../v015-copy";
+import { noMeasurements, useEditable } from "../state/editable-store";
 import { usePrecisionPanel } from "./precision-panel";
 
 export function SnapGlyph({ type, size = 12 }: { type: PrecisionCandidateType; size?: number }) {
@@ -176,7 +177,7 @@ export function PrecisionOptions() {
   const decimals = useInteraction((state) => state.decimals);
   const settings = useInteraction((state) => state.settings);
   const setSettings = useInteraction((state) => state.setPrecisionSettings);
-  const records = useInteraction((state) => state.records);
+  const records = useEditable((state) => state.project?.measurements ?? noMeasurements);
   const rhinoSource = useViewerStore((state) => state.sceneGraph?.mode === "rhino");
   const selectsPoint = kind !== "angle" && kind !== "clearance";
 
@@ -330,7 +331,9 @@ export function PrecisionOptions() {
                     className="gg-btn gg-btn--ghost gg-btn--xs"
                     aria-label={"Remover medição " + copy.types[result.type]}
                     onClick={() =>
-                      useInteraction.setState({ records: records.filter((item) => item.result.id !== result.id) })
+                      useEditable.getState().change((project) => ({
+                        ...project, measurements: project.measurements.filter((item) => item.result.id !== result.id),
+                      }))
                     }
                   >
                     {copy.remove}
@@ -348,7 +351,7 @@ export function PrecisionOptions() {
   );
 }
 
-export function InteractionOverlay() {
+export function InteractionOverlay({ part }: { part: "drawing" | "controls" }) {
   const tool = useInspection((state) => state.tool);
   const box = useInteraction((state) => state.box);
   const rule = useInteraction((state) => state.rule);
@@ -357,7 +360,7 @@ export function InteractionOverlay() {
   const kind = useInteraction((state) => state.kind);
   const settings = useInteraction((state) => state.settings);
   const first = useInteraction((state) => state.first);
-  const last = useInteraction((state) => state.records.at(-1)?.result);
+  const last = useEditable((state) => state.project?.measurements.at(-1)?.result);
   const unit = useInteraction((state) => state.unit);
   const decimals = useInteraction((state) => state.decimals);
   const layout = usePresentation((state) => state.layout);
@@ -424,8 +427,8 @@ export function InteractionOverlay() {
           : measurePrompt(kind, false);
 
   return (
-    <div ref={overlayRef} className="akg-interaction-layer">
-      {box && region && rect && activeRule && (
+    <div ref={overlayRef} className={part === "drawing" ? "akg-interaction-layer" : "akg-interaction-controls"}>
+      {part === "drawing" && box && region && rect && activeRule && (
         <div
           className="gg-cad-box"
           data-rule={activeRule}
@@ -468,7 +471,7 @@ export function InteractionOverlay() {
         </div>
       )}
 
-      {tool === "box" ? (
+      {part === "controls" && (tool === "box" ? (
         <div className="gg-inspection-hint akg-cad-dock" role="region" aria-label="Controles de seleção CAD">
           <div className="akg-cad-dock__row">
             <div className="akg-seg-group" role="group" aria-label="Regra do retângulo">
@@ -562,7 +565,7 @@ export function InteractionOverlay() {
             </div>
           </div>
         </div>
-      )}
+      ))}
     </div>
   );
 }

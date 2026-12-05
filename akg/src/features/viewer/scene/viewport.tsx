@@ -14,6 +14,7 @@ import {
   Object3D,
   PCFShadowMap,
   Raycaster,
+  Plane,
   Sphere,
   Vector2,
   Vector3,
@@ -23,10 +24,14 @@ import { clippedBounds, firstVisibleHit, sectionAt } from "../../../lib/geogen/i
 import { snapOnHit } from "../../../lib/geogen/inspection/snapping";
 import { clipPrimitive, queryRegion, rectangle, selectionChange } from "../../../lib/akg/interaction/selection";
 import { chooseSnap, geometryOnHit, maxIntersectionSegments, type PrecisionGeometry } from "../../../lib/akg/interaction/precision";
+import { makeSpatialReference } from "../../../lib/akg/spatial-reference";
+import { useEditable } from "../state/editable-store";
+import { useToolkit } from "../state/toolkit-session";
+import { saveAdvanced } from "./spatial-annotations";
 import { useInteraction } from "../state/interaction-store";
 import { bindBoxInput } from "./box-input";
 import { useInspection } from "../state/inspection-store";
-import { activeClipping, InspectionScene } from "./inspection-scene";
+import { activeClipping, activeSections, InspectionScene } from "./inspection-scene";
 import { AssemblyPose } from "../../../lib/geogen/assembly/pose";
 import { useAssembly } from "../state/assembly-store";
 import { usePresentation } from "../state/presentation-store";
@@ -406,7 +411,7 @@ function SceneController({
       const assembly = useAssembly.getState();
       const scope = viewportScope(slot);
       const hovered = selection && (slot === view.active || view.shareSelection) ? scene.hoveredId : null;
-      const config = useInspection.getState().doc?.sections;
+      const config = activeSections();
       const technical = config && sectionAt(config, slot).mode === "technical" && activeClipping(slot).length > 0;
       const org = useOrganizationStore.getState().doc;
       const inputs = [
@@ -691,7 +696,9 @@ function SceneController({
       const started = performance.now();
       const tool = useInspection.getState().tool;
       const measuring = tool === "measure";
-      const precision = tool === "precision";
+      const draft = tool === "markup" ? useEditable.getState().draft : null;
+      const entry = tool === "walk" && useToolkit.getState().walk?.placing;
+      const precision = tool === "precision" || Boolean(draft && !draft.free);
       const runtime = inspector.current;
       onDraw(hitRegion.slot);
       scenePackage.model.scene.updateMatrixWorld();
@@ -714,7 +721,7 @@ function SceneController({
       }
       const foremost = firstVisibleHit(hits, planes, selectable);
       const interaction = useInteraction.getState();
-      const shape = !precision ? null : interaction.kind === "clearance" ||
+      const shape = tool !== "precision" ? null : interaction.kind === "clearance" ||
         (interaction.kind === "point-surface" && interaction.first) ? "surface"
         : (interaction.kind === "point-edge" && interaction.first) ||
           (interaction.kind === "angle" && interaction.first?.geometry.edges.length) ? "edge" : null;
@@ -742,9 +749,9 @@ function SceneController({
           return entity && node === root ? geometryOnHit(source, entity, path, rhinoSource) : null;
         }
 
-        const pointStage = state.kind === "point-point" || (!state.first &&
+        const pointStage = Boolean(draft) || state.kind === "point-point" || (!state.first &&
           (state.kind === "point-edge" || state.kind === "point-surface"));
-        const tracking = state.kind === "point-point" && state.first ? { first: state.first } : undefined;
+        const tracking = !draft && state.kind === "point-point" && state.first ? { first: state.first } : undefined;
         const snapEnabled = (type: "intersection" | "center" | "parallel" | "nearest") =>
           state.settings.enabled && state.settings.types.includes(type);
         const geometry = hit ? readHit(hit) : null;
@@ -787,14 +794,45 @@ function SceneController({
         const target = isCenter ? centerGeometry : geometry ?? nearby[0];
         const input = target && { geometry: target, candidate, planes };
         precisionId = candidate?.reference.entityId ?? null;
-        if (confirm && input && (candidate || (!tracking || !settings.ortho) && (!settings.enabled || input.geometry.surface))) {
+        if (confirm && draft && input) {
+          const editable = useEditable.getState();
+          if (editable.project) {
+            const reference = makeSpatialReference(editable.project.scope, candidate?.point ?? target.point,
+              scenePackage.objectByComponentId, candidate?.reference ?? target.reference,
+              candidate?.accuracy ?? "represented-geometry");
+            if (reference) {
+              editable.place(reference);
+              if (!useEditable.getState().draft) useInspection.getState().setTool("selection");
+            }
+          }
+        } else if (confirm && !draft && input && (candidate || (!tracking || !settings.ortho) && (!settings.enabled || input.geometry.surface))) {
           const measureStarted = performance.now();
-          state.confirmPoint(input, hitRegion.slot);
+          const result = state.confirmPoint(input);
+          if (result) saveAdvanced(result, hitRegion.slot, state.unit,
+            controller.factor > 1e-6 || workspace === "assembly" || workspace === "knolling", scenePackage.objectByComponentId);
           report("measurement", measureStarted);
         } else if (!confirm) {
           const center = centerGeometry?.center;
           useInteraction.getState().setPrecisionPreview(input || center ? { input, slot: hitRegion.slot, center } : null);
         }
+      }
+      if (confirm && draft?.free) {
+        const editable = useEditable.getState();
+        const pose = usePresentation.getState().access?.pose(hitRegion.slot);
+        if (editable.project && pose) {
+          const normal = hitRegion.camera.getWorldDirection(new Vector3());
+          const plane = new Plane().setFromNormalAndCoplanarPoint(normal, new Vector3(...pose.target));
+          const point = raycaster.ray.intersectPlane(plane, new Vector3());
+          const reference = point && makeSpatialReference(editable.project.scope, point, scenePackage.objectByComponentId);
+          if (reference) {
+            editable.place(reference);
+            if (!useEditable.getState().draft) useInspection.getState().setTool("selection");
+          }
+        }
+      }
+      if (confirm && entry && hit) {
+        const walk = useToolkit.getState().walk;
+        if (walk) useToolkit.setState({ walk: { ...walk, entry: hit.point.toArray(), placing: false } });
       }
       if (measuring && runtime) {
         const snap = useInspection.getState().doc?.snap;
@@ -837,9 +875,10 @@ function SceneController({
         hoverFrame = 0;
         if (!hoverEvent || activePointers.size > 0) return;
         const tool = useInspection.getState().tool;
-        if (tool === "navigate" || tool === "box") return;
+        if (tool === "navigate" || tool === "box" || tool === "walk" || tool === "presentation" ||
+            (tool === "markup" && !useEditable.getState().draft)) return;
         const hitId = pick(hoverEvent, false);
-        const measuring = tool === "measure" || tool === "precision";
+        const measuring = tool === "measure" || tool === "precision" || tool === "markup";
         canvas.style.cursor = hitId ? (measuring ? "crosshair" : "pointer") : "";
         callbacksRef.current.onHover(measuring ? null : hitId);
       });
@@ -868,9 +907,10 @@ function SceneController({
       if (distance >= dragThresholdPx) return;
 
       const tool = useInspection.getState().tool;
-      if (tool === "navigate") return;
+      if (tool === "navigate" || tool === "presentation" || tool === "box" ||
+          (tool === "walk" && !useToolkit.getState().walk?.placing)) return;
       const hitId = pick(event, true);
-      if (tool === "measure" || tool === "precision") return;
+      if (tool === "measure" || tool === "precision" || tool === "markup" || tool === "walk") return;
       const multi =
         callbacksRef.current.multiSelectMode ||
         event.shiftKey ||
@@ -920,7 +960,7 @@ function SceneController({
       canvas.removeEventListener("pointercancel", onPointerCancel);
       canvas.removeEventListener("contextmenu", onCanvasContextMenu);
     };
-  }, [cameras, gl, onDraw, scenePackage]);
+  }, [cameras, controller, gl, onDraw, scenePackage]);
 
   return null;
 }

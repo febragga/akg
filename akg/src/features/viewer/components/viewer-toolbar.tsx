@@ -1,6 +1,7 @@
 "use client";
 
-import { BoxSelect, MousePointer2, Ruler } from "lucide-react";
+import type { ReactNode } from "react";
+import { BoxSelect, Footprints, MapPin, MousePointer2, Ruler } from "lucide-react";
 import { copy } from "../copy";
 import type { CameraCommand, NavigationMode } from "../scene/viewport";
 import type { InspectionTool } from "../state/inspection-store";
@@ -20,12 +21,17 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
 } from "./icons";
+import { InteractionOverlay } from "./interaction-tools";
 import { ActionTooltip } from "./ui-tooltip";
 
 interface ViewerToolbarProps {
   mode: NavigationMode;
   activeTool: InspectionTool;
   disabled: boolean;
+  precision?: ReactNode;
+  onMarkup?: () => void;
+  markupOpen?: boolean;
+  onWalk?: () => void;
   canBoxSelect: boolean;
   canMeasure: boolean;
   multiSelectMode: boolean;
@@ -51,7 +57,7 @@ interface ViewerToolbarProps {
 export function ViewerToolbar({
   mode,
   activeTool,
-  disabled,
+  disabled, precision, onMarkup, markupOpen, onWalk,
   canBoxSelect,
   canMeasure,
   multiSelectMode,
@@ -169,6 +175,8 @@ export function ViewerToolbar({
         </div>
       )}
 
+      {precision && <InteractionOverlay part="controls" />}
+      {precision}
       <div className="gg-toolbar" role="toolbar" aria-label="Navegação e interação CAD 3D">
         <div className="gg-toolbar__group" role="group" aria-label="Navegação">
           <ActionTooltip label={copy.orbit} side="top">
@@ -199,6 +207,12 @@ export function ViewerToolbar({
             </button>
           </ActionTooltip>
 
+          {onWalk && <ActionTooltip label="Walk livre" side="top">
+            <button type="button" className="gg-tool-btn" disabled={disabled} aria-label="Walk livre" onClick={onWalk}>
+              <Footprints size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span className="gg-tool-btn__label gg-hide-md">Walk</span>
+            </button>
+          </ActionTooltip>}
           <ActionTooltip label={copy.closer} side="top">
             <button
               type="button"
@@ -384,6 +398,14 @@ export function ViewerToolbar({
             </div>
           </>
         )}
+
+        {onMarkup && <ActionTooltip label="Anotações" side="top">
+          <button type="button" className="gg-tool-btn" disabled={disabled} aria-label="Anotações"
+            aria-expanded={Boolean(markupOpen)} onClick={onMarkup}>
+            <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+            <span className="gg-tool-btn__label gg-hide-md">Anotações</span>
+          </button>
+        </ActionTooltip>}
 
         {onToggleExplode && (
           <>

@@ -11,6 +11,10 @@ import { axisNormals, clippedBounds, clippingPlanes, pointSurvives, rangeOnAxis,
 import { intersectMeshSection } from "../../../lib/geogen/inspection/section-mesh";
 import { formatMeasurement, measurementValue, meshReferences, type MeshAnchor, type SnapMode } from "../../../lib/geogen/inspection/measurements";
 import type { TechnicalOptions } from "../../../lib/geogen/inspection/document";
+import { useEditable } from "../state/editable-store";
+import { useToolkit } from "../state/toolkit-session";
+import { resolveSpatialReference } from "../../../lib/akg/spatial-reference";
+import { markupMarks, measurementAvailability } from "./spatial-annotations";
 import { useAssembly } from "../state/assembly-store";
 import { useInspection } from "../state/inspection-store";
 import { useInteraction } from "../state/interaction-store";
@@ -48,8 +52,12 @@ function isVisible(object: Object3D, batched = false) {
 const planeCache = new WeakMap<SectionSettings, Plane[]>();
 const snapNames: Record<SnapMode, string> = { surface: "Superfície", vertex: "Vértice", midpoint: "Ponto médio", edge: "Aresta triangulada" };
 
+export function activeSections() {
+  return useToolkit.getState().playback?.scene.state.sections ?? useInspection.getState().doc?.sections;
+}
+
 export function activeClipping(slot: number) {
-  const config = useInspection.getState().doc?.sections;
+  const config = activeSections();
   if (!config) return [];
   const section = sectionAt(config, slot);
   let planes = planeCache.get(section);
@@ -74,6 +82,8 @@ export class InspectionScene {
   private dragging = false;
   activeCapMaterials = 0;
   private readonly unsubscribe: () => void;
+  private readonly stopEditable: () => void;
+  private readonly stopPlayback: () => void;
   private readonly stopPrecision: () => void;
   private warnScheduled = false;
   private disposed = false;
@@ -90,9 +100,11 @@ export class InspectionScene {
     gl.domElement.closest(".gg-viewport")?.append(this.overlay);
     useInspection.getState().bind(this.refs);
     this.stopPrecision = useInteraction.subscribe((state, previous) => {
-      if (state.preview !== previous.preview || state.first !== previous.first || state.records !== previous.records ||
+      if (state.preview !== previous.preview || state.first !== previous.first ||
         state.unit !== previous.unit || state.decimals !== previous.decimals) invalidate();
     });
+    this.stopEditable = useEditable.subscribe(() => invalidate());
+    this.stopPlayback = useToolkit.subscribe((state, prior) => { if (state.playback !== prior.playback) invalidate(); });
     this.unsubscribe = useInspection.subscribe((state, previous) => {
       if (state.tool !== "measure") this.candidate = null;
       if (state.doc !== previous.doc || state.draft !== previous.draft || state.tool !== previous.tool || state.positionDragging !== previous.positionDragging) invalidate();
@@ -130,7 +142,8 @@ export class InspectionScene {
   draw(pass: InspectionRenderPass, moving: boolean, poseKey: string) {
     const state = useInspection.getState();
     const { slot, camera, region, technical, render, capture } = pass;
-    const section = state.doc ? sectionAt(state.doc.sections, slot) : null;
+    const config = activeSections();
+    const section = config ? sectionAt(config, slot) : null;
     const planes = activeClipping(slot);
     const old = this.gl.clippingPlanes;
     const helpers: { object: Group; visible: boolean }[] = [];
@@ -242,15 +255,21 @@ export class InspectionScene {
     }
   }
 
-  private marks(slot: number, camera: Camera, width: number, height: number, planes: readonly Plane[], technical?: TechnicalOptions) {
+  private marks(slot: number, camera: Camera, width: number, height: number, planes: readonly Plane[], technical?: TechnicalOptions, captureMarkups?: boolean) {
     const state = useInspection.getState();
     const marks: Mark[] = [];
     if (!state.doc) return marks;
-    if (!technical || technical.measurements) {
+    const playback = useToolkit.getState().playback?.scene.state;
+    const editable = useEditable.getState();
+    const marksOnly = !technical && captureMarkups !== undefined;
+    const visible = (object: Object3D) => isVisible(object, true) && !(useViewerStore.getState().workspace === "assembly" &&
+      useAssembly.getState().ghost && useAssembly.getState().solo === null &&
+      (useAssembly.getState().timeline.byElement.get(this.model.resolveComponentId(object) ?? "") ?? -1) > useAssembly.getState().stepIndex);
+    if (!marksOnly && (!technical || technical.measurements)) {
       const assembly = useAssembly.getState();
       const assembling = useViewerStore.getState().workspace === "assembly";
       for (const record of state.doc.measurements) {
-        if (!record.visible || state.invalidIds.includes(record.id) || (assembling && assembly.solo === null && record.anchors.some((anchor) =>
+        if (!(playback ? playback.measurementIds.includes(record.id) : record.visible) || state.invalidIds.includes(record.id) || (assembling && assembly.solo === null && record.anchors.some((anchor) =>
           (assembly.timeline.byElement.get(anchor.elementId) ?? -1) > assembly.stepIndex))) continue;
         const world = record.anchors.map((anchor) => {
           const mesh = this.refs.target(anchor);
@@ -265,7 +284,7 @@ export class InspectionScene {
           label: formatMeasurement(value, state.unit) + suffix, kind: "measure" });
       }
     }
-    if (!technical && this.candidate?.slot === slot && state.tool === "measure") {
+    if (!technical && !marksOnly && this.candidate?.slot === slot && state.tool === "measure") {
       const point = projectPoint(this.candidate.point, camera, width, height);
       const first = state.draft && this.refs.point(state.draft, "presentation");
       const previous = first && projectPoint(first, camera, width, height);
@@ -273,28 +292,32 @@ export class InspectionScene {
         const label = first ? formatMeasurement(first.distanceTo(this.candidate.point), state.unit) : snapNames[this.candidate.mode];
         marks.push({ start: previous || point, end: previous ? point : undefined, label, kind: "candidate" });
       }
-    } else if (!technical && state.draft) {
+    } else if (!technical && !marksOnly && state.draft) {
       const first = this.refs.point(state.draft, "presentation");
       const projected = first && projectPoint(first, camera, width, height);
       if (projected && first && pointSurvives(first, planes)) marks.push({ start: projected, kind: "candidate" });
     }
-    if (!technical) {
+    if (!marksOnly && (!technical || technical.measurements)) {
       const precision = useInteraction.getState();
-      for (const { result, slot: sourceSlot } of precision.records) {
-        if (sourceSlot !== slot || result.status !== "valid" || !result.references.every(({ entityId, drawablePath }) => {
-          let object = this.model.objectByComponentId.get(entityId);
-          for (const index of drawablePath) object = object?.children[index];
-          return object && isVisible(object, true);
-        })) continue;
+      for (const record of editable.project?.measurements ?? []) {
+        const { result } = record;
+        if (!(playback ? playback.advancedIds.includes(result.id) : record.visible) ||
+          result.status !== "valid" || measurementAvailability(record, this.model.objectByComponentId, visible) !== "ready") continue;
         const world = result.overlay.map((point) => new Vector3(...point));
         if (!world.every((point) => pointSurvives(point, planes))) continue;
         const [start, end] = world.map((point) => projectPoint(point, camera, width, height));
         if (start && end) marks.push({
           start, end, kind: "measure", measureType: result.type, accuracy: result.accuracy,
-          label: formatPrecision(result, precision.unit, precision.decimals),
+          label: formatPrecision(result, record.displayUnit, precision.decimals),
         });
       }
-      if (state.tool === "precision" && (precision.preview?.slot ?? usePresentation.getState().active) === slot) {
+      const pending = editable.draft?.anchors[0];
+      if (!technical && pending && editable.project) {
+        const held = resolveSpatialReference(pending, editable.project.scope, this.model.objectByComponentId);
+        const start = held.status === "ready" && pointSurvives(held.point, planes) && projectPoint(held.point, camera, width, height);
+        if (start) marks.push({ start, kind: "candidate", acquired: true });
+      }
+      if (!technical && (state.tool === "precision" || (state.tool === "markup" && editable.draft)) && (precision.preview?.slot ?? usePresentation.getState().active) === slot) {
         const candidate = precision.preview?.input?.candidate;
         const held = precision.first?.candidate?.point ?? precision.first?.geometry.point;
         const first = held && pointSurvives(held, planes) && projectPoint(held, camera, width, height);
@@ -345,6 +368,10 @@ export class InspectionScene {
         const point = projectPoint(world, camera, width, height);
         if (point) marks.push({ start: point, label: componentLabel(this.model.sceneGraph.components[id], id), kind: "id" });
       }
+    }
+    if (captureMarkups ?? !technical) {
+      marks.push(...markupMarks(editable.project?.markups ?? [], this.model.objectByComponentId, camera, width, height,
+        planes, visible, playback ? new Set(playback.markupIds) : null, technical || marksOnly ? null : editable.selected));
     }
     return marks;
   }
@@ -438,32 +465,34 @@ export class InspectionScene {
     };
   }
 
-  capture(slot: number, camera: Camera, ctx: CanvasRenderingContext2D, width: number, height: number, regionWidth: number, options: TechnicalOptions) {
+  capture(slot: number, camera: Camera, ctx: CanvasRenderingContext2D, width: number, height: number, regionWidth: number, options?: TechnicalOptions, markups = false) {
     const state = useInspection.getState();
     const scale = Math.max(1, width / Math.max(regionWidth, 640));
     const w = width / scale;
     const h = height / scale;
-    const marks = this.marks(slot, camera, w, h, activeClipping(slot), options);
-    if (options.gizmos && state.doc) {
+    const marks = this.marks(slot, camera, w, h, activeClipping(slot), options, markups);
+    if (options?.gizmos && state.doc) {
       for (const gizmo of this.gizmos(sectionAt(state.doc.sections, slot), camera, w, h)) {
         marks.push({ start: gizmo.start, label: gizmo.plane.name, kind: "gizmo" });
       }
     }
     let ruler: { width: number; label: string } | undefined;
-    if (options.scale && camera instanceof OrthographicCamera) {
+    if (options?.scale && camera instanceof OrthographicCamera) {
       const span = (camera.right - camera.left) / camera.zoom;
       const maximum = span * 0.2;
       const exponent = 10 ** Math.floor(Math.log10(maximum));
       const length = [5, 2, 1].map((step) => step * exponent).find((step) => step <= maximum) ?? exponent;
       ruler = { width: length / span * w, label: formatMeasurement(length, state.unit) };
     }
-    paintTechnical(ctx, marks, width, height, scale, this.model.sceneGraph.projectTitle + " · " + state.viewName, ruler);
+    paintTechnical(ctx, marks, width, height, scale, options && this.model.sceneGraph.projectTitle + " · " + state.viewName, ruler);
   }
 
   dispose() {
     this.disposed = true;
     this.unsubscribe();
     this.stopPrecision();
+    this.stopEditable();
+    this.stopPlayback();
     this.overlay.remove();
     for (const entry of this.entries) this.release(entry);
     useInspection.getState().bind(null);

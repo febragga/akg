@@ -16,7 +16,6 @@ import { InspectionHint } from "./inspection-tools";
 import { InteractionOverlay } from "./interaction-tools";
 import { ModelSummary } from "./model-summary";
 import { NavigationCube } from "./navigation-cube";
-import { PrecisionPanel } from "./precision-panel";
 import { SectionOptions } from "./section-options";
 import { TechnicalOptionsPanel } from "./technical-options";
 import { ViewOptions, type ViewDocumentation } from "./view-options";
@@ -169,9 +168,8 @@ export function ViewportTools({
       <NavigationCube />
       {!comparison && (
         <>
-          <PrecisionPanel loaded={loaded} onFit={onFit} />
           <InspectionHint />
-          <InteractionOverlay />
+          <InteractionOverlay part="drawing" />
         </>
       )}
     </>

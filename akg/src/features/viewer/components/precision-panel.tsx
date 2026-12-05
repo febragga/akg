@@ -19,6 +19,10 @@ import { useInspection } from "../state/inspection-store";
 import { useInteraction } from "../state/interaction-store";
 import { useViewerStore } from "../state/viewer-store";
 import { describeTools } from "../state/workspace-registry";
+import { noMeasurements, useEditable } from "../state/editable-store";
+import { measurementAvailability } from "../scene/spatial-annotations";
+import { frameSpatialPoints } from "../state/toolkit-views";
+import { EditableTransfer } from "./editable-transfer";
 import { precisionCopy as copy } from "../v015-copy";
 import { snapLabels, v06 } from "../v06-copy";
 import { SnapGlyph } from "./interaction-tools";
@@ -85,11 +89,12 @@ export function PrecisionPanel({
   loaded: ImportedScene;
   onFit: (ids?: string[]) => void;
 }) {
-  const open = usePrecisionPanel((state) => state.open);
+  const requestedOpen = usePrecisionPanel((state) => state.open);
   const setOpen = usePrecisionPanel((state) => state.setOpen);
   const toggle = usePrecisionPanel((state) => state.toggle);
 
   const tool = useInspection((state) => state.tool);
+  const open = requestedOpen && tool !== "box";
   const setTool = useInspection((state) => state.setTool);
   const inspectionDoc = useInspection((state) => state.doc);
   const conventionalKind = useInspection((state) => state.kind);
@@ -102,7 +107,10 @@ export function PrecisionPanel({
   const decimals = useInteraction((state) => state.decimals);
   const settings = useInteraction((state) => state.settings);
   const setSettings = useInteraction((state) => state.setPrecisionSettings);
-  const records = useInteraction((state) => state.records);
+  const records = useEditable((state) => state.project?.measurements ?? noMeasurements);
+  const issue = useEditable((state) => state.issue);
+  const workspace = useViewerStore((state) => state.workspace);
+  const factor = useViewerStore((state) => state.explode.factor);
   const first = useInteraction((state) => state.first);
   const rhinoSource = useViewerStore((state) => state.sceneGraph?.mode === "rhino");
 
@@ -110,12 +118,13 @@ export function PrecisionPanel({
   const canPrecision = inventory.some((item) => item.command === "precision" && item.available);
   const canConventional = inventory.some((item) => item.command === "measure" && item.available);
 
-  if (!canPrecision && !canConventional) return null;
+  if (!canPrecision && !canConventional && !records.length) return null;
 
   const isPrecisionActive = tool === "precision";
   const isConventionalActive = tool === "measure";
   const isMeasuring = isPrecisionActive || isConventionalActive;
-  const selectsPoint = kind !== "angle" && kind !== "clearance";
+  const selectsPoint = !isPrecisionActive || (kind !== "angle" && kind !== "clearance");
+  const enablesTracking = !isPrecisionActive || kind === "point-point";
   const activeGeometricCount = settings.enabled
     ? GEOMETRIC_SNAPS.filter((type) => {
         if (type === "center" && (!rhinoSource || !selectsPoint)) return false;
@@ -213,12 +222,146 @@ export function PrecisionPanel({
             </div>
           </div>
 
+          <div className="akg-precision-inline">
+            {/* Group B — Geometric Snaps (OSNAP) */}
+            {canPrecision && (
+              <section className="akg-precision-section" aria-label="Snaps geométricos">
+                <div className="akg-precision-section__head">
+                  <h4>Snaps geométricos</h4>
+                  <button
+                    type="button"
+                    className="akg-osnap-master gg-mono"
+                    aria-pressed={settings.enabled}
+                    onClick={() => setSettings({ enabled: !settings.enabled })}
+                  >
+                    OSNAP · {settings.enabled ? `${activeGeometricCount}` : "OFF"}
+                  </button>
+                </div>
+                <div className="akg-osnap-grid" role="group" aria-label="Tipos de snap geométrico">
+                  {GEOMETRIC_SNAPS.map((type) => {
+                    const unavailableByModel = type === "center" && !rhinoSource;
+                    const unavailableByMeasure =
+                      (type === "center" || type === "intersection") && !selectsPoint;
+                    const disabled = !settings.enabled || unavailableByModel || unavailableByMeasure;
+                    const active = settings.enabled && settings.types.includes(type) && !disabled;
+                    const reason = unavailableByModel
+                      ? "Centro disponível apenas em arcos/círculos nativos Rhino 3DM"
+                      : unavailableByMeasure
+                        ? `${copy.snaps[type]} disponível em medições por ponto`
+                        : copy.snaps[type];
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        className="akg-osnap-btn"
+                        aria-pressed={active}
+                        disabled={disabled}
+                        title={reason}
+                        aria-label={SHORT_SNAP_LABELS[type] === copy.snaps[type] ? copy.snaps[type] : SHORT_SNAP_LABELS[type] + " · " + copy.snaps[type]}
+                        onClick={() => toggleSnap(type)}
+                      >
+                        <SnapGlyph type={type} size={11} />
+                        <span>{SHORT_SNAP_LABELS[type]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {!rhinoSource && (
+                  <p className="akg-precision-limitation">
+                    Centro requer arcos/círculos nativos 3DM. Snaps operam na representação carregada.
+                  </p>
+                )}
+              </section>
+            )}
+
+            {/* Group C & D — Tracking + Directional Constraints */}
+            {canPrecision && (
+              <section className="akg-precision-section akg-precision-section--split" aria-label="Tracking e restrições direcionais">
+                <div className="akg-precision-col">
+                  <div className="akg-precision-section__head">
+                    <h4>Tracking</h4>
+                  </div>
+                  <div className="akg-osnap-row" role="group" aria-label="Guias de alinhamento e paralelismo">
+                    {TRACKING_SNAPS.map((type) => {
+                      const disabled =
+                        !settings.enabled || !enablesTracking || Boolean(settings.ortho);
+                      const active =
+                        settings.enabled &&
+                        enablesTracking &&
+                        !settings.ortho &&
+                        settings.types.includes(type);
+                      const reason = settings.ortho
+                        ? "Inativo enquanto Orto estiver ligado"
+                        : !enablesTracking
+                          ? "Disponível em Ponto a ponto"
+                          : copy.snaps[type];
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          className="akg-osnap-btn"
+                          aria-pressed={active}
+                          disabled={disabled}
+                          title={reason}
+                        aria-label={SHORT_SNAP_LABELS[type] === copy.snaps[type] ? copy.snaps[type] : SHORT_SNAP_LABELS[type] + " · " + copy.snaps[type]}
+                          onClick={() => toggleSnap(type)}
+                        >
+                          <SnapGlyph type={type} size={11} />
+                          <span>{SHORT_SNAP_LABELS[type]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="akg-precision-col">
+                  <div className="akg-precision-section__head">
+                    <h4>Restrição</h4>
+                  </div>
+                  <label
+                    className="akg-ortho-toggle"
+                    data-checked={Boolean(settings.ortho) || undefined}
+                    data-disabled={!enablesTracking || undefined}
+                    title={enablesTracking ? copy.ortho : "Orto disponível em Ponto a ponto"}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settings.ortho)}
+                      disabled={!enablesTracking}
+                      aria-label={copy.ortho}
+                      onChange={(event) => setSettings({ ortho: event.target.checked })}
+                    />
+                    <SnapGlyph type="ortho" size={11} />
+                    <span>Orto (X/Y/Z)</span>
+                  </label>
+                </div>
+              </section>
+            )}
+
+                  <label>
+                    <span>Unidade</span>
+                    <select
+                      aria-label="Unidade de precisão"
+                      value={unit}
+                      onChange={(event) =>
+                        useInteraction.setState({ unit: event.target.value as PrecisionUnit })
+                      }
+                    >
+                      {(["mm", "cm", "m", "in", "ft"] as const).map((id) => (
+                        <option key={id} value={id}>
+                          {id}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+          </div>
+
           <div className="akg-precision-drawer__body">
             {/* Group A — Measurement */}
             <section className="akg-precision-section" aria-label="Medição">
               <div className="akg-precision-section__head">
                 <h4>Medição</h4>
-                <span className="akg-precision-section__tag">Sessão · precisão</span>
+                <span className="akg-precision-section__tag">Precisão avançada</span>
               </div>
               {canPrecision && (
                 <div className="akg-measure-grid" role="group" aria-label="Medições de precisão da sessão">
@@ -290,119 +433,6 @@ export function PrecisionPanel({
               )}
             </section>
 
-            {/* Group B — Geometric Snaps (OSNAP) */}
-            {canPrecision && (
-              <section className="akg-precision-section" aria-label="Snaps geométricos">
-                <div className="akg-precision-section__head">
-                  <h4>Snaps geométricos</h4>
-                  <button
-                    type="button"
-                    className="akg-osnap-master gg-mono"
-                    aria-pressed={settings.enabled}
-                    onClick={() => setSettings({ enabled: !settings.enabled })}
-                  >
-                    OSNAP · {settings.enabled ? `${activeGeometricCount}` : "OFF"}
-                  </button>
-                </div>
-                <div className="akg-osnap-grid" role="group" aria-label="Tipos de snap geométrico">
-                  {GEOMETRIC_SNAPS.map((type) => {
-                    const unavailableByModel = type === "center" && !rhinoSource;
-                    const unavailableByMeasure =
-                      (type === "center" || type === "intersection") && !selectsPoint;
-                    const disabled = !settings.enabled || unavailableByModel || unavailableByMeasure;
-                    const active = settings.enabled && settings.types.includes(type) && !disabled;
-                    const reason = unavailableByModel
-                      ? "Centro disponível apenas em arcos/círculos nativos Rhino 3DM"
-                      : unavailableByMeasure
-                        ? `${copy.snaps[type]} disponível em medições por ponto`
-                        : copy.snaps[type];
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        className="akg-osnap-btn"
-                        aria-pressed={active}
-                        disabled={disabled}
-                        title={reason}
-                        onClick={() => toggleSnap(type)}
-                      >
-                        <SnapGlyph type={type} size={11} />
-                        <span>{SHORT_SNAP_LABELS[type]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {!rhinoSource && (
-                  <p className="akg-precision-limitation">
-                    Centro requer arcos/círculos nativos 3DM. Snaps operam na representação carregada.
-                  </p>
-                )}
-              </section>
-            )}
-
-            {/* Group C & D — Tracking + Directional Constraints */}
-            {canPrecision && (
-              <section className="akg-precision-section akg-precision-section--split" aria-label="Tracking e restrições direcionais">
-                <div className="akg-precision-col">
-                  <div className="akg-precision-section__head">
-                    <h4>Tracking</h4>
-                  </div>
-                  <div className="akg-osnap-row" role="group" aria-label="Guias de alinhamento e paralelismo">
-                    {TRACKING_SNAPS.map((type) => {
-                      const disabled =
-                        !settings.enabled || kind !== "point-point" || Boolean(settings.ortho);
-                      const active =
-                        settings.enabled &&
-                        kind === "point-point" &&
-                        !settings.ortho &&
-                        settings.types.includes(type);
-                      const reason = settings.ortho
-                        ? "Inativo enquanto Orto estiver ligado"
-                        : kind !== "point-point"
-                          ? "Disponível em Ponto a ponto"
-                          : copy.snaps[type];
-                      return (
-                        <button
-                          key={type}
-                          type="button"
-                          className="akg-osnap-btn"
-                          aria-pressed={active}
-                          disabled={disabled}
-                          title={reason}
-                          onClick={() => toggleSnap(type)}
-                        >
-                          <SnapGlyph type={type} size={11} />
-                          <span>{SHORT_SNAP_LABELS[type]}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="akg-precision-col">
-                  <div className="akg-precision-section__head">
-                    <h4>Restrição</h4>
-                  </div>
-                  <label
-                    className="akg-ortho-toggle"
-                    data-checked={Boolean(settings.ortho) || undefined}
-                    data-disabled={(kind !== "point-point") || undefined}
-                    title={kind === "point-point" ? copy.ortho : "Orto disponível em Ponto a ponto"}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(settings.ortho)}
-                      disabled={kind !== "point-point"}
-                      aria-label={copy.ortho}
-                      onChange={(event) => setSettings({ ortho: event.target.checked })}
-                    />
-                    <SnapGlyph type="ortho" size={11} />
-                    <span>Orto (X/Y/Z)</span>
-                  </label>
-                </div>
-              </section>
-            )}
-
             {/* Conventional V0.6 mesh snaps when conventional mode is active */}
             {isConventionalActive && inspectionDoc && (
               <section className="akg-precision-section" aria-label={v06.snap}>
@@ -453,22 +483,6 @@ export function PrecisionPanel({
                 </div>
                 <div className="akg-field-grid akg-field-grid--settings">
                   <label>
-                    <span>Unidade</span>
-                    <select
-                      aria-label="Unidade de precisão"
-                      value={unit}
-                      onChange={(event) =>
-                        useInteraction.setState({ unit: event.target.value as PrecisionUnit })
-                      }
-                    >
-                      {(["mm", "cm", "m", "in", "ft"] as const).map((id) => (
-                        <option key={id} value={id}>
-                          {id}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
                     <span>Casas</span>
                     <select
                       aria-label="Casas decimais"
@@ -497,33 +511,36 @@ export function PrecisionPanel({
               </section>
             )}
 
-            {/* Session precision ledger */}
+            {/* Registros de precisão */}
             {records.length > 0 && (
-              <section className="akg-precision-ledger" aria-label="Medições da sessão">
+              <section className="akg-precision-ledger" aria-label="Medições avançadas">
                 <div className="akg-precision-ledger__head">
-                  <span>Medições da sessão</span>
+                  <span>Medições avançadas</span>
                   <span className="gg-mono gg-tabular">{records.length}</span>
                 </div>
-                <ul className="akg-precision-records">
-                  {records.map(({ result }) => (
+                <ul className="akg-precision-records" data-pose-context={workspace + ":" + factor}>
+                  {records.map((record) => {
+                    const { result, displayUnit } = record;
+                    const availability = measurementAvailability(record, loaded.objectByComponentId);
+                    return (
                     <li key={result.id} className="akg-precision-record" data-status={result.status}>
                       <div className="akg-precision-record__main">
                         <div className="akg-precision-record__summary">
                           <span className="akg-precision-record__line gg-mono gg-tabular">
-                            {copy.types[result.type]} · {formatPrecision(result, unit, decimals)} · {copy.accuracy[result.accuracy]}
+                            {copy.types[result.type]} · {formatPrecision(result, displayUnit, decimals)} · {copy.accuracy[result.accuracy]}
                             {result.deltaXYZ && (
                               <span className="akg-delta-xyz">
                                 {" · ΔXYZ "}
                                 <span className="gg-axis--x">
-                                  {formatPrecision({ ...result, value: result.deltaXYZ[0] }, unit, decimals)}
+                                  {formatPrecision({ ...result, value: result.deltaXYZ[0] }, displayUnit, decimals)}
                                 </span>
                                 {" / "}
                                 <span className="gg-axis--y">
-                                  {formatPrecision({ ...result, value: result.deltaXYZ[1] }, unit, decimals)}
+                                  {formatPrecision({ ...result, value: result.deltaXYZ[1] }, displayUnit, decimals)}
                                 </span>
                                 {" / "}
                                 <span className="gg-axis--z">
-                                  {formatPrecision({ ...result, value: result.deltaXYZ[2] }, unit, decimals)}
+                                  {formatPrecision({ ...result, value: result.deltaXYZ[2] }, displayUnit, decimals)}
                                 </span>
                               </span>
                             )}
@@ -539,24 +556,37 @@ export function PrecisionPanel({
                             )}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          className="gg-btn gg-btn--ghost gg-btn--xs"
-                          aria-label={"Remover medição " + copy.types[result.type]}
-                          onClick={() =>
-                            useInteraction.setState({
-                              records: records.filter((item) => item.result.id !== result.id),
-                            })
-                          }
-                        >
-                          {copy.remove}
-                        </button>
+                        <div className="akg-toolkit-actions">
+                          <button type="button" onClick={() => useEditable.getState().change((project) => ({
+                            ...project, measurements: project.measurements.map((item) => item.result.id === result.id ? { ...item, visible: !item.visible } : item),
+                          }))}>{record.visible ? "Ocultar" : "Exibir"}</button>
+                          <button type="button" disabled={availability !== "ready"} onClick={() => frameSpatialPoints(result.overlay.length ? result.overlay : result.points)}>Localizar</button>
+                          <button type="button" aria-label={"Remover medição " + copy.types[result.type]}
+                            onClick={() => useEditable.getState().change((project) => ({
+                              ...project, measurements: project.measurements.filter((item) => item.result.id !== result.id),
+                            }))}>{copy.remove}</button>
+                        </div>
                       </div>
+                      <form className="akg-toolkit-actions" onSubmit={(event) => {
+                        event.preventDefault();
+                        const name = String(new FormData(event.currentTarget).get("name")).trim();
+                        if (name) useEditable.getState().change((project) => ({
+                          ...project, measurements: project.measurements.map((item) => item.result.id === result.id ? { ...item, name } : item),
+                        }));
+                      }}>
+                        <label>Nome <input name="name" aria-label="Nome da medição" required maxLength={120} defaultValue={record.name} /></label>
+                        <button type="submit">Renomear</button>
+                      </form>
+                      <p className="akg-precision-record__warn">
+                        {record.pose.kind === "rest" ? "Capturada em repouso" : "Capturada em pose modificada"}
+                        {availability === "pose" ? " · A pose atual é diferente. Valor histórico." :
+                          availability === "unavailable" ? " · Referência indisponível." : ""}
+                      </p>
                       {result.warnings.length > 0 && (
                         <p className="akg-precision-record__warn">{result.warnings.join(" ")}</p>
                       )}
                     </li>
-                  ))}
+                  ); })}
                 </ul>
               </section>
             )}
@@ -614,6 +644,8 @@ export function PrecisionPanel({
                 </div>
               </details>
             )}
+            <EditableTransfer />
+            {issue && <p role="status">{issue}</p>}
           </div>
         </div>
       )}
@@ -624,7 +656,12 @@ export function PrecisionPanel({
         aria-expanded={open}
         aria-controls="akg-precision-drawer"
         data-active={isMeasuring || settings.ortho || undefined}
-        onClick={toggle}
+        onClick={() => {
+          if (tool === "box") {
+            setTool("selection");
+            setOpen(true);
+          } else toggle();
+        }}
       >
         <Crosshair size={14} strokeWidth={1.85} aria-hidden="true" />
         <span className="akg-precision-tab__label">Precisão</span>

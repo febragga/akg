@@ -41,7 +41,8 @@ export interface Mark {
   start: ScreenPoint;
   end?: ScreenPoint;
   label?: string;
-  kind: "measure" | "candidate" | "id" | "gizmo";
+  kind: "measure" | "candidate" | "id" | "gizmo" | "markup";
+  markup?: { type: "point" | "leader" | "arrow" | "review"; color: string; resolved: boolean; selected: boolean };
   snap?: SnapSymbol;
   acquired?: boolean;
   guide?: ScreenGuide;
@@ -118,7 +119,7 @@ function layoutLabels(marks: Mark[], width: number, height: number, textWidth: (
   const occupied: { x: number; y: number; w: number }[] = [];
   return marks.map((mark) => {
     if (!mark.label) return { mark };
-    const anchor = mark.kind === "candidate" && mark.end ? mark.end : mark.end
+    const anchor = mark.markup?.type === "leader" && mark.end ? mark.end : mark.kind === "candidate" && mark.end ? mark.end : mark.end
       ? { x: (mark.start.x + mark.end.x) / 2, y: (mark.start.y + mark.end.y) / 2 }
       : mark.start;
     const label = mark.label.slice(0, Math.max(16, Math.floor((width - 24) / 6.5)));
@@ -326,6 +327,12 @@ function drawGuide(fragment: DocumentFragment, guide: ScreenGuide, palette: Over
   }
 }
 
+function arrowTip(start: ScreenPoint, end: ScreenPoint) {
+  const angle = Math.atan2(end.y - start.y, end.x - start.x);
+  const tip = (side: number) => ({ x: end.x - Math.cos(angle + side * 0.55) * 9, y: end.y - Math.sin(angle + side * 0.55) * 9 });
+  return [tip(1), end, tip(-1)];
+}
+
 export function paintSvg(svg: SVGSVGElement, marks: Mark[], width: number, height: number) {
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   const palette = resolvePalette(svg);
@@ -333,12 +340,30 @@ export function paintSvg(svg: SVGSVGElement, marks: Mark[], width: number, heigh
   for (const { mark, box, label } of layoutLabels(marks, width, height, (text) => text.length * 6.45)) {
     const { start, end, kind, snap, acquired, guide, measureType, accuracy } = mark;
     const isClearance = measureType === "clearance";
-    const lineColor = isClearance ? palette.clearance : palette.primary;
+    const lineColor = mark.markup?.color ?? (isClearance ? palette.clearance : palette.primary);
     const haloColor = isClearance ? palette.haloWarm : palette.halo;
 
     if (guide) drawGuide(fragment, guide, palette);
 
-    if (end) {
+    if (mark.markup) {
+      const { type, selected, resolved } = mark.markup;
+      const opacity = resolved && !selected ? 0.58 : 1;
+      const group = node("g", { "data-markup": type, opacity });
+      const stroke = selected ? 2.7 : 1.8;
+      const outline = { fill: "none", stroke: lineColor, "stroke-width": stroke, "stroke-linecap": "round" };
+      if (end) {
+        group.append(node("line", { x1: start.x, y1: start.y, x2: end.x, y2: end.y, stroke: haloColor, "stroke-width": 4 }));
+        group.append(node("line", { ...outline, x1: start.x, y1: start.y, x2: end.x, y2: end.y }));
+        if (type === "arrow") group.append(node("polyline", { ...outline, points: arrowTip(start, end).map((p) => p.x + "," + p.y).join(" ") }));
+      }
+      if (type === "review") {
+        const points = [[0,-6],[6,0],[0,6],[-6,0]].map(([x,y]) => (start.x+x) + "," + (start.y+y)).join(" ");
+        group.append(node("polygon", { ...outline, points, fill: haloColor }));
+      } else if (type !== "arrow") {
+        group.append(node("circle", { ...outline, cx: start.x, cy: start.y, r: selected ? 5 : 3.5, fill: haloColor }));
+      }
+      fragment.append(group);
+    } else if (end) {
       fragment.append(node("line", {
         x1: start.x, y1: start.y, x2: end.x, y2: end.y,
         stroke: haloColor, "stroke-width": kind === "candidate" ? 3.4 : 4,
@@ -406,8 +431,40 @@ export function paintTechnical(ctx: CanvasRenderingContext2D, marks: Mark[], wid
   ctx.font = font;
   ctx.textBaseline = "middle";
   for (const { mark, box, label } of layoutLabels(marks, w, h, (text) => ctx.measureText(text).width)) {
-    const lineColor = mark.measureType === "clearance" ? LIGHT_PALETTE.clearance : LIGHT_PALETTE.primary;
-    if (mark.end) {
+    const lineColor = mark.markup?.color ?? (mark.measureType === "clearance" ? LIGHT_PALETTE.clearance : LIGHT_PALETTE.primary);
+    if (mark.markup) {
+      const { start, end, markup } = mark;
+      ctx.save();
+      if (markup.resolved) ctx.globalAlpha = 0.58;
+      ctx.strokeStyle = lineColor;
+      ctx.fillStyle = LIGHT_PALETTE.halo;
+      ctx.lineWidth = 1.8;
+      if (end) {
+        ctx.beginPath();
+        ctx.moveTo(start.x, start.y);
+        ctx.lineTo(end.x, end.y);
+        if (markup.type === "arrow") {
+          const [left, tip, right] = arrowTip(start, end);
+          ctx.moveTo(left.x, left.y);
+          ctx.lineTo(tip.x, tip.y);
+          ctx.lineTo(right.x, right.y);
+        }
+        ctx.stroke();
+      }
+      if (markup.type !== "arrow") {
+        ctx.beginPath();
+        if (markup.type === "review") {
+          ctx.moveTo(start.x, start.y - 6);
+          ctx.lineTo(start.x + 6, start.y);
+          ctx.lineTo(start.x, start.y + 6);
+          ctx.lineTo(start.x - 6, start.y);
+          ctx.closePath();
+        } else ctx.arc(start.x, start.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (mark.end) {
       ctx.beginPath();
       ctx.moveTo(mark.start.x, mark.start.y);
       ctx.lineTo(mark.end.x, mark.end.y);

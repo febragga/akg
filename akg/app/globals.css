@@ -1232,9 +1232,11 @@ a {
   transform: translateX(-50%);
   max-inline-size: calc(100% - 20px);
   z-index: 12;
+  pointer-events: none;
 }
 
 .gg-toolbar {
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -5057,15 +5059,15 @@ dialog::backdrop {
 
 /* Dedicated Retractable Precision Panel (Rhino OSNAP-inspired, bottom-left) */
 .akg-precision-tray {
-  position: absolute;
-  inset: auto auto max(14px, env(safe-area-inset-bottom, 0px)) 12px;
-  z-index: 14;
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
   pointer-events: none;
-  max-inline-size: calc(100% - 24px);
+  margin-block: 5px;
+  max-inline-size: 100%;
 }
 
 .akg-precision-tab {
@@ -5135,8 +5137,8 @@ dialog::backdrop {
 
 .akg-precision-drawer {
   pointer-events: auto;
-  inline-size: min(318px, calc(100vw - 24px));
-  max-block-size: min(560px, calc(100dvh - 130px));
+  inline-size: min(900px, calc(100cqi - 20px));
+  max-block-size: min(320px, calc(100dvh - 200px));
   display: flex;
   flex-direction: column;
   border-radius: var(--gg-radius-lg);
@@ -5452,15 +5454,7 @@ dialog::backdrop {
     display: none;
   }
 
-  .akg-precision-tray {
-    inset: auto auto max(66px, calc(env(safe-area-inset-bottom, 0px) + 56px)) 10px;
-  }
 
-  .gg-viewport:has(.akg-selection-bar) .akg-precision-tray,
-  .gg-viewport:has(.akg-cad-dock) .akg-precision-tray,
-  .gg-viewport:has(.akg-precision-banner) .akg-precision-tray {
-    inset: auto auto max(110px, calc(env(safe-area-inset-bottom, 0px) + 100px)) 10px;
-  }
 }
 
 @container (max-width: 720px) {
@@ -5469,8 +5463,8 @@ dialog::backdrop {
   }
 
   .akg-precision-drawer {
-    inline-size: min(340px, calc(100cqi - 20px));
-    max-block-size: min(420px, calc(100dvh - 170px));
+    inline-size: min(900px, calc(100cqi - 20px));
+    max-block-size: min(290px, calc(100dvh - 180px));
   }
 
   .akg-osnap-grid {
@@ -5491,19 +5485,12 @@ dialog::backdrop {
 }
 
 @media (max-width: 1024px) {
-  .akg-precision-tray {
-    inset: auto auto max(68px, calc(env(safe-area-inset-bottom, 0px) + 58px)) 10px;
-  }
 
   .akg-precision-banner,
   .akg-cad-dock {
     bottom: 70px;
   }
 
-  .gg-viewport:has(.akg-cad-dock) .akg-precision-tray,
-  .gg-viewport:has(.akg-precision-banner) .akg-precision-tray {
-    inset: auto auto max(132px, calc(env(safe-area-inset-bottom, 0px) + 124px)) 10px;
-  }
 }
 
 @media (pointer: coarse) {
@@ -5529,4 +5516,104 @@ dialog::backdrop {
   .gg-btn {
     transition: none;
   }
+}
+
+
+/* Architectural toolkit */
+.gg-toolbar-wrap .akg-selection-bar { pointer-events: auto; }
+.gg-toolbar-wrap .akg-interaction-controls .gg-inspection-hint {
+  position: static;
+  inset: auto;
+  transform: none;
+  margin-inline: auto;
+  margin-block-end: 5px;
+  pointer-events: auto;
+}
+.gg-viewport:has(.akg-precision-tray--open) .akg-precision-banner { display: none; }
+.akg-precision-inline {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  flex: none;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--gg-border-subtle);
+  overscroll-behavior-inline: contain;
+}
+.akg-precision-inline .akg-precision-section,
+.akg-precision-inline .akg-precision-section--split,
+.akg-precision-inline .akg-osnap-grid {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  flex: none;
+}
+.akg-precision-inline .akg-precision-col { display: flex; align-items: center; flex: none; }
+.akg-precision-inline .akg-precision-limitation,
+.akg-precision-inline .akg-precision-section__head h4 { display: none; }
+.akg-precision-inline > label { display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12px; }
+.akg-precision-inline :is(button, select, .akg-ortho-toggle) { min-block-size: 28px; }
+.akg-toolkit-panel {
+  position: absolute;
+  z-index: 16;
+  inset: 56px 10px auto auto;
+  inline-size: min(370px, calc(100cqi - 20px));
+  max-block-size: min(480px, calc(100% - 185px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--gg-bg-panel);
+  color: var(--gg-text-primary);
+  border: 1px solid var(--gg-border-strong);
+  border-radius: var(--gg-radius-lg);
+  box-shadow: var(--gg-shadow-float);
+  font-size: 12px;
+}
+.akg-presentation-panel, .akg-toolkit-panel[aria-label="Anotações no modelo"] { inset-inline: 10px auto; }
+.akg-toolkit-panel header,
+.akg-toolkit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.akg-toolkit-panel header { justify-content: space-between; }
+.akg-toolkit-panel h2 { font-size: 14px; margin: 0; }
+.akg-toolkit-panel :is(p, ul, ol, form) { margin: 0; }
+.akg-toolkit-panel p { overflow-wrap: anywhere; }
+.akg-toolkit-panel form:not(.akg-toolkit-actions) { display: grid; gap: 6px; }
+.akg-toolkit-panel label, .akg-toolkit-actions label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.akg-toolkit-panel form > label { display: grid; }
+.akg-toolkit-panel :is(input:not([type=checkbox]), select, textarea),
+.akg-toolkit-actions input:not([type=file]) { min-inline-size: 0; max-inline-size: 100%; }
+.akg-toolkit-panel input[type=number] { inline-size: 6em; }
+.akg-toolkit-panel :is(button, input:not([type=checkbox]):not([type=file]), select, textarea),
+.akg-toolkit-actions :is(button, input:not([type=checkbox]):not([type=file])) {
+  background: var(--gg-bg-elevated);
+  color: var(--gg-text-primary);
+  border: 1px solid var(--gg-border-strong);
+  border-radius: var(--gg-radius-sm, 4px);
+  min-block-size: 30px;
+  padding: 3px 7px;
+  font: inherit;
+}
+.akg-toolkit-panel button:disabled, .akg-toolkit-actions button:disabled { opacity: 0.6; }
+.akg-toolkit-panel button[aria-pressed=true] { outline: 2px solid var(--akg-focus-ring); outline-offset: -2px; }
+.akg-toolkit-panel :is(button, input, select, textarea, summary):focus-visible,
+.akg-precision-inline :is(button, select, input):focus-visible { outline: 2px solid var(--akg-focus-ring); outline-offset: -2px; }
+.akg-toolkit-list, .akg-scene-list { list-style: none; padding: 0; display: flex; gap: 4px; }
+.akg-toolkit-list { flex-direction: column; max-block-size: 138px; overflow: auto; }
+.akg-toolkit-list:empty, .akg-scene-list:empty { display: none; }
+.akg-toolkit-list li button { text-align: start; overflow-wrap: anywhere; }
+.akg-scene-list { overflow-x: auto; }
+.akg-scene-list li { flex: none; max-inline-size: 200px; }
+.akg-walk-panel, .akg-playback-panel { inset: auto 10px 14px auto; }
+.akg-walk-panel button { touch-action: none; }
+.gg-app[data-presentation-clean] { grid-template-rows: minmax(0, 1fr); }
+.gg-app[data-presentation-clean] :is(.gg-axes, .gg-viewport-status, .gg-statusbar) { display: none; }
+
+@container (max-width: 620px) {
+  .akg-toolkit-panel:not(.akg-walk-panel, .akg-playback-panel) { inset-inline: 10px auto; max-block-size: min(320px, 38%); }
+}
+@media (pointer: coarse) {
+  .akg-precision-inline :is(button, select, .akg-ortho-toggle),
+  .akg-toolkit-panel button, .akg-toolkit-actions button { min-block-size: 42px; }
 }

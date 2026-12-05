@@ -50,7 +50,7 @@ interface ViewerTopbarProps {
 }
 
 const WORKSPACE_FAMILIES: { id: string; label: string; specialty: "viewer" | "bim" | "geogen"; items: Workspace[] }[] = [
-  { id: "viewer", label: "AKG Viewer", specialty: "viewer", items: ["explore", "inspect", "quantities", "compare"] },
+  { id: "viewer", label: "AKG Viewer", specialty: "viewer", items: ["explore", "inspect", "present", "quantities", "compare"] },
   { id: "bim", label: "AKG BIM", specialty: "bim", items: ["bim"] },
   { id: "geogen", label: "GeoGen · Fabricação", specialty: "geogen", items: ["explode", "assembly", "knolling", "catalog"] },
 ];

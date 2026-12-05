@@ -58,7 +58,12 @@ import { ViewerTopbar } from "./components/viewer-topbar";
 import { copy } from "./copy";
 import type { CameraCommand, NavigationMode } from "./scene/viewport";
 import { ViewportTools } from "./components/viewport-tools";
-import { usePrecisionPanel } from "./components/precision-panel";
+import { PrecisionPanel, usePrecisionPanel } from "./components/precision-panel";
+import { MarkupPanel } from "./components/markup-panel";
+import { PresentationPanel } from "./components/presentation-panel";
+import { startWalk, WalkControls } from "./components/walk-controls";
+import { endPlayback, endWalk, useToolkit } from "./state/toolkit-session";
+import { useEditable } from "./state/editable-store";
 import { useAssembly } from "./state/assembly-store";
 import { flushInspection, useInspection } from "./state/inspection-store";
 import { useInteraction } from "./state/interaction-store";
@@ -218,10 +223,24 @@ export function Viewer() {
 
   const selectedIds = useViewerStore((s) => s.selectedIds);
   const activeTool = useInspection((s) => s.tool);
+  const cameraReady = usePresentation((state) => Boolean(state.access));
+  const walk = useToolkit((state) => Boolean(state.walk));
+  const playback = useToolkit((state) => Boolean(state.playback));
+  const cleanPlayback = useToolkit((state) => Boolean(state.playback?.clean));
+  const [markupModel, setMarkupModel] = useState<number | null>(null);
+  const markupOpen = Boolean(loaded && markupModel === loaded.id);
+
   const hoveredId = useViewerStore((s) => s.hoveredId);
   const hiddenIds = useViewerStore((s) => s.hiddenIds);
   const filters = useViewerStore((s) => s.filters);
   const workspace = useViewerStore((s) => s.workspace);
+  useEffect(() => {
+    if (workspace !== "present") endPlayback();
+    if (["present", "compare", "quantities", "knolling", "catalog"].includes(workspace) && useEditable.getState().draft) {
+      useInspection.getState().setTool("selection");
+    }
+    if (workspace !== "explore" && workspace !== "inspect" && workspace !== "bim") endWalk();
+  }, [workspace]);
   const comparing = workspace === "compare";
   const quantities = workspace === "quantities";
   const publication = workspace === "knolling" || workspace === "catalog" ? workspace : null;
@@ -346,6 +365,8 @@ export function Viewer() {
     return () => {
       requestCounter.current++;
       activeAbort.current?.abort();
+      endPlayback();
+      endWalk();
       useViewerStore.getState().setSceneGraph(null);
       useInspection.getState().load(null);
     };
@@ -404,6 +425,8 @@ export function Viewer() {
         throw error;
       }
       rememberProjectSource(scenePackage);
+      endPlayback();
+      endWalk();
       const priorWorkspace = useViewerStore.getState().workspace;
       useAssembly.getState().initialize(scenePackage.manifest ?? null);
       useOrganizationStore.getState().initializeForRevision(scenePackage.sceneGraph, {
@@ -725,6 +748,8 @@ export function Viewer() {
       loadStartedAt.current = performance.now();
       activatePackage(remaining.scene, remaining.scene.sceneGraph.projectTitle, id, remaining);
     } else {
+      endPlayback();
+      endWalk();
       setLoaded(undefined);
       setSceneGraph(null);
       useAppSettings.getState().clearModelPerformance();
@@ -745,6 +770,8 @@ export function Viewer() {
   }
 
   function closeActiveProject() {
+    endPlayback();
+    endWalk();
     abortRef.current?.abort();
     ++requestRef.current;
     secondary.release();
@@ -761,6 +788,8 @@ export function Viewer() {
   }
 
   const onContextLost = useCallback(() => {
+    endPlayback();
+    endWalk();
     setAnnouncement(copy.noWebgl);
     setLost(true);
   }, []);
@@ -860,6 +889,14 @@ export function Viewer() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && (useToolkit.getState().walk || useToolkit.getState().playback) && !event.defaultPrevented) {
+        event.preventDefault();
+        if (document.pointerLockElement) document.exitPointerLock();
+        else if (useToolkit.getState().walk) endWalk();
+        else endPlayback();
+        return;
+      }
+      if (useToolkit.getState().walk || useToolkit.getState().playback) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setHelpOpen(false);
@@ -924,7 +961,7 @@ export function Viewer() {
         event.preventDefault();
         toggleRightPanel();
       } else if (event.key === "Escape") {
-        if (["box", "precision", "navigate"].includes(useInspection.getState().tool)) {
+        if (["box", "precision", "navigate", "markup"].includes(useInspection.getState().tool)) {
           event.preventDefault();
           useInspection.getState().setTool("selection");
         } else if (useInspection.getState().tool === "measure") {
@@ -1202,7 +1239,7 @@ export function Viewer() {
         </div>
       )}
 
-      {loaded && !lost && (
+      {loaded && !lost && !walk && !playback && (
         <ViewportTools key={"tools-" + loaded.id} loaded={loaded.scenePackage} loadTime={loaded.loadTime}
           onFit={handleFrameIds} onReset={() => issueCommand({ kind: "reset" })}
           comparison={Boolean(base && compared && (comparing || (quantities && !ownQuantity) || docUsingPeer))}
@@ -1252,7 +1289,16 @@ export function Viewer() {
         </div>
       )}
 
-      {loaded && (!analytics || (quantities && ownQuantity)) && (() => {
+      {loaded && !lost && walk && <WalkControls model={loaded.scenePackage} />}
+      {loaded && !lost && workspace === "present" && !walk && <PresentationPanel key={"presentation-" + loaded.id} model={loaded.scenePackage} />}
+      {loaded && !lost && markupOpen && !walk && !playback && !analytics && workspace !== "present" && (
+        <MarkupPanel key={"markup-" + loaded.id} model={loaded.scenePackage} close={() => {
+          if (useEditable.getState().draft) useInspection.getState().setTool("selection");
+          setMarkupModel(null);
+        }} />
+      )}
+
+      {loaded && !walk && !playback && (!analytics || (quantities && ownQuantity)) && (() => {
         const isComparisonView = Boolean(base && compared && (comparing || (quantities && !ownQuantity) || docUsingPeer));
         const inventory = describeTools(
           loaded.scenePackage.sceneGraph,
@@ -1267,6 +1313,17 @@ export function Viewer() {
           <ViewerToolbar
             mode={mode}
             activeTool={activeTool}
+            precision={!lost && !isComparisonView ? <PrecisionPanel loaded={loaded.scenePackage} onFit={handleFrameIds} /> : undefined}
+            markupOpen={markupOpen}
+            onMarkup={!isComparisonView && !analytics ? () => {
+              if (workspace === "present") useViewerStore.getState().setWorkspace("explore");
+              if (markupOpen && workspace !== "present") {
+                if (useEditable.getState().draft) useInspection.getState().setTool("selection");
+                setMarkupModel(null);
+              } else setMarkupModel(loaded.id);
+            } : undefined}
+            onWalk={cameraReady && !isComparisonView && !analytics && ["explore", "inspect", "bim"].includes(workspace)
+              ? () => startWalk(loaded.scenePackage) : undefined}
             disabled={lost}
             canBoxSelect={canBoxSelect}
             canMeasure={canMeasure}
@@ -1277,7 +1334,7 @@ export function Viewer() {
             explodeActive={explode.enabled && explode.factor > 1e-6}
             onModeChange={(nextMode) => {
               setMode(nextMode);
-              if (activeTool === "box") useInspection.getState().setTool("selection");
+              if (activeTool === "box" || activeTool === "markup") useInspection.getState().setTool("selection");
             }}
             onSelectTool={(nextTool) => {
               if (nextTool === "box") {
@@ -1330,15 +1387,15 @@ export function Viewer() {
     </div>
   );
 
-  const tabletOverlayOpen = !focusMode && !isDesktopLayout && (leftOpen || rightOpen);
+  const tabletOverlayOpen = !focusMode && !cleanPlayback && !isDesktopLayout && (leftOpen || rightOpen);
 
   return (
     <Tooltip.Provider delay={300}>
       <div className={`gg-app ${focusMode ? "gg-app--focus" : ""} ${workspace === "assembly" && loaded && !focusMode ? "gg-app--assembly" : ""}`}
         data-graphics-theme={visualMode ? modeProfile.theme : undefined}
         data-workspace={workspace}
-        data-analytics={analytics && !focusMode || undefined}>
-        {!focusMode && (
+        data-analytics={analytics && !focusMode || undefined} data-presentation-clean={cleanPlayback || undefined}>
+        {!focusMode && !cleanPlayback && (
           <ViewerTopbar
             modelName={loaded?.name}
             formatLabel={loaded ? (
@@ -1392,7 +1449,7 @@ export function Viewer() {
         <main className="gg-workspace" data-v07={analytics && !focusMode || undefined}
           data-v07-layout={quantities && !focusMode ? quantitiesLayout : undefined} data-v08={publication && !focusMode || undefined}>
           <Group orientation="horizontal" className="gg-panel-group">
-            {isDesktopLayout && !focusMode && leftOpen && (
+            {isDesktopLayout && !focusMode && !cleanPlayback && leftOpen && (
               <>
                 <Panel id="structure-panel" defaultSize={272} minSize={220} maxSize={400}
                   groupResizeBehavior="preserve-pixel-size" className="gg-resizable-panel">
@@ -1409,7 +1466,7 @@ export function Viewer() {
               groupResizeBehavior="preserve-relative-size" className="gg-resizable-panel gg-resizable-panel--viewport">
               {viewportSurface}
             </Panel>
-            {isDesktopLayout && !focusMode && rightOpen && (
+            {isDesktopLayout && !focusMode && !cleanPlayback && rightOpen && (
               <>
                 <Separator className="gg-resize-handle" aria-label={copy.panelResize} />
                 <Panel id="properties-panel" defaultSize={284} minSize={240} maxSize={420}
@@ -1425,14 +1482,14 @@ export function Viewer() {
               setRightOverride(false);
             }} />
           )}
-          {!focusMode && !isDesktopLayout && leftOpen && (
+          {!focusMode && !cleanPlayback && !isDesktopLayout && leftOpen && (
             <LeftHierarchyPanel
               onFrameIds={handleFrameIds}
               onOpenContextMenu={setContextMenu}
               onClose={() => setLeftOverride(false)}
             />
           )}
-          {!focusMode && !isDesktopLayout && rightOpen && (
+          {!focusMode && !cleanPlayback && !isDesktopLayout && rightOpen && (
             <RightPropertiesPanel onFrameIds={handleFrameIds} onClose={() => setRightOverride(false)} />
           )}
           {comparing && !focusMode && <ComparisonPanel key={comp.key} base={base} comparison={compared} state={comp} compact={compact}

@@ -11,7 +11,7 @@ import { createSketchUpFixture } from "./sketchup-fixture.mjs";
 
 const appDir = fileURLToPath(new URL("../", import.meta.url));
 const rootDir = fileURLToPath(new URL("../../", import.meta.url));
-const outDir = join(rootDir, "docs", "v015", "evidence", "redesign");
+const outDir = process.env.AKG_UX_EVIDENCE ?? join(rootDir, "docs", "v015", "evidence", "redesign");
 const port = process.env.AKG_UX_PORT ?? "3496";
 const origin = process.env.AKG_UX_ORIGIN ?? `http://127.0.0.1:${port}`;
 const server = process.env.AKG_UX_ORIGIN
@@ -303,6 +303,7 @@ try {
   await page.locator(".akg-precision-tab").click();
   await page.getByRole("button", { name: "Ponto a ponto", exact: true }).click();
 
+  await page.locator(".akg-precision-tab").click(); // a faixa horizontal deixa o modelo livre para o snap
   const pts = await page.evaluate(() => {
     const { camera, region } = window.__akgFrame;
     const el = document.querySelector(".gg-viewport canvas");
@@ -329,6 +330,7 @@ try {
   report.screenshots.push("06-snapping-active.png");
   report.audits.push(await audit(page, "snapping-active"));
 
+  await page.locator(".akg-precision-tab").click();
   await page.getByRole("button", { name: "Ponto a aresta", exact: true }).click();
   await page.locator(".akg-precision-tab").click(); // collapse so perpendicular measurement is unobstructed
   await page.mouse.click(pts.center.x, pts.center.y);

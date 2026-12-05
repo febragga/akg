@@ -9,7 +9,7 @@ export type InputType = "mouse" | "touch" | "pen" | "keyboard" | "interface";
 export type BoxDraft = {
   slot: number; start: Point2; end: Point2; phase: "start" | "update" | "preview"; input: InputType;
 };
-export type ToolMode = "navigate" | "select" | "box-select" | "measure" | "section" | "capture";
+export type ToolMode = "navigate" | "select" | "box-select" | "measure" | "section" | "capture" | "markup" | "walk" | "presentation";
 type BoxQuery = (draft: BoxDraft | null, rule: RegionRule) => string[];
 type ApplySelection = (ids: string[], operation: SelectionOperation) => void;
 
@@ -26,7 +26,6 @@ interface InteractionState {
   decimals: number;
   first: MeasureInput | null;
   preview: PrecisionPreview | null;
-  records: { result: PrecisionResult; slot: number }[];
   start: (slot: number, point: Point2, input: InputType) => void;
   update: (point: Point2) => void;
   previewBox: (point: Point2) => void;
@@ -37,7 +36,7 @@ interface InteractionState {
   bindSelection: (query: BoxQuery, apply: ApplySelection) => () => void;
   setPrecisionSettings: (patch: Partial<PrecisionSettings>) => void;
   setPrecisionPreview: (preview: PrecisionPreview | null) => void;
-  confirmPoint: (input: MeasureInput, slot: number) => void;
+  confirmPoint: (input: MeasureInput) => PrecisionResult | undefined;
   cancel: () => void;
   reset: () => void;
 }
@@ -57,7 +56,7 @@ export const useInteraction = create<InteractionState>((set, get) => {
   return {
     rule: "direction", operation: "replace", box: null, candidates: null,
     kind: "point-point", settings: defaultPrecision, unit: "mm", decimals: 3,
-    first: null, preview: null, records: [],
+    first: null, preview: null,
     start: (slot, start, input) => set({ box: { slot, start, end: start, phase: "start", input }, candidates: null }),
     update(end) {
       const { box } = get();
@@ -90,17 +89,18 @@ export const useInteraction = create<InteractionState>((set, get) => {
     setPrecisionPreview(preview) {
       if (preview || get().preview) set({ preview });
     },
-    confirmPoint(input, slot) {
-      const { first, records, kind, settings } = get();
+    confirmPoint(input) {
+      const { first, kind, settings } = get();
       if (kind === "point-point" && first && settings.ortho && input.candidate?.type !== "ortho") return;
       if (!first) {
         set({ first: input, preview: null });
         return;
       }
       const result = measurePrecision(crypto.randomUUID(), kind, first, input);
-      set({ records: [...records.slice(-299), { result, slot }], first: null, preview: null });
+      set({ first: null, preview: null });
+      return result;
     },
     cancel: () => set({ box: null, candidates: null, first: null, preview: null }),
-    reset: () => set({ box: null, candidates: null, first: null, preview: null, records: [] }),
+    reset: () => set({ box: null, candidates: null, first: null, preview: null }),
   };
 });

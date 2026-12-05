@@ -52,7 +52,7 @@ export function validFilters(value: unknown): value is Filters {
     filterFields.has(field) && strings(values)));
 }
 
-function validPose(value: unknown): value is CameraPose {
+export function validPose(value: unknown): value is CameraPose {
   const candidate = record(value);
   if (!candidate || (candidate.projection !== "perspective" && candidate.projection !== "orthographic") ||
       typeof candidate.height !== "number" || !Number.isFinite(candidate.height) || candidate.height <= 0) return false;

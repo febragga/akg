@@ -3,7 +3,7 @@ import type { ViewerSceneGraph } from "../../../lib/geogen/domain/model";
 import type { InspectionTool } from "./inspection-store";
 import type { InputType, ToolMode } from "./interaction-store";
 
-export type Workspace = "explore" | "explode" | "assembly" | "inspect" | "compare" | "quantities" | "knolling" | "catalog" | "bim";
+export type Workspace = "explore" | "explode" | "assembly" | "inspect" | "compare" | "quantities" | "knolling" | "catalog" | "bim" | "present";
 type Category = "viewer" | "bim" | "geogen";
 type Context = { graph: ViewerSceneGraph | null; capabilities: ModelCapabilities | null };
 const inputs: readonly InputType[] = ["mouse", "touch", "pen", "keyboard", "interface"];
@@ -19,6 +19,7 @@ export function precisionAvailable(graph: ViewerSceneGraph, capabilities: ModelC
 
 const workspaces: Record<Workspace, { category: Category; required: readonly Capability[]; available: (ctx: Context) => boolean }> = {
   explore: { category: "viewer", required: [], available: () => true },
+  present: { category: "viewer", required: [], available: ({ graph }) => Boolean(graph) },
   inspect: { category: "viewer", required: [], available: ({ graph }) => Boolean(graph) },
   quantities: { category: "viewer", required: [], available: (ctx) => provided(ctx, "quantitySets") ||
     (metric(ctx.graph) && Boolean(ctx.graph?.totalMeshes) && provided(ctx, "geometry")) },
@@ -48,6 +49,9 @@ const tools: readonly { id: string; workspaceId: Workspace; category: Category; 
   { id: "section", workspaceId: "inspect", category: "viewer", required: ["sectioning"], mode: "section", command: "sections", inputs },
   { id: "measure", workspaceId: "inspect", category: "viewer", required: ["measurement"], mode: "measure", command: "measure", inputs: pointerInputs },
   { id: "precision", workspaceId: "inspect", category: "viewer", required: [], mode: "measure", command: "precision", inputs: pointerInputs },
+  { id: "markup", workspaceId: "explore", category: "viewer", required: [], mode: "markup", command: "markup", inputs: pointerInputs },
+  { id: "walk", workspaceId: "explore", category: "viewer", required: [], mode: "walk", command: "walk", inputs },
+  { id: "presentation", workspaceId: "present", category: "viewer", required: [], mode: "presentation", command: "presentation", inputs },
   { id: "capture", workspaceId: "inspect", category: "viewer", required: ["geometry"], mode: "capture", command: "capture", inputs },
   { id: "bim-properties", workspaceId: "bim", category: "bim", required: ["bimClassification"], mode: "select", command: "open-panel", inputs },
   { id: "fabrication", workspaceId: "quantities", category: "geogen", required: ["fabrication"], mode: "select", command: "open-panel", inputs },
