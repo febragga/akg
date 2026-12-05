@@ -151,7 +151,18 @@ try {
   await hud.getByRole("button", { name: "Voltar ao ponto inicial", exact: true }).click();
   await page.waitForFunction(() => Math.abs(window.walkCamera.pose.position[2] - 2.2) < 0.1);
   await hud.getByText("Posição e ajustes", { exact: true }).click();
-  report.desktop = { wall: wall.position, slide: slide.position, door: door.position, index: door.index, query: door.queries, sampledFrameMs: door.frameMs, pointerLock };
+  await page.keyboard.down("w");
+  try {
+    await page.waitForFunction(() => window.walkCamera.pose.position[2] < 2.05);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.waitForTimeout(120);
+    const paused = await page.evaluate(() => window.walkCamera.pose.position);
+    await page.waitForTimeout(120);
+    assert.deepEqual(await page.evaluate(() => window.walkCamera.pose.position), paused);
+  } finally {
+    await page.keyboard.up("w");
+  }
+  report.desktop = { wall: wall.position, slide: slide.position, door: door.position, index: door.index, query: door.queries, sampledFrameMs: door.frameMs, pointerLock, blurReleasedInput: true };
   await hud.getByRole("textbox", { name: "Nome da vista" }).fill("Visita no piso");
   await hud.getByRole("button", { name: "Salvar vista e sair" }).click();
   await hud.waitFor({ state: "detached" });
@@ -175,10 +186,11 @@ try {
   ];
   for (const fixture of formats) {
     await load(page, fixture);
+    assert.equal(await hud.count(), 0);
     await start(page);
     report.formats.push({ name: fixture.name, residentIndex: true });
-    await hud.getByRole("button", { name: "Restaurar vista anterior" }).click();
   }
+  await hud.getByRole("button", { name: "Restaurar vista anterior" }).click();
   await context.close();
 
   const tablet = await openPage(true);
