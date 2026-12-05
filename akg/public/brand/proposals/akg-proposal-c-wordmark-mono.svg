@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 56" width="192" height="56" role="img" aria-label="AKG — Proposta C Wordmark Monocromático">
+  <title>AKG — Proposta C: Wordmark Arquitetônico (Monocromático)</title>
+  <g fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="butt" stroke-linejoin="miter">
+    <polyline points="14,46 34,11 54,46"/>
+    <line x1="76" y1="10" x2="76" y2="46"/>
+    <polyline points="108,11 80,29 109,46"/>
+    <path d="M168,18 V12 H130 V44 H168 V29 H148"/>
+  </g>
+  <polygon points="34,34 28,46 40,46" fill="currentColor"/>
+</svg>

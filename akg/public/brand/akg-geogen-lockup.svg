@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 64" width="340" height="64" role="img" aria-label="AKG e especialidade GeoGen">
+  <title>AKG — Seção Triádica e Especialidade GeoGen</title>
+  <g transform="translate(8, 10) scale(0.6875)">
+    <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7" fill="#242627"/>
+    <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52" fill="#242627"/>
+    <polygon points="32,39.2 24.6,52 39.4,52" fill="#24668B"/>
+  </g>
+  <!-- Temporary institutional typography (Geist); custom wordmark reserved for developer -->
+  <text x="64" y="34" font-family="Geist, system-ui, -apple-system, sans-serif" font-size="22" font-weight="650" letter-spacing="-0.03em" fill="#242627">AKG</text>
+  <text x="64" y="49" font-family="Geist Mono, ui-monospace, monospace" font-size="9.5" font-weight="500" letter-spacing="0.06em" fill="#616668">ARCHITECTURE · KNOWLEDGE · GEOMETRY</text>
+  <line x1="128" y1="14" x2="128" y2="36" stroke="#D9D8D3" stroke-width="1"/>
+  <text x="142" y="31" font-family="Geist, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" letter-spacing="-0.01em" fill="#24668B">GeoGen</text>
+  <text x="204" y="31" font-family="Geist Mono, ui-monospace, monospace" font-size="10" font-weight="500" fill="#616668">FABRICAÇÃO DIGITAL</text>
+</svg>

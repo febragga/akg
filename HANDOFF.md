@@ -1,9 +1,20 @@
 # AKG — handoff
 
-- **Versão** `0.15.0` · Interaction & Precision Foundation
+- **Versão** `0.15.0` · Product Identity, Design System & Architectural Experience
 - **Data** 04/12/2026
-- **Branch** `feat/v0.15-interaction-precision-engine`, a partir de `ae03c9d` (V0.14 consolidada)
+- **Branch** `feat/v0.15-akg-product-experience`, a partir de `feat/v0.15-interaction-precision-engine` (`4c3be5a`)
 - **Responsável pelas decisões** Fernando Braga
+
+## Integração visual, aprovação da marca e refinamento final AKG V0.15.0 (Antigravity)
+
+A identidade oficial (**Seção Triádica** — Direção B aprovada por Fernando Braga), o design system consolidado e o refinamento visual final da V0.15.0 foram integrados sobre a engine do Codex na pasta renomeada `akg/` (com `.gitignore` atualizado para ignorar `/akg/public/_akg/`, `/akg/src/lib/geogen/validation/validators.generated.cjs` e `/akg/out/`), preservando integralmente parsers, motores geométricos, caches, schemas e `GeoGenExporter`:
+
+- **Marca oficial (Seção Triádica):** ativos definitivos consolidados em `akg/public/brand/` (`akg-symbol.svg`, `-light`, `-dark`, `-mono`, `-android-adaptive.svg`, `akg-geogen-lockup.svg`, `akg-og.png`), ícones da aplicação substituídos (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`, `public/icons/icon-192.png`, `icon-512.png`, `manifest.ts`, `public-metadata.ts`) e componente único centralizado em `akg/src/features/viewer/components/akg-symbol.tsx`. A wordmark permanece reservada ao desenvolvedor (`Geist` temporária independente do símbolo) e `public/brand/proposals/` fica preservado como arquivo histórico. Prancha de aplicação em `docs/v015/evidence/00-brand-triadic-sheet.png` e documento em [AKG_BRAND_IDENTITY.md](AKG_BRAND_IDENTITY.md).
+- **Refinamentos visuais finais (Seção 07):** correção da captura/decodificação e fallback da prancha na homepage (`01-home-light.png`); calibração da iluminação padrão de 3 pontos (`display-profiles.ts`) e contraste de fundo da viewport (`#DEDDD7` claro) sem alterar materiais dos modelos; hierarquia de clusters na toolbar superior e grupos semânticos na toolbar inferior; barra **OSNAP** diferenciando **Snaps geométricos**, **Tracking (`GUIAS`)** e **Restrição direcional (`RESTR.` / `Orto`)**; overlays arquitetônicos adaptativos para temas claro, escuro e Blueprint (`inspection-overlay.ts`).
+- **Revisão tablet (emulação touch):** validados retrato (`768×1024`) e paisagem (`1024×768`) com hierarquia, inspector, Window/Crossing + alças táteis, OSNAP + medição, planos de corte, BIM IFC e quantitativos, com ajuste de quebra limpa no dock CAD (`22-tablet-portrait-crossing.png`).
+- **Verificação final (04/12/2026 em `akg/`):** passaram `npm run lint`, `npm run typecheck`, `npm run test` (129/129), `npm run build`, `GEOGEN_STATIC_EXPORT=1 npm run build`, `node scripts/verify-v015-ux.mjs` (26 capturas em `docs/v015/evidence/`, 6 resoluções 375–1920 px com `0 px` overflow, 11 auditorias `axe-core` com 0 violações, 0 erros de página e 0 requisições externas), `npm run test:v015`, `npm run test:v014` e `npm run test:v0914`. Relatório final em [UI_UX_REPORT_V015.md](UI_UX_REPORT_V015.md).
+
+**Próxima etapa:** auditoria técnica pelo Codex, homologação do desenvolvedor (incluindo atualização do *Root Directory* da Vercel de `geogenviewer` para `akg` antes do deploy, tablet físico/stylus na V0.16 e criação autoral futura da wordmark) e preparação da V0.15.1. Push, merge e deploy permanecem pendentes de autorização.
 
 ## Migração de repositório e infraestrutura
 

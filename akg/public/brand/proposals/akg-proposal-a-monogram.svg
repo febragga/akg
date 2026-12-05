@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="AKG — Proposta A: Monograma Geométrico">
+  <title>AKG — Proposta A: Monograma Geométrico (A · K · G)</title>
+  <!-- Grid: 64x64, active frame 8..56, stroke 4.5, 60deg architectural pitch -->
+  <g fill="none" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- G outer architectural frame & A pitched leg -->
+    <path d="M53 19V11H29L10 53H53V34H37" stroke="#242627" stroke-width="4.5"/>
+    <!-- Shared structural spine (A / K) -->
+    <line x1="29" y1="11" x2="29" y2="53" stroke="#242627" stroke-width="4.5"/>
+    <!-- K structural diagonals (accent) -->
+    <polyline points="45,17 29,34 46,53" stroke="#24668B" stroke-width="4.5"/>
+  </g>
+</svg>
