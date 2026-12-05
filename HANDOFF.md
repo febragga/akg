@@ -1,9 +1,15 @@
 # AKG — handoff
 
-- **Versão** `0.15.0` · CAD Toolbar Redesign & Spatial Orientation Refinement
+- **Versão** `0.15.1` · Architectural Toolkit
 - **Data** 05/12/2026
-- **Branch** `feat/v0.15-cad-toolbar-spatial`, a partir de `main` (`8c69858`)
+- **Branch** `feat/v0.15.1-architectural-toolkit`, a partir de `c2d7bfd` com as toolbars CAD e a orientação espacial aprovadas
 - **Responsável pelas decisões** Fernando Braga
+
+## Entrega V0.15.1
+
+Anotações, medições avançadas e sequências Apresentar persistem no estado editável do projeto, com importação e exportação JSON. Walk livre salva a pose em Vistas. Precisão reúne os controles em uma faixa horizontal acima dos modos de operação. A implementação parte de `akg/`, diretório de aplicação consolidado na V0.15.0. O nome interno do pacote e os contratos históricos continuam ativos.
+
+Validação local concluída com lint, tipos, 137 testes, build normal e estático, smoke V0.15.1 e regressões V0.15, V0.14 e V0.9.14. A matriz de interface cobriu sete resoluções, incluindo tablet emulado. O [relatório técnico](docs/v0151/TECHNICAL_REPORT.md) detalha testes, evidências e limitações. O [handoff para Gemini](UI_UX_HANDOFF_V0151.md) descreve as superfícies de edição e os cenários de homologação. Os próximos trabalhos são a homologação física e as fundações de BIM e quantitativos da V0.15.2.
 
 ## Reorganização das toolbars CAD, Painel de Precisão e Auditoria Espacial (Antigravity · 05/12/2026)
 

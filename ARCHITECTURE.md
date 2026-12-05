@@ -1,5 +1,12 @@
 # AKG — arquitetura de software
 
+## Estado editável e ferramentas arquitetônicas · V0.15.1
+
+O modelo normalizado, a representação processada e as autorias do usuário possuem ciclos de vida independentes. A camada editável usa o escopo da fonte, um documento JSON V1 e armazenamento local próprio. O pacote experimental conserva o contrato da V0.14. IndexedDB transacional para as autorias e um novo bloco opcional do pacote foram considerados para futuras versões. O sidecar atual permite transportar o estado sem acoplar a exportação à disponibilidade do cache.
+
+O Markup e as medições armazenam referências espaciais em metros normalizados e reutilizam as consultas de ocorrência do Precision System. Walk opera o rig atual no referencial CAD. Apresentar descreve estados do viewer, com reprodução que aplica máscaras temporárias. As decisões e alternativas estão em [ADR V0.15.1](docs/v0151/ADR.md).
+
+
 **Revisão:** motor de projetos processados V0.14 · 04/12/2026
 
 ## Motor de projetos processados
