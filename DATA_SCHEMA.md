@@ -1,5 +1,10 @@
 # AKG — contrato de dados e interoperabilidade GeoGen
 
+## Sidecar editável da V0.15.1
+
+O documento `akg-editable-project` V1 registra anotações, medições avançadas, cenas e preferências em um arquivo JSON independente. A identidade de projeto, modelo, revisão e hash delimita a validade das referências. Unidades espaciais são metros no modelo normalizado. O [contrato do estado editável](docs/v0151/EDITABLE_PROJECT_STATE.md) inclui os limites de importação, as regras de mesclagem e as condições de recuperação.
+
+
 **Versão proposta:** 1.0.0 · 25/11/2026  
 **Status:** schema executável (`geogenviewer/schemas/manifest-v1.schema.json` e `exporter-contract/manifest.schema.json`) e exemplos sintéticos (`exporter-contract/manifest.example.json` + `model.example.glb`) disponíveis; exportador externo em desenvolvimento paralelo.
 

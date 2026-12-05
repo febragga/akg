@@ -5,7 +5,7 @@ export const product = {
   motto: "One project. Every format. Any device.",
   canonicalUrl: "https://akg.fernandobragaportfolio.com.br/",
   repositoryUrl: "https://github.com/febragga/akg",
-  version: "0.15.0",
+  version: "0.15.1",
   releaseChannel: "experimental",
   platform: "web",
 } as const;

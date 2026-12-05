@@ -1,0 +1,173 @@
+{
+  "resolutions": [
+    {
+      "name": "1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "touch": false,
+      "overflow": 0,
+      "toolsCubeOverlap": false,
+      "toolbarPrecisionOverlap": false
+    },
+    {
+      "name": "1440x900",
+      "width": 1440,
+      "height": 900,
+      "touch": false,
+      "overflow": 0,
+      "toolsCubeOverlap": false,
+      "toolbarPrecisionOverlap": false
+    },
+    {
+      "name": "1366x768-notebook",
+      "width": 1366,
+      "height": 768,
+      "touch": false,
+      "overflow": 0,
+      "toolsCubeOverlap": false,
+      "toolbarPrecisionOverlap": false
+    },
+    {
+      "name": "1280x720-notebook",
+      "width": 1280,
+      "height": 720,
+      "touch": false,
+      "overflow": 0,
+      "toolsCubeOverlap": false,
+      "toolbarPrecisionOverlap": false
+    },
+    {
+      "name": "1024x768-tablet-landscape",
+      "width": 1024,
+      "height": 768,
+      "touch": true,
+      "overflow": 0,
+      "toolsCubeOverlap": false,
+      "toolbarPrecisionOverlap": false
+    },
+    {
+      "name": "768x1024-tablet-portrait",
+      "width": 768,
+      "height": 1024,
+      "touch": true,
+      "overflow": 0,
+      "toolsCubeOverlap": false,
+      "toolbarPrecisionOverlap": false
+    },
+    {
+      "name": "375x812-smartphone",
+      "width": 375,
+      "height": 812,
+      "touch": true,
+      "overflow": 0,
+      "toolsCubeOverlap": false,
+      "toolbarPrecisionOverlap": false
+    }
+  ],
+  "audits": [
+    {
+      "label": "viewer-overview-light",
+      "violations": []
+    },
+    {
+      "label": "viewer-overview-dark",
+      "violations": []
+    },
+    {
+      "label": "bottom-toolbar-selection",
+      "violations": []
+    },
+    {
+      "label": "precision-expanded",
+      "violations": []
+    },
+    {
+      "label": "menu-cortes",
+      "violations": []
+    },
+    {
+      "label": "menu-captura",
+      "violations": []
+    },
+    {
+      "label": "window-selection",
+      "violations": []
+    },
+    {
+      "label": "snapping-active",
+      "violations": []
+    },
+    {
+      "label": "notebook-1366x768",
+      "violations": []
+    },
+    {
+      "label": "tablet-landscape-1024x768",
+      "violations": []
+    },
+    {
+      "label": "tablet-portrait-768x1024",
+      "violations": []
+    }
+  ],
+  "spatialChecks": {
+    "cubeAxes": {
+      "ESQ": "X",
+      "INF": "Z",
+      "POS": "Y",
+      "FRT": "Y",
+      "SUP": "Z",
+      "DIR": "X"
+    },
+    "topOrthographic": {
+      "projection": "orthographic",
+      "up": [
+        0,
+        0,
+        -1
+      ],
+      "origin": {
+        "x": -0.27659374658196195,
+        "y": -0.17099697510651257,
+        "z": -0.9476148916473507
+      },
+      "plusX": {
+        "x": 0.46098957763660325,
+        "y": -0.17099697510651257,
+        "z": -0.9476148916473507
+      },
+      "plusY": {
+        "x": -0.27659374658196195,
+        "y": 0.3989929419151941,
+        "z": -0.9476148916473507
+      },
+      "plusZ": {
+        "x": -0.27659374658196195,
+        "y": -0.17099697510651238,
+        "z": -0.9666133589541923
+      }
+    }
+  },
+  "pageErrors": [],
+  "externalRequests": [],
+  "screenshots": [
+    "01-viewer-overview-light.png",
+    "02-viewer-overview-dark.png",
+    "03-bottom-toolbar-selection.png",
+    "04-precision-collapsed.png",
+    "05-precision-expanded.png",
+    "10-menu-cortes.png",
+    "11-menu-captura.png",
+    "08-window-selection.png",
+    "09-crossing-selection.png",
+    "06-snapping-active.png",
+    "07-medicao-perpendicular.png",
+    "12-cube-colored-perspective.png",
+    "13-top-ortho-axes-validated.png",
+    "14-notebook-1366x768.png",
+    "15-notebook-1280x720.png",
+    "16-tablet-landscape-1024x768.png",
+    "17-tablet-portrait-768x1024.png",
+    "18-smartphone-375x812.png"
+  ]
+}

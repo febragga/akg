@@ -11,13 +11,15 @@ import {
   type SectionConfiguration, type SectionPlane, type SectionSettings,
 } from "../../../lib/geogen/inspection/sections";
 import type { SnapSettings } from "../../../lib/geogen/inspection/snapping";
+import { spatialScope } from "../../../lib/akg/spatial-reference";
+import { useEditable } from "./editable-store";
 import { useInteraction, type ToolMode } from "./interaction-store";
 import type { Workspace } from "./viewer-store";
 
-export type InspectionTool = "navigate" | "selection" | "box" | "sections" | "measure" | "precision" | "capture";
+export type InspectionTool = "navigate" | "selection" | "box" | "sections" | "measure" | "precision" | "capture" | "markup" | "walk" | "presentation";
 
 export const inspectionModes: Record<InspectionTool, ToolMode> = {
-  navigate: "navigate", selection: "select", box: "box-select", sections: "section", measure: "measure", precision: "measure", capture: "capture",
+  navigate: "navigate", selection: "select", box: "box-select", sections: "section", measure: "measure", precision: "measure", capture: "capture", markup: "markup", walk: "walk", presentation: "presentation",
 };
 export interface InspectionPreset {
   model: InspectionIdentity;
@@ -106,6 +108,7 @@ export const useInspection = create<InspectionState>((set, get) => ({
   load(loaded) {
     persistNow();
     useInteraction.getState().reset();
+    useEditable.getState().load(loaded ? spatialScope(loaded) : null);
     loadedModel = loaded;
     references = null;
     elementIds = new Set(loaded?.sceneGraph.componentOrder);
@@ -138,10 +141,12 @@ export const useInspection = create<InspectionState>((set, get) => ({
       kind: "distance", pose: "rest", warnings: [], invalidIds: [], viewName: "Vista atual", lastCapture: null });
   },
   setTool(tool) {
+    if (tool !== "markup") useEditable.setState({ draft: null });
     useInteraction.getState().cancel();
     set({ tool, draft: null, positionDragging: false });
   },
   cancel() {
+    useEditable.setState({ draft: null });
     useInteraction.getState().cancel();
     set({ draft: null });
   },

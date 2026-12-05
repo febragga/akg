@@ -47,6 +47,25 @@ Responsividade, segurança e testes são transversais desde a primeira versão; 
 
 ## 2. Critérios de aceite por etapa
 
+### V0.15.1 — Architectural Toolkit
+
+- Posicionar, editar e recuperar ponto, chamada, seta e pin de revisão em modelos locais.
+- Reabrir medições avançadas com unidades, proveniência e informação da pose capturada, em paralelo à inspeção V1.
+- Navegar em primeira pessoa, ajustar escala e guardar uma vista, com saída que restaura a câmera anterior.
+- Criar, ordenar e reproduzir cenas que referenciam a representação existente. Encerrar devolve o estado anterior ao viewer.
+- Configurar OSNAP, tracking, Orto e unidades na barra horizontal e transportar o trabalho em JSON versionado.
+
+A [validação técnica](docs/v0151/TECHNICAL_REPORT.md) registra a matriz de testes. Reconciliação de revisões baseada em IDs e geometria, integração BCF, miniaturas e extensão do pacote ficam no backlog. A V0.15.2 usa o escopo editável como base para propriedades e quantitativos. A V0.16 mantém a ergonomia touch, a lupa de precisão e a homologação física. Cache IFC/SKP pesado, metadados, tamanho do pacote, Visible Only Selection, NURBS analítico, centros em outros formatos e BVH seguem pendentes.
+
+### V0.15.1 — Advanced Spatial Navigation
+
+- Ativar Grounded Walk com escala explicitamente confirmada e índice residente.
+- Preservar trajetória em interiores com paredes, vãos, rampas, escadas e recuperação de posição.
+- Salvar a câmera de Walk nas vistas locais e reutilizá-la em Apresentar.
+- Manter colisão e dados editáveis independentes do pacote processado.
+
+A [matriz de colisão](docs/v0151/WALK_COLLISION_TEST_REPORT.md) registra o alcance dos testes. NavMesh, trajetórias livres de obstáculos, portas interativas, suavização avançada e homologação física seguem no backlog.
+
 ### v0.0 — Fundação
 - [x] Inspecionar projeto existente; inicializar Next.js/TS apenas se necessário.
 - [x] Lockfile, scripts dev/lint/typecheck/test/build e `.gitignore` para modelos privados.

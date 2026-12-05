@@ -11,6 +11,7 @@ import {
 } from "./camera-state";
 import { usePresentation, type PngOptions, type RenderStats } from "../state/presentation-store";
 import { createDisplayPipeline } from "./display-pipeline";
+import { useEditable } from "../state/editable-store";
 import { useInspection } from "../state/inspection-store";
 import { activeClipping, type InspectionScene } from "./inspection-scene";
 
@@ -80,15 +81,19 @@ function currentPose(slot: Slot): CameraPose {
 
 function interpolatePose(from: CameraPose, to: CameraPose, t: number): CameraPose {
   const matrix = new Matrix4();
+  const sourceTarget = new Vector3(...from.target);
   const target = new Vector3(...to.target);
   const start = new Vector3(...from.position);
   const end = new Vector3(...to.position);
-  const startRotation = new Quaternion().setFromRotationMatrix(matrix.lookAt(start, target, new Vector3(...from.up)));
+  const startRotation = new Quaternion().setFromRotationMatrix(matrix.lookAt(start, sourceTarget, new Vector3(...from.up)));
   const endRotation = new Quaternion().setFromRotationMatrix(matrix.lookAt(end, target, new Vector3(...to.up)));
   startRotation.slerp(endRotation, t);
-  const distance = start.distanceTo(target) * (1 - t) + end.distanceTo(target) * t;
+  const distance = start.distanceTo(sourceTarget) * (1 - t) + end.distanceTo(target) * t;
+  target.lerpVectors(sourceTarget, target.clone(), t);
   return {
-    ...to,
+    ...to, target: target.toArray(), height: from.height * (1 - t) + to.height * t,
+    verticalFovDeg: to.projection === "perspective"
+      ? (from.verticalFovDeg ?? fieldOfView) * (1 - t) + (to.verticalFovDeg ?? fieldOfView) * t : undefined,
     position: new Vector3(0, 0, distance).applyQuaternion(startRotation).add(target).toArray(),
     up: new Vector3(0, 1, 0).applyQuaternion(startRotation).toArray(),
   };
@@ -244,8 +249,13 @@ function createRig(
   }
 
   const ndc = new Vector2();
+  function locked() {
+    if (viewStore !== usePresentation) return false;
+    const tool = useInspection.getState().tool;
+    return tool === "box" || tool === "walk" || tool === "presentation" || (tool === "markup" && Boolean(useEditable.getState().draft));
+  }
   function activate(event: PointerEvent | WheelEvent) {
-    if (viewStore === usePresentation && useInspection.getState().tool === "box") return;
+    if (locked()) return;
     if (pointers.size === 0) {
       const hit = pick(event.clientX, event.clientY, ndc);
       if (hit) viewStore.getState().setActive(hit.slot);
@@ -264,9 +274,9 @@ function createRig(
     const active = viewStore.getState().active;
     const activeControl = slots[active].controls;
     for (const slot of slots) slot.controls.stopListenToKeyEvents();
-    activeControl.listenToKeyEvents(canvas);
-    if (pointers.size === 0) {
-      for (const slot of slots) slot.controls.enabled = slot.controls === activeControl;
+    if (!locked()) activeControl.listenToKeyEvents(canvas);
+    if (pointers.size === 0 || locked()) {
+      for (const slot of slots) slot.controls.enabled = !locked() && slot.controls === activeControl;
     }
     invalidate();
   }
@@ -284,6 +294,8 @@ function createRig(
     if (state.shareVisibility !== old.shareVisibility || state.shareSelection !== old.shareSelection) invalidate();
     if ((state as CameraRigState).syncOrientation && !(old as CameraRigState).syncOrientation) syncPeers(state.active);
   });
+  const stopTool = useInspection.subscribe((state, prior) => { if (state.tool !== prior.tool) synchronizeControls(); });
+  const stopMarkup = useEditable.subscribe((state, prior) => { if (Boolean(state.draft) !== Boolean(prior.draft)) synchronizeControls(); });
   synchronizeControls();
 
   function resize(w: number, h: number, first: boolean) {
@@ -343,6 +355,7 @@ function createRig(
   const access = {
     pose: (slot: number) => slots[slot]?.pose ?? null,
     apply: applyActive,
+    transition: transitionTo,
     applySlot: (index: number, pose: CameraPose) => {
       if (!slots[index]) return;
       slots[index].transition = null;
@@ -407,7 +420,7 @@ function createRig(
           else render();
         },
         (ctx, outputWidth, outputHeight) => {
-          if (settings) runtime?.capture(index, camera, ctx, outputWidth, outputHeight, region.width, settings);
+          if (settings || options.markups) runtime?.capture(index, camera, ctx, outputWidth, outputHeight, region.width, settings, options.markups);
           options.decorate?.(ctx, outputWidth, outputHeight, camera, index);
         });
       beforeDraw(index);
@@ -510,6 +523,8 @@ function createRig(
     dispose() {
       displayPipeline?.dispose();
       unsubscribe();
+      stopTool();
+      stopMarkup();
       if (usePresentation.getState().access === access) {
         const poses = slots.map((slot) => slot.pose);
         if (viewStore === usePresentation) usePresentation.setState({ access: null, poses });

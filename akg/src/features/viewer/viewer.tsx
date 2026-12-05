@@ -52,14 +52,29 @@ import {
   LeftHierarchyPanel,
   MobileBottomSheet,
   RightPropertiesPanel,
+  type RightInspectorContext,
 } from "./components/viewer-panels";
 import { ViewerToolbar } from "./components/viewer-toolbar";
 import { ViewerTopbar } from "./components/viewer-topbar";
 import { copy } from "./copy";
 import type { CameraCommand, NavigationMode } from "./scene/viewport";
 import { ViewportTools } from "./components/viewport-tools";
+import { PrecisionPanel, usePrecisionPanel } from "./components/precision-panel";
+import { MarkupCreationBar, MarkupPanel } from "./components/markup-panel";
+import { MeasurementsInspector } from "./components/measurements-inspector";
+import {
+  PresentationPlaybackHud,
+  PresentationSceneInspector,
+  PresentationStoryboard,
+} from "./components/presentation-panel";
+import { startWalk, WalkControls } from "./components/walk-controls";
+import { endPlayback, endWalk, useToolkit } from "./state/toolkit-session";
+import { useEditable } from "./state/editable-store";
+import { useInspector, type InspectorTab } from "./state/inspector-store";
 import { useAssembly } from "./state/assembly-store";
 import { flushInspection, useInspection } from "./state/inspection-store";
+import { useInteraction } from "./state/interaction-store";
+import { describeTools } from "./state/workspace-registry";
 import { useOrganizationStore } from "./state/organization-store";
 import { resolveOrganizationView } from "../../lib/geogen/organization/operations";
 import { useAppSettings } from "./state/settings-store";
@@ -214,10 +229,30 @@ export function Viewer() {
   const [isDraggingFile, setIsDraggingFile] = useState(false);
 
   const selectedIds = useViewerStore((s) => s.selectedIds);
+  const activeTool = useInspection((s) => s.tool);
+  const cameraReady = usePresentation((state) => Boolean(state.access));
+  const walk = useToolkit((state) => Boolean(state.walk));
+  const playback = useToolkit((state) => Boolean(state.playback));
+  const cleanPlayback = useToolkit((state) => Boolean(state.playback?.clean));
+  const [markupModel, setMarkupModel] = useState<number | null>(null);
+  const markupOpen = Boolean(loaded && markupModel === loaded.id);
+  const inspectorTab = useInspector((s) => s.tab);
+  const markupCount = useEditable((s) => s.project?.markups.length ?? 0);
+  const advancedCount = useEditable((s) => s.project?.measurements.length ?? 0);
+  const conventionalCount = useInspection((s) => s.doc?.measurements.length ?? 0);
+  const sceneCount = useEditable((s) => s.project?.presentation.length ?? 0);
+
   const hoveredId = useViewerStore((s) => s.hoveredId);
   const hiddenIds = useViewerStore((s) => s.hiddenIds);
   const filters = useViewerStore((s) => s.filters);
   const workspace = useViewerStore((s) => s.workspace);
+  useEffect(() => {
+    if (workspace !== "present") endPlayback();
+    if (["present", "compare", "quantities", "knolling", "catalog"].includes(workspace) && useEditable.getState().draft) {
+      useInspection.getState().setTool("selection");
+    }
+    if (workspace !== "explore" && workspace !== "inspect" && workspace !== "bim") endWalk();
+  }, [workspace]);
   const comparing = workspace === "compare";
   const quantities = workspace === "quantities";
   const publication = workspace === "knolling" || workspace === "catalog" ? workspace : null;
@@ -328,6 +363,27 @@ export function Viewer() {
   const [mobileTab, setMobileTab] = useState<"structure" | "properties" | null>(
     null
   );
+
+  useEffect(() => {
+    return useInspector.subscribe((state, prior) => {
+      if (state.requestOpenCount <= prior.requestOpenCount) return;
+      if (typeof window !== "undefined" && window.matchMedia("(max-width: 719px)").matches) {
+        setMobileTab("properties");
+      } else {
+        setRightOverride(true);
+      }
+    });
+  }, [setRightOverride]);
+
+  useEffect(() => {
+    if (!loaded) {
+      useInspector.getState().reset();
+      return;
+    }
+    if (workspace === "present" && !playback) {
+      useInspector.getState().setTab("scene", isDesktopLayout);
+    }
+  }, [workspace, loaded, playback, isDesktopLayout]);
   const [focusMode, setFocusMode] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -342,6 +398,8 @@ export function Viewer() {
     return () => {
       requestCounter.current++;
       activeAbort.current?.abort();
+      endPlayback();
+      endWalk();
       useViewerStore.getState().setSceneGraph(null);
       useInspection.getState().load(null);
     };
@@ -400,6 +458,8 @@ export function Viewer() {
         throw error;
       }
       rememberProjectSource(scenePackage);
+      endPlayback();
+      endWalk();
       const priorWorkspace = useViewerStore.getState().workspace;
       useAssembly.getState().initialize(scenePackage.manifest ?? null);
       useOrganizationStore.getState().initializeForRevision(scenePackage.sceneGraph, {
@@ -721,6 +781,8 @@ export function Viewer() {
       loadStartedAt.current = performance.now();
       activatePackage(remaining.scene, remaining.scene.sceneGraph.projectTitle, id, remaining);
     } else {
+      endPlayback();
+      endWalk();
       setLoaded(undefined);
       setSceneGraph(null);
       useAppSettings.getState().clearModelPerformance();
@@ -741,6 +803,8 @@ export function Viewer() {
   }
 
   function closeActiveProject() {
+    endPlayback();
+    endWalk();
     abortRef.current?.abort();
     ++requestRef.current;
     secondary.release();
@@ -757,6 +821,8 @@ export function Viewer() {
   }
 
   const onContextLost = useCallback(() => {
+    endPlayback();
+    endWalk();
     setAnnouncement(copy.noWebgl);
     setLost(true);
   }, []);
@@ -856,6 +922,14 @@ export function Viewer() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && (useToolkit.getState().walk || useToolkit.getState().playback) && !event.defaultPrevented) {
+        event.preventDefault();
+        if (document.pointerLockElement) document.exitPointerLock();
+        else if (useToolkit.getState().walk) endWalk();
+        else endPlayback();
+        return;
+      }
+      if (useToolkit.getState().walk || useToolkit.getState().playback) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setHelpOpen(false);
@@ -920,7 +994,7 @@ export function Viewer() {
         event.preventDefault();
         toggleRightPanel();
       } else if (event.key === "Escape") {
-        if (["box", "precision", "navigate"].includes(useInspection.getState().tool)) {
+        if (["box", "precision", "navigate", "markup"].includes(useInspection.getState().tool)) {
           event.preventDefault();
           useInspection.getState().setTool("selection");
         } else if (useInspection.getState().tool === "measure") {
@@ -1198,7 +1272,7 @@ export function Viewer() {
         </div>
       )}
 
-      {loaded && !lost && (
+      {loaded && !lost && !walk && !playback && (
         <ViewportTools key={"tools-" + loaded.id} loaded={loaded.scenePackage} loadTime={loaded.loadTime}
           onFit={handleFrameIds} onReset={() => issueCommand({ kind: "reset" })}
           comparison={Boolean(base && compared && (comparing || (quantities && !ownQuantity) || docUsingPeer))}
@@ -1207,14 +1281,21 @@ export function Viewer() {
           documentation={docs.isPrimary && docs.revision && docs.settings ? { revision: docs.revision, settings: docs.settings, apply: docs.change } : undefined} />
       )}
 
-      {loaded && !lost && (
+      {loaded && !lost && !walk && (
         <div
           className={`gg-axes ${focusMode ? "gg-axes--focus" : ""}`}
           aria-label={copy.axes}
+          title="Referencial CAD global · X (vermelho) · Y (verde) · Z vertical (azul)"
         >
-          <span className="gg-axis gg-axis--x">X</span>
-          <span className="gg-axis gg-axis--y">Y</span>
-          <span className="gg-axis gg-axis--z">Z</span>
+          <span className="gg-axis gg-axis--x">
+            <span className="akg-axis-dot akg-axis-dot--x" aria-hidden="true" />X
+          </span>
+          <span className="gg-axis gg-axis--y">
+            <span className="akg-axis-dot akg-axis-dot--y" aria-hidden="true" />Y
+          </span>
+          <span className="gg-axis gg-axis--z">
+            <span className="akg-axis-dot akg-axis-dot--z" aria-hidden="true" />Z
+          </span>
         </div>
       )}
 
@@ -1229,7 +1310,7 @@ export function Viewer() {
         />
       )}
 
-      {loaded && !lost && !focusMode && !comparing && isDesktopLayout && !analytics && (
+      {loaded && !lost && !focusMode && !comparing && !walk && !playback && isDesktopLayout && !analytics && (
         <div className="gg-viewport-status gg-mono" aria-hidden="true">
           <span>{selectedIds.length > 0 ? `${selectedIds.length} sel.` : `${effective.visible.length} vis.`}</span>
           {explode.enabled && explode.factor > 1e-6 && (
@@ -1241,46 +1322,192 @@ export function Viewer() {
         </div>
       )}
 
-      {loaded && (!analytics || (quantities && ownQuantity)) && (
-        <ViewerToolbar
-          mode={mode}
-          disabled={lost}
-          multiSelectMode={multiSelectMode}
-          selectedCount={selectedIds.length}
-          hasVisibilityOverrides={hasVisibilityOverrides}
-          explodeOpen={explodeOpen}
-          explodeActive={explode.enabled && explode.factor > 1e-6}
-          onModeChange={setMode}
-          onToggleMultiSelect={() => setMultiSelectMode(!multiSelectMode)}
-          onHideSelected={() => hideIds(selectedIds)}
-          onIsolateSelected={() => isolateIds(selectedIds)}
-          onShowAll={showAll}
-          onClearSelection={clearSelection}
-          onToggleExplode={loaded && allowsWorkspace(loaded.scenePackage.sceneGraph, "explode", loaded.scenePackage.capabilities) ? () => setExplodeOpen(!explodeOpen) : undefined}
-          onCommand={(next) => {
-            if (next.kind === "fit") {
-              issueCommand({
-                kind: "fit",
-                targetIds: selectedIds.length > 0 ? selectedIds : undefined,
-              });
-            } else {
-              issueCommand(next);
+      {loaded && !lost && walk && <WalkControls model={loaded.scenePackage} />}
+      {loaded && !lost && workspace === "present" && !walk && playback && <PresentationPlaybackHud />}
+
+      {loaded && !walk && !playback && (!analytics || (quantities && ownQuantity)) && (() => {
+        const isComparisonView = Boolean(base && compared && (comparing || (quantities && !ownQuantity) || docUsingPeer));
+        const inventory = describeTools(
+          loaded.scenePackage.sceneGraph,
+          loaded.scenePackage.capabilities,
+          activeTool
+        );
+        const canBoxSelect = !isComparisonView && inventory.some((item) => item.command === "box" && item.available);
+        const canPrecision = !isComparisonView && inventory.some((item) => item.command === "precision" && item.available);
+        const canConventional = !isComparisonView && inventory.some((item) => item.command === "measure" && item.available);
+        const canMeasure = canPrecision || canConventional;
+        const closeMarkup = () => {
+          if (useEditable.getState().draft) {
+            useEditable.setState({ draft: null });
+            useInspection.getState().setTool("selection");
+          }
+          setMarkupModel(null);
+          if (useInspector.getState().tab === "markup") {
+            useInspector.getState().setTab("properties");
+          }
+        };
+        const contextTray = !lost && workspace === "present"
+          ? <PresentationStoryboard key={"storyboard-" + loaded.id} model={loaded.scenePackage} />
+          : !lost && markupOpen && !analytics
+            ? <MarkupCreationBar onClose={closeMarkup} />
+            : undefined;
+        return (
+          <ViewerToolbar
+            mode={mode}
+            activeTool={activeTool}
+            contextTray={contextTray}
+            precision={!lost && !isComparisonView && workspace !== "present" ? <PrecisionPanel loaded={loaded.scenePackage} onFit={handleFrameIds} /> : undefined}
+            markupOpen={markupOpen}
+            onMarkup={!isComparisonView && !analytics ? () => {
+              if (workspace === "present") useViewerStore.getState().setWorkspace("explore");
+              if (markupOpen && workspace !== "present") {
+                closeMarkup();
+              } else {
+                setMarkupModel(loaded.id);
+                useInspector.getState().setTab("markup", true);
+              }
+            } : undefined}
+            onWalk={cameraReady && !isComparisonView && !analytics && ["explore", "inspect", "bim"].includes(workspace)
+              ? () => startWalk(loaded.scenePackage) : undefined}
+            disabled={lost}
+            canBoxSelect={canBoxSelect}
+            canMeasure={canMeasure}
+            canPrecisionMeasure={canPrecision}
+            canConventionalMeasure={canConventional}
+            multiSelectMode={multiSelectMode}
+            selectedCount={selectedIds.length}
+            hasVisibilityOverrides={hasVisibilityOverrides}
+            explodeOpen={explodeOpen}
+            explodeActive={explode.enabled && explode.factor > 1e-6}
+            onModeChange={(nextMode) => {
+              setMode(nextMode);
+              if (activeTool === "box" || activeTool === "markup") useInspection.getState().setTool("selection");
+            }}
+            onSelectTool={(nextTool) => {
+              if (nextTool === "box") {
+                useInteraction.setState({ operation: "replace" });
+              }
+              useInspection.getState().setTool(nextTool);
+            }}
+            onBoxSelectWithOperation={(operation) => {
+              useInteraction.setState({ operation });
+              useInspection.getState().setTool("box");
+            }}
+            onSelectAllInView={() => useInteraction.getState().context("all")}
+            onInvertSelection={() => useInteraction.getState().context("invert")}
+            onToggleMultiSelect={() => setMultiSelectMode(!multiSelectMode)}
+            onHideSelected={() => hideIds(selectedIds)}
+            onIsolateSelected={() => isolateIds(selectedIds)}
+            onShowAll={showAll}
+            onClearSelection={clearSelection}
+            onToggleMeasure={
+              canMeasure
+                ? () => {
+                    const current = useInspection.getState().tool;
+                    if (current === "precision" || current === "measure") {
+                      useInspection.getState().setTool("selection");
+                    } else {
+                      useInspection.getState().setTool(canPrecision ? "precision" : "measure");
+                      usePrecisionPanel.getState().setOpen(true);
+                    }
+                  }
+                : undefined
             }
-          }}
-        />
-      )}
+            onToggleExplode={
+              loaded && allowsWorkspace(loaded.scenePackage.sceneGraph, "explode", loaded.scenePackage.capabilities)
+                ? () => setExplodeOpen(!explodeOpen)
+                : undefined
+            }
+            onCommand={(next) => {
+              if (next.kind === "fit") {
+                issueCommand({
+                  kind: "fit",
+                  targetIds: selectedIds.length > 0 ? selectedIds : undefined,
+                });
+              } else {
+                issueCommand(next);
+              }
+            }}
+          />
+        );
+      })()}
     </div>
   );
 
-  const tabletOverlayOpen = !focusMode && !isDesktopLayout && (leftOpen || rightOpen);
+  const closeMarkupInspector = useCallback(() => {
+    if (useEditable.getState().draft) {
+      useEditable.setState({ draft: null });
+      useInspection.getState().setTool("selection");
+    }
+    setMarkupModel(null);
+    if (useInspector.getState().tab === "markup") {
+      useInspector.getState().setTab("properties");
+    }
+  }, []);
+
+  const inspectorContext: RightInspectorContext | undefined = useMemo(() => {
+    if (!loaded || lost || analytics || walk || playback) return undefined;
+    const tabs: { id: InspectorTab; label: string; count?: number }[] = [
+      { id: "properties", label: "Propriedades" },
+    ];
+    const totalMeasures = advancedCount + conventionalCount;
+    const showMarkupTab = workspace !== "present" && (markupOpen || markupCount > 0);
+    const showMeasureTab =
+      workspace !== "present" &&
+      (activeTool === "precision" || activeTool === "measure" || totalMeasures > 0);
+    const showSceneTab = workspace === "present";
+
+    if (showMarkupTab) tabs.push({ id: "markup", label: "Anotações", count: markupCount });
+    if (showMeasureTab) tabs.push({ id: "measurements", label: "Medições", count: totalMeasures });
+    if (showSceneTab) tabs.push({ id: "scene", label: "Cena", count: sceneCount });
+
+    const validTab = tabs.some((t) => t.id === inspectorTab) ? inspectorTab : "properties";
+
+    return {
+      activeTab: validTab,
+      onTabChange: (next) => {
+        if (next === "markup" && !markupOpen) setMarkupModel(loaded.id);
+        useInspector.getState().setTab(next);
+      },
+      tabs,
+      markupContent: showMarkupTab ? (
+        <MarkupPanel key={"markup-" + loaded.id} model={loaded.scenePackage} close={closeMarkupInspector} />
+      ) : undefined,
+      measurementsContent: showMeasureTab ? (
+        <MeasurementsInspector loaded={loaded.scenePackage} onFit={handleFrameIds} />
+      ) : undefined,
+      sceneContent: showSceneTab ? (
+        <PresentationSceneInspector key={"scene-inspector-" + loaded.id} />
+      ) : undefined,
+    };
+  }, [
+    loaded,
+    lost,
+    analytics,
+    walk,
+    playback,
+    workspace,
+    markupOpen,
+    markupCount,
+    activeTool,
+    advancedCount,
+    conventionalCount,
+    sceneCount,
+    inspectorTab,
+    closeMarkupInspector,
+    handleFrameIds,
+  ]);
+
+  const panelsVisible = !focusMode && !cleanPlayback && !walk;
+  const tabletOverlayOpen = panelsVisible && !isDesktopLayout && (leftOpen || rightOpen);
 
   return (
     <Tooltip.Provider delay={300}>
       <div className={`gg-app ${focusMode ? "gg-app--focus" : ""} ${workspace === "assembly" && loaded && !focusMode ? "gg-app--assembly" : ""}`}
         data-graphics-theme={visualMode ? modeProfile.theme : undefined}
         data-workspace={workspace}
-        data-analytics={analytics && !focusMode || undefined}>
-        {!focusMode && (
+        data-analytics={analytics && !focusMode || undefined} data-presentation-clean={cleanPlayback || undefined}>
+        {!focusMode && !cleanPlayback && (
           <ViewerTopbar
             modelName={loaded?.name}
             formatLabel={loaded ? (
@@ -1334,7 +1561,7 @@ export function Viewer() {
         <main className="gg-workspace" data-v07={analytics && !focusMode || undefined}
           data-v07-layout={quantities && !focusMode ? quantitiesLayout : undefined} data-v08={publication && !focusMode || undefined}>
           <Group orientation="horizontal" className="gg-panel-group">
-            {isDesktopLayout && !focusMode && leftOpen && (
+            {isDesktopLayout && panelsVisible && leftOpen && (
               <>
                 <Panel id="structure-panel" defaultSize={272} minSize={220} maxSize={400}
                   groupResizeBehavior="preserve-pixel-size" className="gg-resizable-panel">
@@ -1351,12 +1578,16 @@ export function Viewer() {
               groupResizeBehavior="preserve-relative-size" className="gg-resizable-panel gg-resizable-panel--viewport">
               {viewportSurface}
             </Panel>
-            {isDesktopLayout && !focusMode && rightOpen && (
+            {isDesktopLayout && panelsVisible && rightOpen && (
               <>
                 <Separator className="gg-resize-handle" aria-label={copy.panelResize} />
-                <Panel id="properties-panel" defaultSize={284} minSize={240} maxSize={420}
+                <Panel id="properties-panel" defaultSize={296} minSize={248} maxSize={420}
                   groupResizeBehavior="preserve-pixel-size" className="gg-resizable-panel">
-                  <RightPropertiesPanel onFrameIds={handleFrameIds} onClose={() => setRightOverride(false)} />
+                  <RightPropertiesPanel
+                    onFrameIds={handleFrameIds}
+                    onClose={() => setRightOverride(false)}
+                    inspector={inspectorContext}
+                  />
                 </Panel>
               </>
             )}
@@ -1367,15 +1598,19 @@ export function Viewer() {
               setRightOverride(false);
             }} />
           )}
-          {!focusMode && !isDesktopLayout && leftOpen && (
+          {panelsVisible && !isDesktopLayout && leftOpen && (
             <LeftHierarchyPanel
               onFrameIds={handleFrameIds}
               onOpenContextMenu={setContextMenu}
               onClose={() => setLeftOverride(false)}
             />
           )}
-          {!focusMode && !isDesktopLayout && rightOpen && (
-            <RightPropertiesPanel onFrameIds={handleFrameIds} onClose={() => setRightOverride(false)} />
+          {panelsVisible && !isDesktopLayout && rightOpen && (
+            <RightPropertiesPanel
+              onFrameIds={handleFrameIds}
+              onClose={() => setRightOverride(false)}
+              inspector={inspectorContext}
+            />
           )}
           {comparing && !focusMode && <ComparisonPanel key={comp.key} base={base} comparison={compared} state={comp} compact={compact}
             busy={Boolean(status) || secondary.busy} error={secondary.error} baseOnLeft={!reversed} onBase={() => inputRef.current?.click()}
@@ -1408,13 +1643,14 @@ export function Viewer() {
 
         {loaded && workspace === "assembly" && !focusMode && <AssemblyPanel />}
 
-        {loaded && !focusMode && !analytics && (
+        {loaded && !focusMode && !cleanPlayback && !walk && !analytics && (
           <MobileBottomSheet
             activeTab={mobileTab}
             onTabChange={setMobileTab}
             onFrameIds={handleFrameIds}
             onOpenContextMenu={setContextMenu}
             onClose={() => setMobileTab(null)}
+            inspector={inspectorContext}
           />
         )}
 

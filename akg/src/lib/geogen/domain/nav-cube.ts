@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from "three";
 import type { Vec3 } from "../../../features/viewer/scene/camera-state";
+import { toCad, type CadAxis } from "../inspection/sections.ts";
 
 export interface CubeAxisLabels {
   left: string;
@@ -16,6 +17,10 @@ export interface NavCubeStation {
   kind: 1 | 2 | 3;
   label: string;
   shortLabel?: string;
+  /** Primary CAD axis for face stations (kind === 1), determined by CAD face normal (never screen position) */
+  cadAxis?: CadAxis;
+  /** Sign along the CAD axis for face stations: +X (DIR), +Y (POS), +Z (SUP) are positive */
+  cadPolarity?: "positive" | "negative";
   /** Vertices in local Y-up cube coordinates inside [-1, 1]^3 */
   vertices: readonly Vec3[];
   /** Outward unit normal in local Y-up cube coordinates */
@@ -32,6 +37,8 @@ export interface ProjectedNavCubeFace {
   center: { x: number; y: number };
   depth: number;
   visible: boolean;
+  /** True when camera looks directly down this station's outward normal (within ~4 deg) */
+  active: boolean;
   shade: number;
   textMatrix?: string;
 }
@@ -131,12 +138,29 @@ export function buildNavCubeStations(axisLabels: CubeAxisLabels): NavCubeStation
         const kind = parts.length as 1 | 2 | 3;
         const n = new Vector3(x, y, z).normalize();
         const basis = buildFaceBasis(vector);
+        let cadAxis: CadAxis | undefined;
+        let cadPolarity: "positive" | "negative" | undefined;
+        if (kind === 1) {
+          const [cx, cy, cz] = toCad(vector);
+          if (cx !== 0) {
+            cadAxis = "X";
+            cadPolarity = cx > 0 ? "positive" : "negative";
+          } else if (cy !== 0) {
+            cadAxis = "Y";
+            cadPolarity = cy > 0 ? "positive" : "negative";
+          } else if (cz !== 0) {
+            cadAxis = "Z";
+            cadPolarity = cz > 0 ? "positive" : "negative";
+          }
+        }
         stations.push({
           id: vector.join(","),
           vector,
           kind,
           label: parts.join(" · "),
           shortLabel: kind === 1 ? shortMap[vector.join(",")] ?? parts[0].slice(0, 3).toUpperCase() : undefined,
+          cadAxis,
+          cadPolarity,
           vertices: buildStationPolygon(vector),
           normal: [n.x, n.y, n.z],
           tangentU: basis?.tangentU,
@@ -188,6 +212,7 @@ export function projectNavCube(
 
     _n.set(station.normal[0], station.normal[1], station.normal[2]).applyQuaternion(_invQ);
     const visible = _n.z > 0.015;
+    const active = station.kind === 1 && _n.z > 0.9975;
     const light = Math.max(0, Math.min(1, 0.35 + 0.65 * Math.max(0, _n.dot(_lightDir))));
 
     let textMatrix: string | undefined;
@@ -210,6 +235,7 @@ export function projectNavCube(
       center,
       depth,
       visible,
+      active,
       shade: light,
       textMatrix,
     };

@@ -14,6 +14,7 @@ export function SectionOptions({ onFit }: { onFit: () => void }) {
   const unit = useInspection((state) => state.unit);
   const bounds = useInspection((state) => state.bounds);
   const warnings = useInspection((state) => state.warnings);
+  const tool = useInspection((state) => state.tool);
   const slot = usePresentation((state) => state.active);
   const layout = usePresentation((state) => state.layout);
   const selected = useViewerStore((state) => state.selectedIds);
@@ -35,9 +36,17 @@ export function SectionOptions({ onFit }: { onFit: () => void }) {
   }
   const [first, last] = rangeOnAxis(selection, axis);
   const state = useInspection.getState();
+  const activeCount = appearance.planes.filter((item) => item.enabled).length;
   const positionM = (value: number) => {
     if (Number.isFinite(value)) state.patchPlane(slot, axis, { positionM: Math.max(min, Math.min(max, value)) });
   };
+
+  function togglePlane(enabled: boolean) {
+    state.patchPlane(slot, axis, { enabled });
+    if (enabled && (tool === "selection" || tool === "navigate")) {
+      state.setTool("sections");
+    }
+  }
 
   return (
     <>
@@ -45,19 +54,44 @@ export function SectionOptions({ onFit }: { onFit: () => void }) {
       {(layout !== "single" || !sections.shared) && <div className="gg-v05-checks">
         <label><input type="checkbox" checked={sections.shared} onChange={(event) => state.setShared(slot, event.currentTarget.checked)} />{v06.share}</label>
       </div>}
-      <div className="gg-v05-actions" role="group" aria-label="Eixos dos planos de corte">
-        {cadAxes.map((name) => (
-          <button type="button" key={name} className="gg-btn gg-btn--secondary" aria-label={v06.plane + " " + name}
-            aria-pressed={axis === name} onClick={() => setAxis(name)}>
-            {name}{appearance.planes.find((item) => item.axis === name)?.enabled && <span aria-hidden="true"> ·</span>}
-          </button>
-        ))}
+      <div className="gg-v05-actions akg-section-axes" role="group" aria-label="Eixos dos planos de corte">
+        {cadAxes.map((name) => {
+          const isEnabled = appearance.planes.find((item) => item.axis === name)?.enabled;
+          return (
+            <button
+              type="button"
+              key={name}
+              className="gg-btn gg-btn--secondary akg-axis-pill"
+              data-axis={name}
+              data-enabled={isEnabled || undefined}
+              aria-label={v06.plane + " " + name}
+              aria-pressed={axis === name}
+              onClick={() => setAxis(name)}
+            >
+              <span className={`akg-axis-dot akg-axis-dot--${name.toLowerCase()}`} aria-hidden="true" />
+              <span>{name}</span>
+              {isEnabled && <span className="akg-axis-pill__state" aria-hidden="true">·</span>}
+            </button>
+          );
+        })}
       </div>
       <div className="gg-v05-checks">
-        <label><input type="checkbox" checked={plane.enabled} onChange={(event) => state.patchPlane(slot, axis, { enabled: event.currentTarget.checked })} />{v06.cut} {axis}</label>
+        <label><input type="checkbox" checked={plane.enabled} onChange={(event) => togglePlane(event.currentTarget.checked)} />{v06.cut} {axis}</label>
         <label><input type="checkbox" checked={plane.flipped} onChange={(event) => state.patchPlane(slot, axis, { flipped: event.currentTarget.checked })} />{v06.flip}</label>
         <label><input type="checkbox" checked={plane.gizmo} onChange={(event) => state.patchPlane(slot, axis, { gizmo: event.currentTarget.checked })} />{v06.gizmo}</label>
       </div>
+      {activeCount > 0 && (
+        <div className="gg-v05-actions">
+          <button
+            type="button"
+            className="gg-btn gg-btn--secondary gg-btn--xs"
+            aria-pressed={tool === "sections"}
+            onClick={() => state.setTool(tool === "sections" ? "selection" : "sections")}
+          >
+            {tool === "sections" ? "Manipulação na vista ativa" : "Manipular plano na vista"}
+          </button>
+        </div>
+      )}
       <label>{v06.position} ({unit})
         <input aria-label={v06.position + " " + axis} type="range" min={min * scale} max={max * scale} step="any"
           value={plane.positionM * scale} disabled={max <= min} onChange={(event) => positionM(event.currentTarget.valueAsNumber / scale)}

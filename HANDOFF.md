@@ -1,9 +1,48 @@
 # AKG — handoff
 
-- **Versão** `0.15.0` · Product Identity, Design System & Architectural Experience
-- **Data** 04/12/2026
-- **Branch** `feat/v0.15-akg-product-experience`, a partir de `feat/v0.15-interaction-precision-engine` (`4c3be5a`)
+- **Versão** `0.15.1` · Architectural Toolkit (UI/UX Integration)
+- **Data** 05/12/2026
+- **Branch** `feat/v0.15.1-spatial-navigation-collision`, a partir de `f9e5dc7`
 - **Responsável pelas decisões** Fernando Braga
+
+## Advanced Spatial Navigation · V0.15.1
+
+O HUD do Gemini oferece Livre e No piso. O índice transitório compartilha o BVH por geometria e mantém a identidade das ocorrências. A cápsula trabalha em metros do modelo, com piso, gravidade, varredura conservadora, deslizamento, degraus e recuperação. A escala é confirmada antes de preparar as colisões. Cortes visuais mantêm obstáculos, e regiões incompletas interrompem o avanço ao perder apoio residente.
+
+Lint, tipos, 149 testes, build normal e estático passaram. O smoke Chrome, a regressão dos formatos e as métricas estão no [relatório](docs/v0151/WALK_COLLISION_TEST_REPORT.md). A [fixture](docs/v0151/fixtures/walk-lab.glb) e o [guia de Walk](docs/v0151/WALK_NAVIGATION.md) servem para homologação. Próxima etapa de verificação em tablet físico e arquivos autorizados, com atenção a escadas estreitas, vistas carregadas por região e orçamento de consulta em malhas densas.
+
+
+## Integração UI/UX da V0.15.1 — Architectural Toolkit (Antigravity · 05/12/2026)
+
+As superfícies funcionais implementadas pelo Codex na V0.15.1 (`Markup`, `Barra de Precisão + Medições Persistidas`, `Walk livre`, `Presentation Editor + Playback` e `Estado Editável`) foram integradas à identidade visual aprovada da V0.15.0 (**AKG — Architecture, Knowledge & Geometry** · **Seção Triádica** · Geist/Geist Mono · paleta mineral XYZ · temas Claro/Escuro/Blueprint) sem alterar engine geométrica, importadores, picking/snapping/medição, schemas (`akg-editable-project` v1 / JSON V1), referências espaciais, matemática do Walk, restauração de Playback ou `GeoGenExporter`:
+
+- **Inspetor Lateral Direito Contextual (`inspector-store.ts`, `viewer-panels.tsx`, `viewer.tsx`):** `RightPropertiesPanel` e `MobileBottomSheet` passaram a suportar abas contextuais (`Propriedades | Anotações | Medições | Cena`), permitindo voltar a `Propriedades` do elemento 3D a qualquer momento. Em viewports `< 1024 px`, trocas automáticas de contexto não forçam a abertura do drawer overlay com scrim sobre a viewport.
+- **Markup & Overlays 3D (`markup-panel.tsx`, `spatial-annotations.ts`, `inspection-overlay.ts`, `inspection-scene.ts`):** painel flutuante substituído por **Barra Compacta de Criação** acima do dock inferior + **Inspetor de Anotações** na lateral direita (busca, filtros, cards numerados, detalhes exibidos somente quando há seleção, swatches de `24 × 24 px`). Na cena 3D, anotações não selecionadas usam pinos numerados compactos com distinção de status (`Aberto` / `Em revisão` / `Resolvido`) e apenas o item selecionado expande pílula em camada SVG superior; Walk e Playback mantêm pinos limpos. Agrupamento de 6 px preservado (**33 nós SVG** com 1.000 markups).
+- **Barra de Precisão & Medições (`precision-panel.tsx`, `measurements-inspector.tsx`, `viewer-toolbar.tsx`):** drawer de ~330 px reduzido para faixa horizontal compacta (~76 px) com snaps roláveis, `Unidade` fixada sem recorte, `Configurações` em popover `@base-ui/react/popover`, seletor direto de modos no botão `Medir` e registros persistidos no inspetor lateral `Medições` (com `ΔXYZ` formatado na unidade ativa e distinção clara entre pose original/ativa/histórica).
+- **AKG Walk HUD (`walk-controls.tsx`):** painéis laterais e `.gg-axes` recolhem automaticamente durante o Walk e restauram ao sair. Desktop usa badge de telemetria (`H · vel · FOV`), retícula central discreta, `Posição e ajustes` em popover, barra compacta de salvar vista/sair e legenda de teclado no rodapé (sem botões direcionais textuais). Dispositivos touch exibem pad direcional virtual + `Subir`/`Descer` no canto inferior esquerdo conectados ao loop contínuo `touch.current` + `akg-walk-step`. Nenhum controle falso de Grounded Walk foi exibido; contrato de evolução documentado em [WALK_COLLISION_UI_HANDOFF.md](WALK_COLLISION_UI_HANDOFF.md).
+- **AKG Presentation (`presentation-panel.tsx`):** editor dividido em **Storyboard horizontal inferior** (cartões numerados com projeção, duração e transição, sem miniaturas fabricadas) + **Inspetor `Cena`** na lateral direita; player centralizado na reprodução com barra de progresso, seletor de cena, alternância ao vivo de `Limpa` e fade suave após inatividade.
+- **Navigation Cube & Legibilidade (`globals.css`):** botões da barra do cubo ajustados para `≥ 24 × 24 px` (WCAG 2.5.8) sem alterar orientação espacial; fundo claro da viewport refinado de `#deddd7` para `#d5d4cd` sem modificar materiais dos modelos.
+- **Validação local (05/12/2026 em `akg/`):** `npm run typecheck` (0 erros), `npm run lint` (0 erros/avisos), `npm run test` (**137/137**), `npm run build`, `GEOGEN_STATIC_EXPORT=1 npm run build`, `npm run test:v0151` (**0 violações Axe WCAG 2.2 AA**, **33 nós SVG** em 1.000 markups), `npm run test:v015`, `npm run test:v014`, `npm run test:v0914` e `node scripts/verify-v0151-ux.mjs` (**7 resoluções** `1920×1080` a `375×812` nos temas Claro e Escuro, 0 overflow, 0 sobreposição de dock, 0 violações Axe em 6 auditorias). Evidências Antes × Depois e relatório completo em [UI_UX_REPORT_V0151.md](UI_UX_REPORT_V0151.md) e `docs/v0151/evidence/ux/`.
+
+**Próxima etapa:** homologação visual por Fernando Braga (desktop, notebook e tablet físico/stylus — emulação Playwright não substitui dispositivo físico), autorização para merge/push, e implementação futura de **Walk com colisão / Grounded Walk** pelo Codex usando [WALK_COLLISION_UI_HANDOFF.md](WALK_COLLISION_UI_HANDOFF.md). Push, merge e deploy permanecem pendentes de autorização.
+
+## Entrega V0.15.1 (Engenharia Codex)
+
+Anotações, medições avançadas e sequências Apresentar persistem no estado editável do projeto, com importação e exportação JSON. Walk livre salva a pose em Vistas. Precisão reúne os controles em uma faixa horizontal acima dos modos de operação. A implementação parte de `akg/`, diretório de aplicação consolidado na V0.15.0. O nome interno do pacote e os contratos históricos continuam ativos.
+
+Validação local concluída com lint, tipos, 137 testes, build normal e estático, smoke V0.15.1 e regressões V0.15, V0.14 e V0.9.14. A matriz de interface cobriu sete resoluções, incluindo tablet emulado. O [relatório técnico](docs/v0151/TECHNICAL_REPORT.md) detalha testes, evidências e limitações. O [handoff para Gemini](UI_UX_HANDOFF_V0151.md) descreve as superfícies de edição e os cenários de homologação. Os próximos trabalhos são a homologação física e as fundações de BIM e quantitativos da V0.15.2.
+
+## Reorganização das toolbars CAD, Painel de Precisão e Auditoria Espacial (Antigravity · 05/12/2026)
+
+Após a homologação manual da V0.15.0 em `main`, o menu genérico **Inspeção espacial** foi removido e a interação CAD + orientação espacial do viewport foi reorganizada sem alterar parsers, `ModelData`, importadores, cache, instanciamento, algoritmos de precisão/seleção ou `GeoGenExporter`:
+
+- **Toolbar superior (`viewport-tools.tsx`):** `Vistas · Filtros · Exibição | Cortes · Captura · Resumo` com menus dedicados para **Cortes** (`section-options.tsx`, com ponto indicador de corte ativo e seletores `X/Y/Z` coloridos) e **Captura** (`technical-options.tsx`, reunindo PNG técnico, PNG limpo e documentação JSON V1).
+- **Toolbar inferior CAD (`viewer-toolbar.tsx`):** `Navegação` (`Orbitar`, `Deslocar`, `Zoom ±`, `Enquadrar`, `Redefinir`) + `Seleção` (`Selecionar`, `Retangular`, `Múltipla`) + `Medir` + `GeoGen · Explodir` (por capacidade), com **barra contextual de seleção** progressiva acima da barra inferior quando há seleção ativa (`+ Adicionar`, `− Remover`, `Inverter`, `Na vista`, `Enquadrar`, `Isolar`, `Ocultar`, `Limpar`).
+- **Painel de Precisão retrátil (`precision-panel.tsx`):** aba inferior esquerda estilo *Rhino Osnap* (`Precisão · OSNAP N`) que expande sem iniciar medição automaticamente e unifica a configuração de OSNAP em uma única interface (5 grupos: Medição sessão/convencional, 8 Snaps geométricos, Tracking Eixos/Paralela, Restrição Orto e Configurações/histórico com `ΔXYZ` colorido por eixo).
+- **Auditoria e correção espacial (`spatial-colors.ts`, `cad-axes-helper.ts`, `nav-cube.ts`, `navigation-cube.tsx`, `viewport.tsx`):** confirmou-se que os importadores (`sourceFrameToModel`), `toCad`, `axisNormals`, `PrecisionFrame` e `camera-state` (`top` com `+X` direita, `+Y` cima, `+Z` observador) já eram consistentes; a inversão visual de Y/Z e o eixo apontando para baixo na vista superior vinham do `<axesHelper>` nativo Y-up do Three.js, substituído por `createCadAxesObject` alinhado a `axisNormals`. A paleta mineral XYZ foi centralizada entre Navigation Cube por normal CAD (`DIR/ESQ=X`, `POS/FRT=Y`, `SUP/INF=Z`), legenda `.gg-axes`, eixos na origem e overlays (`inspection-overlay.ts`).
+- **Validação (05/12/2026 em `akg/`):** `npm run lint` (0 erros/avisos), `npm run typecheck` (0 erros), `npm run test` (**134/134**, incluindo 5 testes espaciais assimétricos em `tests/v015-spatial-orientation.test.mjs`), `npm run build`, `GEOGEN_STATIC_EXPORT=1 npm run build`, `node scripts/verify-v015-ux.mjs` (**18 capturas** em `docs/v015/evidence/redesign/`, **7 resoluções** `1920×1080` a `375×812` com `0 px` overflow e `0` sobreposições, **11 auditorias `axe-core`** com `0` violações), `npm run test:v015`, `npm run test:v014` e `npm run test:v0914`. Relatório detalhado e comparação Antes × Depois em [UI_UX_REPORT_V015.md](UI_UX_REPORT_V015.md#8-cad-toolbar-redesign--spatial-orientation-refinement-05122026--featv015-cad-toolbar-spatial).
+
+**Próxima etapa:** revisão humana das 18 evidências em `docs/v015/evidence/redesign/`, autorização para merge/push na `main`, atualização dos seletores de scripts legados (`verify-v06`..`v013`) quando necessário e homologação em tablet físico/stylus na V0.16. Push, merge e deploy permanecem pendentes de autorização.
 
 ## Integração visual, aprovação da marca e refinamento final AKG V0.15.0 (Antigravity)
 

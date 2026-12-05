@@ -37,12 +37,14 @@ export interface PngOptions {
   transparent: boolean;
   background: string;
   technical?: TechnicalOptions;
+  markups?: boolean;
   decorate?: (ctx: CanvasRenderingContext2D, width: number, height: number, camera: import("three").Camera, slot: number) => void;
 }
 
 export interface CameraAccess {
   pose: (slot: number) => CameraPose | null;
   apply: (pose: CameraPose) => void;
+  transition: (pose: CameraPose) => void;
   applySlot: (slot: number, pose: CameraPose) => void;
   preset: (preset: ViewPreset) => void;
   direction: (direction: Vec3, projection?: Projection) => void;
