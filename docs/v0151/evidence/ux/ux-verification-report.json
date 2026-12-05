@@ -1,0 +1,108 @@
+{
+  "viewports": [
+    {
+      "name": "1440x900 Light",
+      "status": "pass"
+    },
+    {
+      "name": "1440x900 Dark",
+      "status": "pass"
+    },
+    {
+      "name": "desktop-1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "touch": false,
+      "theme": "light",
+      "status": "pass"
+    },
+    {
+      "name": "notebook-1366x768",
+      "width": 1366,
+      "height": 768,
+      "touch": false,
+      "theme": "light",
+      "status": "pass"
+    },
+    {
+      "name": "notebook-1280x720",
+      "width": 1280,
+      "height": 720,
+      "touch": false,
+      "theme": "dark",
+      "status": "pass"
+    },
+    {
+      "name": "tablet-landscape-1024x768",
+      "width": 1024,
+      "height": 768,
+      "touch": true,
+      "theme": "dark",
+      "status": "pass"
+    },
+    {
+      "name": "tablet-portrait-768x1024",
+      "width": 768,
+      "height": 1024,
+      "touch": true,
+      "theme": "light",
+      "status": "pass"
+    },
+    {
+      "name": "mobile-375x812",
+      "width": 375,
+      "height": 812,
+      "touch": true,
+      "theme": "dark",
+      "status": "pass"
+    }
+  ],
+  "cubeTargets": [
+    {
+      "label": "Vista inicial",
+      "w": 24,
+      "h": 24
+    },
+    {
+      "label": "Girar 90° anti-horário",
+      "w": 24,
+      "h": 24
+    },
+    {
+      "label": "Girar 90° horário",
+      "w": 24,
+      "h": 24
+    },
+    {
+      "label": "Persp. Alternar projeção perspectiva/ortográfica (Perspectiva)",
+      "w": 35,
+      "h": 24
+    }
+  ],
+  "audits": [
+    {
+      "label": "1440x900-markup-light",
+      "violations": []
+    },
+    {
+      "label": "1440x900-walk-light",
+      "violations": []
+    },
+    {
+      "label": "1440x900-presentation-playback-light",
+      "violations": []
+    },
+    {
+      "label": "1440x900-dark-markup",
+      "violations": []
+    },
+    {
+      "label": "notebook-1366x768",
+      "violations": []
+    },
+    {
+      "label": "tablet-landscape-1024x768",
+      "violations": []
+    }
+  ]
+}

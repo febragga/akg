@@ -370,8 +370,11 @@ export class InspectionScene {
       }
     }
     if (captureMarkups ?? !technical) {
+      const walking = Boolean(useToolkit.getState().walk);
       marks.push(...markupMarks(editable.project?.markups ?? [], this.model.objectByComponentId, camera, width, height,
-        planes, visible, playback ? new Set(playback.markupIds) : null, technical || marksOnly ? null : editable.selected));
+        planes, visible, playback ? new Set(playback.markupIds) : null,
+        technical || marksOnly || playback || walking ? null : editable.selected,
+        Boolean(technical || marksOnly)));
     }
     return marks;
   }

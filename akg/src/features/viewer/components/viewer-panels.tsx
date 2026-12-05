@@ -1,9 +1,10 @@
 "use client";
 
 import { componentIdentity, componentLabel } from "../../../lib/geogen/domain/component-identity.ts";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Drawer } from "vaul";
 import dynamic from "next/dynamic";
+import type { InspectorTab } from "../state/inspector-store";
 import {
   computeVisibilityState,
   type ComponentRecord,
@@ -1797,13 +1798,32 @@ export function LeftHierarchyPanel({
   );
 }
 
+export interface RightInspectorContext {
+  activeTab: InspectorTab;
+  onTabChange: (tab: InspectorTab) => void;
+  tabs: { id: InspectorTab; label: string; count?: number }[];
+  markupContent?: ReactNode;
+  measurementsContent?: ReactNode;
+  sceneContent?: ReactNode;
+}
+
 export function RightPropertiesPanel({
   onFrameIds,
   onClose,
+  inspector,
 }: {
   onFrameIds: (ids: string[]) => void;
   onClose: () => void;
+  inspector?: RightInspectorContext;
 }) {
+  const activeTab: InspectorTab = inspector?.activeTab ?? "properties";
+  const showTabs = Boolean(inspector && inspector.tabs.length > 1);
+  const titleByTab: Record<InspectorTab, string> = {
+    properties: copy.panelProperties,
+    markup: "Anotações",
+    measurements: "Medições",
+    scene: "Cena",
+  };
   return (
     <section
       className="gg-drawer gg-drawer--right"
@@ -1811,10 +1831,37 @@ export function RightPropertiesPanel({
     >
       <PanelHeader
         icon={<SlidersIcon size={15} strokeWidth={1.75} />}
-        title={copy.panelProperties}
+        title={showTabs ? titleByTab[activeTab] : copy.panelProperties}
         onClose={onClose}
       />
-      <PropertiesContent onFrameIds={onFrameIds} />
+      {showTabs && inspector && (
+        <div className="akg-inspector-tabs" role="tablist" aria-label="Inspetor contextual">
+          {inspector.tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              className="akg-inspector-tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => inspector.onTabChange(tab.id)}
+            >
+              <span>{tab.label}</span>
+              {typeof tab.count === "number" && tab.count > 0 && (
+                <span className="akg-inspector-tab__count gg-mono gg-tabular">{tab.count}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      {activeTab === "markup" && inspector?.markupContent ? (
+        inspector.markupContent
+      ) : activeTab === "measurements" && inspector?.measurementsContent ? (
+        inspector.measurementsContent
+      ) : activeTab === "scene" && inspector?.sceneContent ? (
+        inspector.sceneContent
+      ) : (
+        <PropertiesContent onFrameIds={onFrameIds} />
+      )}
     </section>
   );
 }
@@ -1825,13 +1872,17 @@ export function MobileBottomSheet({
   onFrameIds,
   onOpenContextMenu,
   onClose,
+  inspector,
 }: {
   activeTab: "structure" | "properties" | null;
   onTabChange: (tab: "structure" | "properties") => void;
   onFrameIds: (ids: string[]) => void;
   onOpenContextMenu?: (state: ContextMenuState) => void;
   onClose: () => void;
+  inspector?: RightInspectorContext;
 }) {
+  const inspectorTab: InspectorTab = inspector?.activeTab ?? "properties";
+  const showInspectorSubtabs = activeTab === "properties" && Boolean(inspector && inspector.tabs.length > 1);
   return (
     <Drawer.Root
       open={Boolean(activeTab)}
@@ -1880,9 +1931,34 @@ export function MobileBottomSheet({
               <CloseIcon size={16} strokeWidth={1.75} />
             </button>
           </div>
+          {showInspectorSubtabs && inspector && (
+            <div className="akg-inspector-tabs akg-inspector-tabs--sheet" role="tablist" aria-label="Inspetor contextual">
+              {inspector.tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  className="akg-inspector-tab"
+                  aria-selected={inspectorTab === tab.id}
+                  onClick={() => inspector.onTabChange(tab.id)}
+                >
+                  <span>{tab.label}</span>
+                  {typeof tab.count === "number" && tab.count > 0 && (
+                    <span className="akg-inspector-tab__count gg-mono gg-tabular">{tab.count}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="gg-bottom-sheet__content">
             {activeTab === "structure" ? (
               <StructureContent onFrameIds={onFrameIds} onOpenContextMenu={onOpenContextMenu} />
+            ) : inspectorTab === "markup" && inspector?.markupContent ? (
+              inspector.markupContent
+            ) : inspectorTab === "measurements" && inspector?.measurementsContent ? (
+              inspector.measurementsContent
+            ) : inspectorTab === "scene" && inspector?.sceneContent ? (
+              inspector.sceneContent
             ) : (
               <PropertiesContent onFrameIds={onFrameIds} />
             )}

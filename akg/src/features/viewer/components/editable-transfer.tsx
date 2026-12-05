@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { editableLimits } from "../state/editable-project";
 import { useEditable } from "../state/editable-store";
 import { downloadFile } from "./download-file";
+import { DownloadIcon, UploadIcon } from "./icons";
 
 export function exportEditableProject() {
   const project = useEditable.getState().project;
@@ -13,26 +14,40 @@ export function exportEditableProject() {
 export function EditableTransfer() {
   const picker = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
-  return <>
-    <div className="akg-toolkit-actions">
-      <button type="button" onClick={exportEditableProject}>Exportar estado JSON</button>
-      <button type="button" onClick={() => picker.current?.click()}>Importar estado JSON</button>
-      <input ref={picker} type="file" hidden accept=".json,application/json" onChange={async (event) => {
-        const file = event.currentTarget.files?.[0];
-        event.currentTarget.value = "";
-        if (!file) return;
-        const scope = useEditable.getState().project?.scope;
-        try {
-          if (file.size > editableLimits.bytes) throw new Error("Estado editável acima de 3 MiB.");
-          const text = await file.text();
-          if (scope !== useEditable.getState().project?.scope) throw new Error("O modelo mudou durante a leitura.");
-          useEditable.getState().importText(text);
-          setMessage("Registros importados.");
-        } catch (error) {
-          setMessage(error instanceof Error ? error.message : "Falha na importação.");
-        }
-      }} />
+  return (
+    <div className="akg-transfer-block">
+      <div className="akg-toolkit-actions">
+        <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs" onClick={exportEditableProject}>
+          <DownloadIcon size={13} strokeWidth={1.75} aria-hidden="true" />
+          <span>Exportar estado JSON</span>
+        </button>
+        <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs" onClick={() => picker.current?.click()}>
+          <UploadIcon size={13} strokeWidth={1.75} aria-hidden="true" />
+          <span>Importar estado JSON</span>
+        </button>
+        <input
+          ref={picker}
+          type="file"
+          hidden
+          accept=".json,application/json"
+          onChange={async (event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (!file) return;
+            const scope = useEditable.getState().project?.scope;
+            try {
+              if (file.size > editableLimits.bytes) throw new Error("Estado editável acima de 3 MiB.");
+              const text = await file.text();
+              if (scope !== useEditable.getState().project?.scope) throw new Error("O modelo mudou durante a leitura.");
+              useEditable.getState().importText(text);
+              setMessage("Registros importados.");
+            } catch (error) {
+              setMessage(error instanceof Error ? error.message : "Falha na importação.");
+            }
+          }}
+        />
+      </div>
+      {message && <p className="akg-transfer-status" role="status">{message}</p>}
     </div>
-    {message && <p role="status">{message}</p>}
-  </>;
+  );
 }

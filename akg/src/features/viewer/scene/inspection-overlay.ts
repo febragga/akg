@@ -42,7 +42,14 @@ export interface Mark {
   end?: ScreenPoint;
   label?: string;
   kind: "measure" | "candidate" | "id" | "gizmo" | "markup";
-  markup?: { type: "point" | "leader" | "arrow" | "review"; color: string; resolved: boolean; selected: boolean };
+  markup?: {
+    type: "point" | "leader" | "arrow" | "review";
+    color: string;
+    status?: "open" | "review" | "resolved";
+    resolved: boolean;
+    selected: boolean;
+    index?: number;
+  };
   snap?: SnapSymbol;
   acquired?: boolean;
   guide?: ScreenGuide;
@@ -53,7 +60,6 @@ export interface Mark {
 const ns = "http://www.w3.org/2000/svg";
 const font = "600 11px ui-monospace, 'Geist Mono', Menlo, Consolas, monospace";
 const plateBg = "#122638";
-const plateBorder = "rgba(181, 218, 242, 0.36)";
 const screenPad = 4;
 
 interface OverlayPalette {
@@ -64,35 +70,63 @@ interface OverlayPalette {
   snap: string;
   snapAcquired: string;
   snapFill: string;
+  plateBg: string;
+  plateBorder: string;
+  plateInk: string;
+  reviewRing: string;
+  resolvedRing: string;
   axis: Record<"X" | "Y" | "Z", string>;
 }
 
 const LIGHT_PALETTE: OverlayPalette = {
   primary: "#143c59",
   clearance: "#9a4f0a",
-  halo: "rgba(255, 255, 255, 0.9)",
-  haloWarm: "rgba(255, 248, 235, 0.92)",
+  halo: "rgba(253, 253, 251, 0.94)",
+  haloWarm: "rgba(255, 248, 235, 0.94)",
   snap: "#0d5278",
   snapAcquired: "#a84c08",
   snapFill: "rgba(255, 255, 255, 0.72)",
+  plateBg: "rgba(253, 253, 251, 0.94)",
+  plateBorder: "rgba(36, 102, 139, 0.34)",
+  plateInk: "#1d2226",
+  reviewRing: "#b45309",
+  resolvedRing: "#1f7a4c",
   axis: SPATIAL_PALETTES.light.axis,
 };
 
 const DARK_PALETTE: OverlayPalette = {
   primary: "#89c8fa",
   clearance: "#fbbf24",
-  halo: "rgba(12, 13, 14, 0.88)",
-  haloWarm: "rgba(24, 18, 8, 0.9)",
+  halo: "rgba(12, 13, 14, 0.9)",
+  haloWarm: "rgba(24, 18, 8, 0.92)",
   snap: "#93d2ff",
   snapAcquired: "#fcd34d",
   snapFill: "rgba(12, 13, 14, 0.72)",
+  plateBg: "rgba(18, 22, 26, 0.92)",
+  plateBorder: "rgba(181, 218, 242, 0.34)",
+  plateInk: "#f1f5f9",
+  reviewRing: "#fbbf24",
+  resolvedRing: "#4ade80",
   axis: SPATIAL_PALETTES.dark.axis,
 };
 
 const BLUEPRINT_PALETTE: OverlayPalette = {
   ...DARK_PALETTE,
+  plateBg: "rgba(16, 46, 80, 0.94)",
+  plateBorder: "rgba(188, 223, 255, 0.42)",
+  plateInk: "#eaf4ff",
   axis: SPATIAL_PALETTES.blueprint.axis,
 };
+
+function inkForHex(hex: string): string {
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return "#ffffff";
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.62 ? "#111315" : "#ffffff";
+}
 
 function resolvePalette(svg: SVGSVGElement): OverlayPalette {
   const theme: SpatialTheme = resolveSpatialTheme(svg);
@@ -337,6 +371,7 @@ export function paintSvg(svg: SVGSVGElement, marks: Mark[], width: number, heigh
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   const palette = resolvePalette(svg);
   const fragment = document.createDocumentFragment();
+  const labelLayer = document.createDocumentFragment();
   for (const { mark, box, label } of layoutLabels(marks, width, height, (text) => text.length * 6.45)) {
     const { start, end, kind, snap, acquired, guide, measureType, accuracy } = mark;
     const isClearance = measureType === "clearance";
@@ -346,21 +381,65 @@ export function paintSvg(svg: SVGSVGElement, marks: Mark[], width: number, heigh
     if (guide) drawGuide(fragment, guide, palette);
 
     if (mark.markup) {
-      const { type, selected, resolved } = mark.markup;
-      const opacity = resolved && !selected ? 0.58 : 1;
-      const group = node("g", { "data-markup": type, opacity });
-      const stroke = selected ? 2.7 : 1.8;
-      const outline = { fill: "none", stroke: lineColor, "stroke-width": stroke, "stroke-linecap": "round" };
+      const { type, selected, resolved, status, index } = mark.markup;
+      const opacity = resolved && !selected ? 0.62 : 1;
+      const group = node("g", { "data-markup": type, "data-status": status ?? (resolved ? "resolved" : "open"), opacity });
+      const stroke = selected ? 2.4 : 1.75;
+      const outline = { fill: "none", stroke: lineColor, "stroke-width": stroke, "stroke-linecap": "round", "stroke-linejoin": "round" };
+      const badgePt = end && (type === "leader" || type === "arrow") ? (type === "leader" ? end : start) : start;
       if (end) {
-        group.append(node("line", { x1: start.x, y1: start.y, x2: end.x, y2: end.y, stroke: haloColor, "stroke-width": 4 }));
+        group.append(node("line", { x1: start.x, y1: start.y, x2: end.x, y2: end.y, stroke: haloColor, "stroke-width": 4.2, "stroke-linecap": "round" }));
         group.append(node("line", { ...outline, x1: start.x, y1: start.y, x2: end.x, y2: end.y }));
-        if (type === "arrow") group.append(node("polyline", { ...outline, points: arrowTip(start, end).map((p) => p.x + "," + p.y).join(" ") }));
+        if (type === "arrow") {
+          const tipPts = arrowTip(start, end).map((p) => p.x + "," + p.y).join(" ");
+          group.append(node("polyline", { fill: "none", stroke: haloColor, "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round", points: tipPts }));
+          group.append(node("polyline", { ...outline, points: tipPts }));
+        } else if (type === "leader") {
+          group.append(node("circle", { cx: start.x, cy: start.y, r: 3.2, fill: haloColor, stroke: lineColor, "stroke-width": 1.8 }));
+        }
+      }
+      const badgeR = selected ? 10.5 : 9;
+      if (selected) {
+        group.append(node("circle", {
+          cx: badgePt.x, cy: badgePt.y, r: badgeR + 3.5,
+          fill: "none", stroke: lineColor, "stroke-width": 1.6, opacity: 0.55,
+        }));
+      }
+      if (status === "review") {
+        group.append(node("circle", {
+          cx: badgePt.x, cy: badgePt.y, r: badgeR + 2.2,
+          fill: "none", stroke: palette.reviewRing, "stroke-width": 1.6, "stroke-dasharray": "3 2",
+        }));
       }
       if (type === "review") {
-        const points = [[0,-6],[6,0],[0,6],[-6,0]].map(([x,y]) => (start.x+x) + "," + (start.y+y)).join(" ");
-        group.append(node("polygon", { ...outline, points, fill: haloColor }));
-      } else if (type !== "arrow") {
-        group.append(node("circle", { ...outline, cx: start.x, cy: start.y, r: selected ? 5 : 3.5, fill: haloColor }));
+        const d = badgeR + 1.5;
+        const pts = [[0, -d], [d, 0], [0, d], [-d, 0]].map(([x, y]) => (badgePt.x + x) + "," + (badgePt.y + y)).join(" ");
+        group.append(node("polygon", { points: pts, fill: lineColor, stroke: haloColor, "stroke-width": 2 }));
+      } else {
+        group.append(node("circle", { cx: badgePt.x, cy: badgePt.y, r: badgeR, fill: lineColor, stroke: haloColor, "stroke-width": 2 }));
+      }
+      if (index !== undefined) {
+        const num = node("text", {
+          x: badgePt.x,
+          y: badgePt.y + 3.4,
+          "text-anchor": "middle",
+          fill: inkForHex(lineColor),
+          "font-size": index > 99 ? 8 : 9.5,
+          "font-weight": 700,
+          "font-family": "var(--gg-font-mono, ui-monospace, monospace)",
+        });
+        num.textContent = String(index);
+        group.append(num);
+      }
+      if (resolved) {
+        group.append(node("circle", {
+          cx: badgePt.x + badgeR * 0.72,
+          cy: badgePt.y - badgeR * 0.72,
+          r: 3.4,
+          fill: palette.resolvedRing,
+          stroke: haloColor,
+          "stroke-width": 1.2,
+        }));
       }
       fragment.append(group);
     } else if (end) {
@@ -397,29 +476,32 @@ export function paintSvg(svg: SVGSVGElement, marks: Mark[], width: number, heigh
     }
 
     if (box && label) {
-      fragment.append(node("rect", {
-        x: box.x, y: box.y, width: box.w, height: 19, rx: 3,
-        fill: plateBg, stroke: plateBorder, "stroke-width": 1,
+      const accentBar = mark.markup?.color ?? (accuracy ? accuracyColor[accuracy] : undefined);
+      const pillY = mark.markup ? Math.max(screenPad, box.y - 16) : box.y;
+      labelLayer.append(node("rect", {
+        x: box.x, y: pillY, width: box.w, height: 20, rx: 4,
+        fill: palette.plateBg, stroke: mark.markup?.selected ? lineColor : palette.plateBorder, "stroke-width": mark.markup?.selected ? 1.25 : 1,
       }));
-      if (accuracy) {
-        fragment.append(node("rect", {
-          x: box.x + 1, y: box.y + 1, width: 3, height: 17, rx: 1.5,
-          fill: accuracyColor[accuracy],
+      if (accentBar) {
+        labelLayer.append(node("rect", {
+          x: box.x + 1, y: pillY + 1, width: 3, height: 18, rx: 1.5,
+          fill: accentBar,
         }));
       }
       const text = node("text", {
-        x: box.x + (accuracy ? 9 : 6),
-        y: box.y + 13.2,
-        fill: "#f1f5f9",
+        x: box.x + (accentBar ? 9 : 6),
+        y: pillY + 13.6,
+        fill: palette.plateInk,
         "font-size": 11,
         "font-weight": 600,
         "font-family": "var(--gg-font-mono, ui-monospace, monospace)",
         "font-variant-numeric": "tabular-nums",
       });
       text.textContent = label;
-      fragment.append(text);
+      labelLayer.append(text);
     }
   }
+  fragment.append(labelLayer);
   svg.replaceChildren(fragment);
 }
 

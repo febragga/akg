@@ -1,0 +1,266 @@
+"use client";
+
+import { useState } from "react";
+import { Crosshair, Ruler } from "lucide-react";
+import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
+import { formatMeasurement } from "../../../lib/geogen/inspection/measurements";
+import { formatPrecision, type PrecisionUnit } from "../../../lib/akg/interaction/precision";
+
+function formatDeltaXYZ(delta: readonly [number, number, number], unit: PrecisionUnit, decimals: number) {
+  return delta
+    .map((value) =>
+      formatPrecision(
+        {
+          id: "",
+          type: "point-point",
+          references: [],
+          points: [],
+          vectors: [],
+          value: Math.abs(value) < 1e-9 ? 0 : value,
+          unit: "m",
+          accuracy: "represented-geometry",
+          provenance: [],
+          status: "valid",
+          warnings: [],
+          overlay: [],
+        },
+        unit,
+        decimals
+      )
+    )
+    .join(" / ");
+}
+import { measurementAvailability } from "../scene/spatial-annotations";
+import type { AdvancedMeasurement } from "../state/editable-project";
+import { noMeasurements, useEditable } from "../state/editable-store";
+import { useInspection } from "../state/inspection-store";
+import { useInteraction } from "../state/interaction-store";
+import { frameSpatialPoints } from "../state/toolkit-views";
+import { precisionCopy } from "../v015-copy";
+import { v06 } from "../v06-copy";
+import { EditableTransfer } from "./editable-transfer";
+import { EyeIcon, EyeOffIcon, TrashIcon } from "./icons";
+
+function MeasurementRecordCard({
+  record,
+  loaded,
+  decimals,
+}: {
+  record: AdvancedMeasurement;
+  loaded: ImportedScene;
+  decimals: number;
+}) {
+  const [name, setName] = useState(record.name);
+  const change = useEditable((s) => s.change);
+  const availability = measurementAvailability(record, loaded.objectByComponentId);
+  const { result } = record;
+  const refCount = result.references.length;
+
+  const poseLabel =
+    availability === "ready"
+      ? record.pose.kind === "posed"
+        ? "Pose modificada (ativa)"
+        : "Pose original"
+      : availability === "pose"
+        ? "Pose histórica (deslocada)"
+        : "Referência oculta";
+
+  const poseTone =
+    availability === "ready"
+      ? "ready"
+      : availability === "pose"
+        ? "warn"
+        : "muted";
+
+  return (
+    <li className={`akg-measure-card ${!record.visible ? "akg-measure-card--hidden" : ""}`}>
+      <div className="akg-measure-card__head">
+        <span className="akg-measure-card__type">{precisionCopy.types[result.type]}</span>
+        <span className="akg-measure-card__value gg-mono gg-tabular">
+          {formatPrecision(result, record.displayUnit, decimals)}
+        </span>
+      </div>
+
+      <p className="akg-measure-card__summary gg-mono gg-tabular">
+        {precisionCopy.types[result.type]} · {formatPrecision(result, record.displayUnit, decimals)} ·{" "}
+        {precisionCopy.accuracy[result.accuracy]}
+        {result.deltaXYZ ? ` · ΔXYZ ${formatDeltaXYZ(result.deltaXYZ, record.displayUnit, decimals)}` : ""}
+      </p>
+
+      <form
+        className="akg-measure-card__rename"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const trimmed = name.trim();
+          if (!trimmed) return;
+          change((doc) => ({
+            ...doc,
+            measurements: doc.measurements.map((item) =>
+              item.result.id === result.id ? { ...item, name: trimmed } : item
+            ),
+          }));
+        }}
+      >
+        <input
+          aria-label="Nome da medição"
+          value={name}
+          required
+          maxLength={120}
+          onChange={(event) => setName(event.currentTarget.value)}
+        />
+        <button type="submit" className="gg-btn gg-btn--secondary gg-btn--xs">
+          Renomear
+        </button>
+      </form>
+
+      <div className="akg-measure-card__meta">
+        <span className="akg-prov-chip">{precisionCopy.accuracy[result.accuracy]}</span>
+        <span className={`akg-pose-chip akg-pose-chip--${poseTone}`}>{poseLabel}</span>
+        <span className="akg-meta-mono gg-mono">{refCount} ref.</span>
+      </div>
+
+      {result.warnings.length > 0 && (
+        <p className="akg-precision-limitation">{result.warnings.join(" ")}</p>
+      )}
+
+      <div className="akg-measure-card__actions">
+        <button
+          type="button"
+          className="gg-btn gg-btn--secondary gg-btn--xs"
+          onClick={() =>
+            change((doc) => ({
+              ...doc,
+              measurements: doc.measurements.map((item) =>
+                item.result.id === result.id ? { ...item, visible: !item.visible } : item
+              ),
+            }))
+          }
+        >
+          {record.visible ? <EyeOffIcon size={12} strokeWidth={1.8} aria-hidden="true" /> : <EyeIcon size={12} strokeWidth={1.8} aria-hidden="true" />}
+          <span>{record.visible ? "Ocultar" : "Mostrar"}</span>
+        </button>
+        <button
+          type="button"
+          className="gg-btn gg-btn--secondary gg-btn--xs"
+          disabled={!result.points.length}
+          onClick={() => frameSpatialPoints(result.points)}
+        >
+          <Crosshair size={12} strokeWidth={1.8} aria-hidden="true" />
+          <span>Localizar</span>
+        </button>
+        <button
+          type="button"
+          className="gg-btn gg-btn--ghost gg-btn--xs akg-btn-danger"
+          onClick={() =>
+            change((doc) => ({
+              ...doc,
+              measurements: doc.measurements.filter((item) => item.result.id !== result.id),
+            }))
+          }
+        >
+          <TrashIcon size={12} strokeWidth={1.8} aria-hidden="true" />
+          <span>Remover</span>
+        </button>
+      </div>
+    </li>
+  );
+}
+
+export function MeasurementsInspector({
+  loaded,
+  onFit,
+}: {
+  loaded: ImportedScene;
+  onFit: (ids: string[]) => void;
+}) {
+  const advanced = useEditable((state) => state.project?.measurements ?? noMeasurements);
+  const issue = useEditable((state) => state.issue);
+  const decimals = useInteraction((state) => state.decimals);
+  const inspection = useInspection();
+  const conventional = inspection.doc?.measurements ?? [];
+  const { displayUnit, scaleDenominator } = loaded.sceneGraph;
+
+  return (
+    <section className="akg-inspector-pane akg-toolkit-panel" aria-label="Registros de medição">
+      <div className="akg-inspector-section">
+        <div className="akg-inspector-head">
+          <h2>Medições de precisão ({advanced.length})</h2>
+        </div>
+        {issue && <p className="akg-inline-alert" role="status">{issue}</p>}
+        {advanced.length === 0 ? (
+          <p className="akg-empty-hint">
+            <Ruler size={13} strokeWidth={1.75} aria-hidden="true" />{" "}
+            Nenhuma medição de precisão salva. Selecione um modo na barra de precisão ou no menu <strong>Medir</strong>.
+          </p>
+        ) : (
+          <ul className="akg-measure-list">
+            {advanced.map((record) => (
+              <MeasurementRecordCard
+                key={record.result.id + ":" + record.name}
+                record={record}
+                loaded={loaded}
+                decimals={decimals}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {conventional.length > 0 && (
+        <details className="akg-inspector-disclosure" open>
+          <summary>Medições convencionais ({conventional.length})</summary>
+          <ul className="akg-measure-list">
+            {conventional.map((record) => {
+              const invalid = inspection.invalidIds.includes(record.id);
+              const ids = [...new Set(record.anchors.map((a) => a.elementId))];
+              return (
+                <li key={record.id} className="akg-measure-card">
+                  <div className="akg-measure-card__head">
+                    <span className="akg-measure-card__type">
+                      {record.name} · {record.pose === "rest" ? "Original" : "Pose atual"}
+                    </span>
+                    <span className="akg-measure-card__value gg-mono gg-tabular">
+                      {invalid ? v06.availability : formatMeasurement(record.valueM, displayUnit)}
+                    </span>
+                  </div>
+                  {record.pose === "rest" &&
+                    record.kind === "distance" &&
+                    scaleDenominator &&
+                    loaded.sceneGraph.geometryKind === "physicalModel" && (
+                      <p className="akg-precision-limitation">
+                        Escala 1:{scaleDenominator} ·{" "}
+                        {formatMeasurement(Number(record.valueM) * scaleDenominator, displayUnit)}
+                      </p>
+                    )}
+                  <div className="akg-measure-card__actions">
+                    <button
+                      type="button"
+                      className="gg-btn gg-btn--secondary gg-btn--xs"
+                      disabled={invalid}
+                      onClick={() => onFit(ids)}
+                    >
+                      <Crosshair size={12} strokeWidth={1.8} aria-hidden="true" />
+                      <span>Localizar</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="gg-btn gg-btn--ghost gg-btn--xs akg-btn-danger"
+                      onClick={() => inspection.remove(record.id)}
+                    >
+                      <TrashIcon size={12} strokeWidth={1.8} aria-hidden="true" />
+                      <span>Remover</span>
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
+
+      <div className="akg-inspector-footer">
+        <EditableTransfer />
+      </div>
+    </section>
+  );
+}

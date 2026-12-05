@@ -1,10 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { BoxSelect, Footprints, MapPin, MousePointer2, Ruler } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Popover } from "@base-ui/react/popover";
+import { BoxSelect, ChevronUp, Footprints, MapPin, MousePointer2, Ruler } from "lucide-react";
+import type { PrecisionMeasure } from "../../../lib/akg/interaction/precision";
+import type { MeasureKind } from "../../../lib/geogen/inspection/measurements";
 import { copy } from "../copy";
 import type { CameraCommand, NavigationMode } from "../scene/viewport";
-import type { InspectionTool } from "../state/inspection-store";
+import { useInspection, type InspectionTool } from "../state/inspection-store";
+import { useInteraction } from "../state/interaction-store";
 import { precisionCopy } from "../v015-copy";
 import { v06 } from "../v06-copy";
 import {
@@ -29,11 +33,14 @@ interface ViewerToolbarProps {
   activeTool: InspectionTool;
   disabled: boolean;
   precision?: ReactNode;
+  contextTray?: ReactNode;
   onMarkup?: () => void;
   markupOpen?: boolean;
   onWalk?: () => void;
   canBoxSelect: boolean;
   canMeasure: boolean;
+  canPrecisionMeasure?: boolean;
+  canConventionalMeasure?: boolean;
   multiSelectMode: boolean;
   selectedCount: number;
   hasVisibilityOverrides: boolean;
@@ -57,9 +64,11 @@ interface ViewerToolbarProps {
 export function ViewerToolbar({
   mode,
   activeTool,
-  disabled, precision, onMarkup, markupOpen, onWalk,
+  disabled, precision, contextTray, onMarkup, markupOpen, onWalk,
   canBoxSelect,
   canMeasure,
+  canPrecisionMeasure = true,
+  canConventionalMeasure = true,
   multiSelectMode,
   selectedCount,
   hasVisibilityOverrides,
@@ -79,6 +88,9 @@ export function ViewerToolbar({
   onToggleExplode,
   onCommand,
 }: ViewerToolbarProps) {
+  const [measureMenuOpen, setMeasureMenuOpen] = useState(false);
+  const precisionKind = useInteraction((s) => s.kind);
+  const measureKind = useInspection((s) => s.kind);
   const hasSelection = selectedCount > 0;
   const measuringActive = activeTool === "precision" || activeTool === "measure";
   const showSelectionContextBar =
@@ -175,6 +187,7 @@ export function ViewerToolbar({
         </div>
       )}
 
+      {contextTray}
       {precision && <InteractionOverlay part="controls" />}
       {precision}
       <div className="gg-toolbar" role="toolbar" aria-label="Navegação e interação CAD 3D">
@@ -381,7 +394,7 @@ export function ViewerToolbar({
         {canMeasure && onToggleMeasure && (
           <>
             <span className="gg-toolbar__sep" role="separator" aria-orientation="vertical" />
-            <div className="gg-toolbar__group" role="group" aria-label="Medição e precisão">
+            <div className="gg-toolbar__group akg-measure-split" role="group" aria-label="Medição e precisão">
               <ActionTooltip label={precisionCopy.measure} side="top">
                 <button
                   type="button"
@@ -395,6 +408,63 @@ export function ViewerToolbar({
                   <span className="gg-tool-btn__label gg-hide-sm">{v06.measure}</span>
                 </button>
               </ActionTooltip>
+              <Popover.Root open={measureMenuOpen} onOpenChange={setMeasureMenuOpen}>
+                <Popover.Trigger
+                  className="gg-tool-btn gg-tool-btn--caret"
+                  disabled={disabled}
+                  aria-label="Escolher modo de medição"
+                  title="Escolher modo de medição"
+                >
+                  <ChevronUp size={13} strokeWidth={2} aria-hidden="true" />
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Positioner side="top" align="center" sideOffset={10} className="gg-v05-positioner">
+                    <Popover.Popup className="akg-measure-popover" aria-label="Modos de medição rápida">
+                      {canPrecisionMeasure && (
+                        <div className="akg-measure-popover__group">
+                          <span className="akg-measure-popover__heading">Precisão</span>
+                          {(["point-point", "point-edge", "point-surface", "clearance", "angle"] as PrecisionMeasure[]).map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              className="akg-measure-popover__item"
+                              aria-pressed={activeTool === "precision" && precisionKind === m}
+                              onClick={() => {
+                                useInteraction.getState().cancel();
+                                useInteraction.setState({ kind: m });
+                                useInspection.getState().setTool("precision");
+                                setMeasureMenuOpen(false);
+                              }}
+                            >
+                              {precisionCopy.types[m]}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {canConventionalMeasure && (
+                        <div className="akg-measure-popover__group">
+                          <span className="akg-measure-popover__heading">Convencional</span>
+                          {(["distance", "delta", "point"] as MeasureKind[]).map((kind) => (
+                            <button
+                              key={kind}
+                              type="button"
+                              className="akg-measure-popover__item"
+                              aria-pressed={activeTool === "measure" && measureKind === kind}
+                              onClick={() => {
+                                useInspection.setState({ kind, draft: null });
+                                useInspection.getState().setTool("measure");
+                                setMeasureMenuOpen(false);
+                              }}
+                            >
+                              {v06[kind]}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </Popover.Popup>
+                  </Popover.Positioner>
+                </Popover.Portal>
+              </Popover.Root>
             </div>
           </>
         )}

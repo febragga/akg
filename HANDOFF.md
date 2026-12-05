@@ -1,11 +1,25 @@
 # AKG — handoff
 
-- **Versão** `0.15.1` · Architectural Toolkit
+- **Versão** `0.15.1` · Architectural Toolkit (UI/UX Integration)
 - **Data** 05/12/2026
-- **Branch** `feat/v0.15.1-architectural-toolkit`, a partir de `c2d7bfd` com as toolbars CAD e a orientação espacial aprovadas
+- **Branch** `feat/v0.15.1-architectural-toolkit-ux`, a partir de `feat/v0.15.1-architectural-toolkit` (`8e382c5`)
 - **Responsável pelas decisões** Fernando Braga
 
-## Entrega V0.15.1
+## Integração UI/UX da V0.15.1 — Architectural Toolkit (Antigravity · 05/12/2026)
+
+As superfícies funcionais implementadas pelo Codex na V0.15.1 (`Markup`, `Barra de Precisão + Medições Persistidas`, `Walk livre`, `Presentation Editor + Playback` e `Estado Editável`) foram integradas à identidade visual aprovada da V0.15.0 (**AKG — Architecture, Knowledge & Geometry** · **Seção Triádica** · Geist/Geist Mono · paleta mineral XYZ · temas Claro/Escuro/Blueprint) sem alterar engine geométrica, importadores, picking/snapping/medição, schemas (`akg-editable-project` v1 / JSON V1), referências espaciais, matemática do Walk, restauração de Playback ou `GeoGenExporter`:
+
+- **Inspetor Lateral Direito Contextual (`inspector-store.ts`, `viewer-panels.tsx`, `viewer.tsx`):** `RightPropertiesPanel` e `MobileBottomSheet` passaram a suportar abas contextuais (`Propriedades | Anotações | Medições | Cena`), permitindo voltar a `Propriedades` do elemento 3D a qualquer momento. Em viewports `< 1024 px`, trocas automáticas de contexto não forçam a abertura do drawer overlay com scrim sobre a viewport.
+- **Markup & Overlays 3D (`markup-panel.tsx`, `spatial-annotations.ts`, `inspection-overlay.ts`, `inspection-scene.ts`):** painel flutuante substituído por **Barra Compacta de Criação** acima do dock inferior + **Inspetor de Anotações** na lateral direita (busca, filtros, cards numerados, detalhes exibidos somente quando há seleção, swatches de `24 × 24 px`). Na cena 3D, anotações não selecionadas usam pinos numerados compactos com distinção de status (`Aberto` / `Em revisão` / `Resolvido`) e apenas o item selecionado expande pílula em camada SVG superior; Walk e Playback mantêm pinos limpos. Agrupamento de 6 px preservado (**33 nós SVG** com 1.000 markups).
+- **Barra de Precisão & Medições (`precision-panel.tsx`, `measurements-inspector.tsx`, `viewer-toolbar.tsx`):** drawer de ~330 px reduzido para faixa horizontal compacta (~76 px) com snaps roláveis, `Unidade` fixada sem recorte, `Configurações` em popover `@base-ui/react/popover`, seletor direto de modos no botão `Medir` e registros persistidos no inspetor lateral `Medições` (com `ΔXYZ` formatado na unidade ativa e distinção clara entre pose original/ativa/histórica).
+- **AKG Walk HUD (`walk-controls.tsx`):** painéis laterais e `.gg-axes` recolhem automaticamente durante o Walk e restauram ao sair. Desktop usa badge de telemetria (`H · vel · FOV`), retícula central discreta, `Posição e ajustes` em popover, barra compacta de salvar vista/sair e legenda de teclado no rodapé (sem botões direcionais textuais). Dispositivos touch exibem pad direcional virtual + `Subir`/`Descer` no canto inferior esquerdo conectados ao loop contínuo `touch.current` + `akg-walk-step`. Nenhum controle falso de Grounded Walk foi exibido; contrato de evolução documentado em [WALK_COLLISION_UI_HANDOFF.md](WALK_COLLISION_UI_HANDOFF.md).
+- **AKG Presentation (`presentation-panel.tsx`):** editor dividido em **Storyboard horizontal inferior** (cartões numerados com projeção, duração e transição, sem miniaturas fabricadas) + **Inspetor `Cena`** na lateral direita; player centralizado na reprodução com barra de progresso, seletor de cena, alternância ao vivo de `Limpa` e fade suave após inatividade.
+- **Navigation Cube & Legibilidade (`globals.css`):** botões da barra do cubo ajustados para `≥ 24 × 24 px` (WCAG 2.5.8) sem alterar orientação espacial; fundo claro da viewport refinado de `#deddd7` para `#d5d4cd` sem modificar materiais dos modelos.
+- **Validação local (05/12/2026 em `akg/`):** `npm run typecheck` (0 erros), `npm run lint` (0 erros/avisos), `npm run test` (**137/137**), `npm run build`, `GEOGEN_STATIC_EXPORT=1 npm run build`, `npm run test:v0151` (**0 violações Axe WCAG 2.2 AA**, **33 nós SVG** em 1.000 markups), `npm run test:v015`, `npm run test:v014`, `npm run test:v0914` e `node scripts/verify-v0151-ux.mjs` (**7 resoluções** `1920×1080` a `375×812` nos temas Claro e Escuro, 0 overflow, 0 sobreposição de dock, 0 violações Axe em 6 auditorias). Evidências Antes × Depois e relatório completo em [UI_UX_REPORT_V0151.md](UI_UX_REPORT_V0151.md) e `docs/v0151/evidence/ux/`.
+
+**Próxima etapa:** homologação visual por Fernando Braga (desktop, notebook e tablet físico/stylus — emulação Playwright não substitui dispositivo físico), autorização para merge/push, e implementação futura de **Walk com colisão / Grounded Walk** pelo Codex usando [WALK_COLLISION_UI_HANDOFF.md](WALK_COLLISION_UI_HANDOFF.md). Push, merge e deploy permanecem pendentes de autorização.
+
+## Entrega V0.15.1 (Engenharia Codex)
 
 Anotações, medições avançadas e sequências Apresentar persistem no estado editável do projeto, com importação e exportação JSON. Walk livre salva a pose em Vistas. Precisão reúne os controles em uma faixa horizontal acima dos modos de operação. A implementação parte de `akg/`, diretório de aplicação consolidado na V0.15.0. O nome interno do pacote e os contratos históricos continuam ativos.
 
