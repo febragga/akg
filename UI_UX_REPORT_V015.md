@@ -110,3 +110,91 @@ Todos os comandos foram executados em `akg/` após o último refinamento:
 4. **Persistência das medições avançadas:** os resultados de `useInteraction` são de sessão; exportação unificada com a inspeção V1 segue em aberto.
 5. **Lupa / offset de cursor para toque fino em precisão:** candidato para a homologação física de tablet na V0.16.
 6. **Infraestrutura (renomeação `geogenviewer/` → `akg/`):** atualizar o *Root Directory* do projeto na Vercel de `geogenviewer` para `akg` e revisar referências de documentação histórica quando o merge para `main` for autorizado.
+
+---
+
+## 8. CAD Toolbar Redesign & Spatial Orientation Refinement (`05/12/2026` · `feat/v0.15-cad-toolbar-spatial`)
+
+Após a homologação manual da V0.15.0, a arquitetura de interação do viewport e o sistema de orientação espacial foram reorganizados sem redesenhar a identidade visual aprovada (**Seção Triádica**, temas claro/escuro/Blueprint, `Vistas`, `Filtros`, `Exibição` e `Resumo` preservados).
+
+### 8.1 Nova arquitetura das toolbars e remoção de `Inspeção espacial`
+
+O menu genérico **Inspeção espacial** foi removido. Suas ferramentas foram redistribuídas diretamente por finalidade:
+
+| Superfície | Estrutura implementada | Benefício operacional |
+|---|---|---|
+| **Toolbar superior** (`viewport-tools.tsx`) | `Vistas` · `Filtros` · `Exibição` \| `Cortes` · `Captura` · `Resumo` + indicador `Perspectiva`/`Ortográfica` | Zero menus genéricos congestionados; `Cortes` e `Captura` em 1 clique com indicador discreto de corte ativo |
+| **Toolbar inferior** (`viewer-toolbar.tsx`) | `Navegação` (`Orbitar`, `Deslocar`, `Zoom ±`, `Enquadrar`, `Redefinir`) \| `Seleção` (`Selecionar`, `Retangular`, `Múltipla`) \| `Visibilidade` contextual \| `Medir` \| `GeoGen · Explodir` (quando suportado) | Seleção individual, Seleção retangular (Window/Crossing) e Medição acessíveis diretamente no viewport sem abrir popovers |
+| **Barra contextual de seleção** (disclosure progressivo) | Exibida acima da barra inferior apenas quando há seleção ativa: `Selecionados N` \| `+ Adicionar`, `− Remover`, `Inverter`, `Na vista` \| `Enquadrar`, `Isolar`, `Ocultar`, `Limpar` | Operações completas de conjunto sem transformar a barra inferior em uma fileira extensa |
+| **Painel de Precisão retrátil** (`precision-panel.tsx`) | Aba fixa discreta no canto inferior esquerdo (`Precisão · OSNAP N`) que expande um painel estilo *Rhino Osnap* com 5 grupos reais | Substitui a antiga barra OSNAP duplicada por uma única interface coerente; expandir **nunca** dispara medição automaticamente |
+
+### 8.2 Painel de Precisão retrátil e menus independentes
+
+- **Painel `Precisão` (`precision-panel.tsx`):**
+  - **Estado recolhido:** ícone de mira + `Precisão` + ponto de estado (ativo/medindo/desligado) + resumo compacto (`OSNAP 7`, `Ponto a ponto`, `Orto`).
+  - **Estado expandido (5 grupos sem controles fictícios):**
+    - **Grupo A — Medição:** diferencia claramente **Sessão · precisão** (`Ponto a ponto`, `Ponto a aresta`, `Ponto a superfície`, `Folga`, `Ângulo`) de **Convencional persistida · JSON V1** (`Distância`, `Delta XYZ`, `Coordenadas`, com pose original/apresentação).
+    - **Grupo B — Snaps geométricos:** chave mestre `OSNAP` + 8 snaps com símbolos geométricos (`Extremo □`, `Médio △`, `Vértice ◇`, `Próximo ⧖`, `Int. 3D ×`, `Perp. ∟`, `Centro ⊕`, `Face ◎`), indicando limitações reais (ex.: `Centro` restrito a arcos/círculos nativos Rhino 3DM).
+    - **Grupo C — Tracking:** `Eixos` (`axis-alignment`) e `Paralela` (`parallel`), desabilitados com justificativa quando `Orto` está ativo ou fora de `Ponto a ponto`.
+    - **Grupo D — Restrição direcional:** `Orto (X/Y/Z)` (`Restringir a X, Y ou Z`), operante mesmo com OSNAP desligado.
+    - **Grupo E — Configurações e histórico:** `Unidade` (`mm`/`cm`/`m`/`in`/`ft`), `Casas` (`0–6`), `Tolerância` (`4–32 px`), histórico da sessão com `ΔXYZ` colorido por eixo e lista expansível das medições V1 persistidas.
+- **Menu `Cortes` (`section-options.tsx`):** acesso direto na barra superior com ponto indicador quando há planos ativos, seletores `X / Y / Z` codificados pela paleta mineral, alternância de corte/inversão/gizmo, botão explícito de manipulação na vista (`tool = "sections"`), posição por slider e entrada numérica, alinhamento ao modelo/seleção, estilo de seção e reset.
+- **Menu `Captura` (`technical-options.tsx`):** reúne **Baixar PNG técnico** (com toggles de medições, identificadores, manipuladores, grade, eixos, destaque de seleção e escala gráfica ortográfica), **Baixar PNG limpo** da viewport e exportação/importação de **JSON de inspeção** + snapshot de metadados, preservando os contratos existentes.
+
+### 8.3 Paleta mineral XYZ centralizada e Navigation Cube por eixo
+
+Centralizada em [spatial-colors.ts](akg/src/features/viewer/scene/spatial-colors.ts) e sincronizada em [globals.css](akg/app/globals.css), [cad-axes-helper.ts](akg/src/features/viewer/scene/cad-axes-helper.ts), [inspection-overlay.ts](akg/src/features/viewer/scene/inspection-overlay.ts), [navigation-cube.tsx](akg/src/features/viewer/components/navigation-cube.tsx) e legenda `.gg-axes`:
+
+| Eixo CAD | Família mineral | Acento (Claro / Escuro / Blueprint) | Face cubo (+ / − · Claro) | Face cubo (+ / − · Escuro) | Faces do Cubo |
+|---|---|---|---|---|---|
+| **X** | Vermelho mineral | `#B54B4D` / `#CE9999` / `#DF9C9E` | `#F0DEDE` / `#E5CBCC` | `#795356` / `#624245` | `DIR` (+X) · `ESQ` (−X) |
+| **Y** | Verde sálvia | `#3A7652` / `#A0C1A3` / `#9AC8A5` | `#E1ECE3` / `#D0E1D3` | `#4C6956` / `#3C5445` | `POS` (+Y) · `FRT` (−Y) |
+| **Z** | Azul aço | `#24668B` / `#98C4E1` / `#98C4E1` | `#DCEAF4` / `#C7DDEB` | `#416F8C` / `#335870` | `SUP` (+Z) · `INF` (−Z) |
+
+No [nav-cube.ts](akg/src/lib/geogen/domain/nav-cube.ts), cada face principal calcula `cadAxis` e `cadPolarity` exclusivamente a partir de `toCad(station.normal)` (nunca pela posição na tela), preservando a correspondência cromática sob qualquer rotação 3D e destacando `data-active`, `data-highlighted` (hover/foco) e `data-pressed` sem competir com a leitura do eixo. A abreviação `POS` foi mantida em consistência com `presets.back = "Posterior"`.
+
+### 8.4 Auditoria completa do sistema de coordenadas espaciais (12 elos)
+
+Foi auditada a cadeia completa de coordenadas (fonte → CAD → `ModelData` → Three.js world → câmera/up → eixos na origem → Navigation Cube → vistas ortográficas → `PrecisionFrame` → `ΔXYZ` → Axis Alignment / Ortho):
+
+- **Diagnóstico da engine (sem defeito nos importadores nem na matemática de precisão):**
+  - `sourceFrameToModel("Z", s, origin)` (`akg/src/lib/akg/model.ts`) aplica uma rotação pura destra de `−90°` em torno de X (`det = +s³`, sem espelhamento): `CAD +X → Three +X`, `CAD +Y → Three −Z`, `CAD +Z → Three +Y`.
+  - `web-ifc` entrega geometria já convertida de IFC Z-up para Y-up na mesma base; Rhino 3DM e SketchUp SKP usam `sourceFrameToModel("Z", ...)`; glTF/GLB 2.0 é Y-up por especificação (onde `+Y` glTF é o eixo vertical `Z` CAD e `−Z` glTF é `+Y` CAD).
+  - `toCad([x, y, z]) = [x, -z, y]`, `axisNormals` (`sections.ts`), `cadPrecisionFrame` (`precision-guides.ts`), cortes, medições `ΔXYZ`, Alinhamento e Orto são 100% consistentes entre si.
+  - As câmeras em `camera-state.ts` já definem `top` com `direction = [0, 1, 0]` (`+Z` CAD) e `up = [0, 0, -1]` (`+Y` CAD), projetando `+X` à direita, `+Y` para cima e `+Z` em direção ao observador. Selecionar `SUP` no cubo chama `access.direction([0, 1, 0])` mantendo a projeção atual (perspectiva/ortográfica), diferenciando intencionalmente orientação da câmera e tipo de projeção; selecionar `Superior` em **Vistas** aplica orientação + projeção ortográfica.
+- **Causa raiz identificada das inconsistências visuais relatadas:**
+  - `viewport.tsx` renderizava diretamente `<axesHelper>` nativo do Three.js (Y-up com RGB saturado). Como Three.js usa `+Y` verde para cima e `+Z` azul para frente (`−Y` CAD):
+    1. O eixo vertical (`+Z` CAD) aparecia **verde** em vez de **azul**, invertendo visualmente Y e Z em relação à legenda `.gg-axes`.
+    2. Na vista superior (`+Y` CAD para cima), o eixo desenhado por `<axesHelper>` era Three.js `+Z` (`−Y` CAD), apontando **para baixo** na tela em vez de para cima.
+- **Correção aplicada (dentro da fronteira visual/gizmo, sem alterar `ModelData` nem importadores):**
+  - Substituído `<axesHelper>` por [cad-axes-helper.ts](akg/src/features/viewer/scene/cad-axes-helper.ts) (`createCadAxesObject`), desenhando os três segmentos exatamente segundo `axisNormals` (`+X → [+L, 0, 0]` vermelho mineral, `+Y → [0, 0, -L]` verde sálvia apontando para cima na vista superior, `+Z → [0, +L, 0]` azul aço vertical), reativo aos temas claro/escuro/Blueprint e integrado a `technical.axes` na captura PNG.
+
+### 8.5 Validação geométrica assimétrica, matriz de QA e comparação Antes × Depois
+
+- **Fixture espacial assimétrica e projeções numéricas:** [v015-spatial-orientation.test.mjs](akg/tests/v015-spatial-orientation.test.mjs) testa marcadores assimétricos (`+X 4 m`, `−X 1,2 m`, `+Y 3 m`, `−Y 1,5 m`, `+Z 5 m`, `−Z 0,8 m` + marco `(+2, +1,5, +2,5)`) em todas as 6 vistas ortográficas, axonométrica, perspectiva, Home/Reset, vistas salvas, `CadAxesHelper`, `NavigationCube` sob rotações arbitrárias, `ΔXYZ` e os 4 formatos (GLB, 3DM, IFC, SKP).
+- **Verificações executadas em `akg/` (`05/12/2026`):**
+  - `npm run lint`: **Passou** (0 erros/avisos)
+  - `npm run typecheck`: **Passou** (0 erros)
+  - `npm run test`: **Passou (134/134)** (129 existentes + 5 novos testes espaciais)
+  - `npm run build` e `GEOGEN_STATIC_EXPORT=1 npm run build`: **Passaram**
+  - `node scripts/verify-v015-ux.mjs`: **Passou** — **18 capturas**, **7 resoluções** (`1920×1080`, `1440×900`, `1366×768`, `1280×720`, `1024×768`, `768×1024`, `375×812` com `0 px` overflow e `0` sobreposições verificadas geometricamente), **11 auditorias `axe-core` WCAG 2.1 AA** (`0` violações), `0` erros de página, `0` requisições externas, além de projeção numérica da vista superior validada no Chrome real ([ux-report.json](docs/v015/evidence/redesign/ux-report.json))
+  - `npm run test:v015`: **Passou** (desktop + toque emulado, Seleção retangular direta, Painel de Precisão, Center, Intersection 3D, Ortho)
+  - `npm run test:v014` e `npm run test:v0914`: **Passaram**
+
+#### Comparação Antes × Depois e inventário das 18 capturas (`docs/v015/evidence/redesign/`)
+
+| Aspecto | Antes (`docs/v015/evidence/`) | Depois (`docs/v015/evidence/redesign/`) |
+|---|---|---|
+| Organização geral (claro / escuro) | [04-explorar-light.png](docs/v015/evidence/04-explorar-light.png) · [05-explorar-dark.png](docs/v015/evidence/05-explorar-dark.png) (`Inspeção espacial` genérico, cubo cinza, eixos Y/Z invertidos) | [01-viewer-overview-light.png](docs/v015/evidence/redesign/01-viewer-overview-light.png) · [02-viewer-overview-dark.png](docs/v015/evidence/redesign/02-viewer-overview-dark.png) (`Cortes` e `Captura` dedicados, cubo mineral XYZ, eixos CAD corrigidos, aba `Precisão`) |
+| Toolbar inferior e seleção contextual | [04-explorar-light.png](docs/v015/evidence/04-explorar-light.png) (seleção retangular escondida em popover) | [03-bottom-toolbar-selection.png](docs/v015/evidence/redesign/03-bottom-toolbar-selection.png) (`Selecionar` + `Retangular` + barra contextual progressiva sem sobreposição) |
+| Sistema de precisão / OSNAP | [12-snaps-osnap-bar.png](docs/v015/evidence/12-snaps-osnap-bar.png) (OSNAP só acessível dentro de `Medição de precisão`) | [04-precision-collapsed.png](docs/v015/evidence/redesign/04-precision-collapsed.png) · [05-precision-expanded.png](docs/v015/evidence/redesign/05-precision-expanded.png) · [06-snapping-active.png](docs/v015/evidence/redesign/06-snapping-active.png) · [07-medicao-perpendicular.png](docs/v015/evidence/redesign/07-medicao-perpendicular.png) |
+| Seleção Window & Crossing | [10-window-selection.png](docs/v015/evidence/10-window-selection.png) · [11-crossing-selection.png](docs/v015/evidence/11-crossing-selection.png) | [08-window-selection.png](docs/v015/evidence/redesign/08-window-selection.png) · [09-crossing-selection.png](docs/v015/evidence/redesign/09-crossing-selection.png) |
+| Menus dedicados `Cortes` & `Captura` | Agrupados dentro de `Inspeção espacial` ([08-inspecionar.png](docs/v015/evidence/08-inspecionar.png)) | [10-menu-cortes.png](docs/v015/evidence/redesign/10-menu-cortes.png) · [11-menu-captura.png](docs/v015/evidence/redesign/11-menu-captura.png) |
+| Orientação espacial & Cubo colorido | Cubo monocromático + `<axesHelper>` Y-up invertido | [12-cube-colored-perspective.png](docs/v015/evidence/redesign/12-cube-colored-perspective.png) · [13-top-ortho-axes-validated.png](docs/v015/evidence/redesign/13-top-ortho-axes-validated.png) (`+X` direita, `+Y` cima, `+Z` observador) |
+| Notebooks, Tablet e Smartphone | [16-tablet-landscape.png](docs/v015/evidence/16-tablet-landscape.png) · [17-tablet-portrait.png](docs/v015/evidence/17-tablet-portrait.png) · [18-smartphone.png](docs/v015/evidence/18-smartphone.png) | [14-notebook-1366x768.png](docs/v015/evidence/redesign/14-notebook-1366x768.png) · [15-notebook-1280x720.png](docs/v015/evidence/redesign/15-notebook-1280x720.png) · [16-tablet-landscape-1024x768.png](docs/v015/evidence/redesign/16-tablet-landscape-1024x768.png) · [17-tablet-portrait-768x1024.png](docs/v015/evidence/redesign/17-tablet-portrait-768x1024.png) · [18-smartphone-375x812.png](docs/v015/evidence/redesign/18-smartphone-375x812.png) |
+
+### 8.6 Limitações restantes registradas
+
+1. **Scripts legados de versões anteriores:** `verify-v06.mjs`, `verify-v07.mjs`, `verify-v011.mjs`, `verify-v012.mjs`, `verify-v013.mjs` e `generate-showcase-plates.mjs` ainda contêm seletores antigos apontando para o botão removido `Inspeção espacial` e devem ser atualizados pelo Codex ou em rodada de manutenção caso executados diretamente.
+2. **Dispositivos físicos:** todos os ensaios touch/tablet desta rodada usam emulação Playwright/Chrome; validação em tablet físico, caneta (stylus) e Android WebView permanece pendente para V0.16–V0.17.
+3. **Fronteira da engine preservada:** nenhuma alteração foi feita em importadores, `ModelData`, cache, instanciamento, algoritmos de seleção/snap/medição, schemas ou `GeoGenExporter`.

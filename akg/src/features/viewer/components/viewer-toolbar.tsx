@@ -1,7 +1,11 @@
 "use client";
 
+import { BoxSelect, MousePointer2, Ruler } from "lucide-react";
 import { copy } from "../copy";
 import type { CameraCommand, NavigationMode } from "../scene/viewport";
+import type { InspectionTool } from "../state/inspection-store";
+import { precisionCopy } from "../v015-copy";
+import { v06 } from "../v06-copy";
 import {
   ClearSelectionIcon,
   ExplodeIcon,
@@ -20,44 +24,152 @@ import { ActionTooltip } from "./ui-tooltip";
 
 interface ViewerToolbarProps {
   mode: NavigationMode;
+  activeTool: InspectionTool;
   disabled: boolean;
+  canBoxSelect: boolean;
+  canMeasure: boolean;
   multiSelectMode: boolean;
   selectedCount: number;
   hasVisibilityOverrides: boolean;
   explodeOpen: boolean;
   explodeActive: boolean;
   onModeChange: (mode: NavigationMode) => void;
+  onSelectTool: (tool: InspectionTool) => void;
+  onBoxSelectWithOperation: (operation: "replace" | "add" | "remove") => void;
+  onSelectAllInView: () => void;
+  onInvertSelection: () => void;
   onToggleMultiSelect: () => void;
   onHideSelected: () => void;
   onIsolateSelected: () => void;
   onShowAll: () => void;
   onClearSelection: () => void;
+  onToggleMeasure?: () => void;
   onToggleExplode?: () => void;
   onCommand: (command: CameraCommand) => void;
 }
 
 export function ViewerToolbar({
   mode,
+  activeTool,
   disabled,
+  canBoxSelect,
+  canMeasure,
   multiSelectMode,
   selectedCount,
   hasVisibilityOverrides,
   explodeOpen,
   explodeActive,
   onModeChange,
+  onSelectTool,
+  onBoxSelectWithOperation,
+  onSelectAllInView,
+  onInvertSelection,
   onToggleMultiSelect,
   onHideSelected,
   onIsolateSelected,
   onShowAll,
   onClearSelection,
+  onToggleMeasure,
   onToggleExplode,
   onCommand,
 }: ViewerToolbarProps) {
   const hasSelection = selectedCount > 0;
+  const measuringActive = activeTool === "precision" || activeTool === "measure";
+  const showSelectionContextBar =
+    !disabled &&
+    hasSelection &&
+    activeTool !== "box" &&
+    !measuringActive;
 
   return (
     <div className="gg-toolbar-wrap">
-      <div className="gg-toolbar" role="toolbar" aria-label="Navegação e inspeção 3D">
+      {showSelectionContextBar && (
+        <div
+          className="akg-selection-bar"
+          role="toolbar"
+          aria-label="Operações da seleção ativa"
+        >
+          <span className="akg-selection-bar__count gg-mono gg-tabular" role="status">
+            {precisionCopy.selectionCount} {selectedCount}
+          </span>
+          <span className="akg-selection-bar__sep" role="separator" aria-orientation="vertical" />
+          <div className="akg-selection-bar__group" role="group" aria-label="Modificar seleção">
+            {canBoxSelect && (
+              <>
+                <button
+                  type="button"
+                  className="akg-sel-chip"
+                  title="Adicionar à seleção com retângulo"
+                  onClick={() => onBoxSelectWithOperation("add")}
+                >
+                  + Adicionar
+                </button>
+                <button
+                  type="button"
+                  className="akg-sel-chip"
+                  title="Remover da seleção com retângulo"
+                  onClick={() => onBoxSelectWithOperation("remove")}
+                >
+                  − Remover
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="akg-sel-chip"
+              title={precisionCopy.invert}
+              onClick={onInvertSelection}
+            >
+              Inverter
+            </button>
+            <button
+              type="button"
+              className="akg-sel-chip akg-hide-sm"
+              title={precisionCopy.all}
+              onClick={onSelectAllInView}
+            >
+              Na vista
+            </button>
+          </div>
+          <span className="akg-selection-bar__sep" role="separator" aria-orientation="vertical" />
+          <div className="akg-selection-bar__group" role="group" aria-label="Visibilidade e enquadramento">
+            <button
+              type="button"
+              className="akg-sel-chip"
+              title="Enquadrar seleção (F)"
+              onClick={() => onCommand({ kind: "fit" })}
+            >
+              Enquadrar
+            </button>
+            <button
+              type="button"
+              className="akg-sel-chip"
+              title={`${copy.isolateSelected} (I)`}
+              onClick={onIsolateSelected}
+            >
+              Isolar
+            </button>
+            <button
+              type="button"
+              className="akg-sel-chip"
+              title={`${copy.hideSelected} (H)`}
+              onClick={onHideSelected}
+            >
+              Ocultar
+            </button>
+            <button
+              type="button"
+              className="akg-sel-chip akg-sel-chip--ghost"
+              title={`${copy.clearSelection} (Esc)`}
+              onClick={onClearSelection}
+            >
+              Limpar
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="gg-toolbar" role="toolbar" aria-label="Navegação e interação CAD 3D">
         <div className="gg-toolbar__group" role="group" aria-label="Navegação">
           <ActionTooltip label={copy.orbit} side="top">
             <button
@@ -86,11 +198,7 @@ export function ViewerToolbar({
               <span className="gg-tool-btn__label">{copy.pan}</span>
             </button>
           </ActionTooltip>
-        </div>
 
-        <span className="gg-toolbar__sep" aria-hidden="true" />
-
-        <div className="gg-toolbar__group" role="group" aria-label="Câmera">
           <ActionTooltip label={copy.closer} side="top">
             <button
               type="button"
@@ -125,30 +233,57 @@ export function ViewerToolbar({
               onClick={() => onCommand({ kind: "fit" })}
             >
               <FitViewIcon size={15} strokeWidth={1.75} />
-              <span className="gg-tool-btn__label">{copy.fit}</span>
+              <span className="gg-tool-btn__label gg-hide-md">{copy.fit}</span>
             </button>
           </ActionTooltip>
 
           <ActionTooltip label={copy.resetCamera} shortcut="R" side="top">
             <button
               type="button"
-              className="gg-tool-btn"
+              className="gg-tool-btn gg-tool-btn--compact"
               disabled={disabled}
               aria-label={copy.resetCamera}
               aria-keyshortcuts="r"
               onClick={() => onCommand({ kind: "reset" })}
             >
               <ResetCameraIcon size={15} strokeWidth={1.75} />
-              <span className="gg-tool-btn__label gg-hide-sm">
-                {copy.reset}
-              </span>
             </button>
           </ActionTooltip>
         </div>
 
-        <span className="gg-toolbar__sep" aria-hidden="true" />
+        <span className="gg-toolbar__sep" role="separator" aria-orientation="vertical" />
 
-        <div className="gg-toolbar__group" role="group" aria-label="Seleção e visibilidade">
+        <div className="gg-toolbar__group" role="group" aria-label="Seleção">
+          <ActionTooltip label={v06.selection} side="top">
+            <button
+              type="button"
+              className="gg-tool-btn"
+              disabled={disabled}
+              aria-label={v06.selection}
+              aria-pressed={activeTool === "selection"}
+              onClick={() => onSelectTool("selection")}
+            >
+              <MousePointer2 size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span className="gg-tool-btn__label gg-hide-md">{v06.selection}</span>
+            </button>
+          </ActionTooltip>
+
+          {canBoxSelect && (
+            <ActionTooltip label={precisionCopy.box} side="top">
+              <button
+                type="button"
+                className="gg-tool-btn"
+                disabled={disabled}
+                aria-label={precisionCopy.box}
+                aria-pressed={activeTool === "box"}
+                onClick={() => onSelectTool(activeTool === "box" ? "selection" : "box")}
+              >
+                <BoxSelect size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span className="gg-tool-btn__label">Retangular</span>
+              </button>
+            </ActionTooltip>
+          )}
+
           <ActionTooltip label={copy.multiSelect} side="top">
             <button
               type="button"
@@ -161,83 +296,116 @@ export function ViewerToolbar({
               <MultiSelectIcon size={15} strokeWidth={1.75} />
             </button>
           </ActionTooltip>
-
-          <ActionTooltip label={copy.hideSelected} shortcut="H" side="top">
-            <button
-              type="button"
-              className="gg-tool-btn gg-tool-btn--compact gg-tool-btn--wide"
-              disabled={disabled || !hasSelection}
-              aria-label={copy.hideSelected}
-              aria-keyshortcuts="h"
-              onClick={onHideSelected}
-            >
-              <EyeOffIcon size={15} strokeWidth={1.75} />
-            </button>
-          </ActionTooltip>
-
-          <ActionTooltip label={copy.isolateSelected} shortcut="I" side="top">
-            <button
-              type="button"
-              className="gg-tool-btn gg-tool-btn--compact gg-tool-btn--wide"
-              disabled={disabled || !hasSelection}
-              aria-label={copy.isolateSelected}
-              aria-keyshortcuts="i"
-              onClick={onIsolateSelected}
-            >
-              <IsolateIcon size={15} strokeWidth={1.75} />
-            </button>
-          </ActionTooltip>
-
-          <ActionTooltip label={copy.showAll} shortcut="A" side="top">
-            <button
-              type="button"
-              className="gg-tool-btn gg-tool-btn--compact gg-tool-btn--wide"
-              disabled={disabled || !hasVisibilityOverrides}
-              aria-label={copy.showAll}
-              aria-keyshortcuts="a"
-              onClick={onShowAll}
-            >
-              <EyeIcon size={15} strokeWidth={1.75} />
-            </button>
-          </ActionTooltip>
-
-          {hasSelection && (
-            <ActionTooltip label={copy.clearSelection} shortcut="Esc" side="top">
-              <button
-                type="button"
-                className="gg-tool-btn gg-tool-btn--compact gg-tool-btn--wide"
-                disabled={disabled}
-                aria-label={copy.clearSelection}
-                onClick={onClearSelection}
-              >
-                <ClearSelectionIcon size={15} strokeWidth={1.75} />
-              </button>
-            </ActionTooltip>
-          )}
         </div>
 
-        {onToggleExplode && <>
-        <span className="gg-toolbar__sep" aria-hidden="true" />
+        {(hasSelection || hasVisibilityOverrides) && (
+          <>
+            <span className="gg-toolbar__sep" role="separator" aria-orientation="vertical" />
+            <div className="gg-toolbar__group" role="group" aria-label="Visibilidade">
+              {hasSelection && (
+                <>
+                  <ActionTooltip label={copy.hideSelected} shortcut="H" side="top">
+                    <button
+                      type="button"
+                      className="gg-tool-btn gg-tool-btn--compact"
+                      disabled={disabled}
+                      aria-label={copy.hideSelected}
+                      aria-keyshortcuts="h"
+                      onClick={onHideSelected}
+                    >
+                      <EyeOffIcon size={15} strokeWidth={1.75} />
+                    </button>
+                  </ActionTooltip>
 
-        <div className="gg-toolbar__group" role="group" aria-label="GeoGen · Vista explodida">
-          <ActionTooltip label={copy.explodeTitle} shortcut="E" side="top">
-            <button
-              type="button"
-              className={`gg-tool-btn ${explodeActive && !explodeOpen ? "gg-tool-btn--tinted" : ""}`}
-              disabled={disabled}
-              aria-pressed={explodeOpen}
-              aria-label={copy.explodeAction}
-              aria-keyshortcuts="e"
-              onClick={onToggleExplode}
-            >
-              <ExplodeIcon size={15} strokeWidth={1.75} />
-              <span className="gg-tool-btn__label">{copy.explodeAction}</span>
-            </button>
-          </ActionTooltip>
-        </div>
-        </>}
+                  <ActionTooltip label={copy.isolateSelected} shortcut="I" side="top">
+                    <button
+                      type="button"
+                      className="gg-tool-btn gg-tool-btn--compact"
+                      disabled={disabled}
+                      aria-label={copy.isolateSelected}
+                      aria-keyshortcuts="i"
+                      onClick={onIsolateSelected}
+                    >
+                      <IsolateIcon size={15} strokeWidth={1.75} />
+                    </button>
+                  </ActionTooltip>
+                </>
+              )}
 
+              {hasVisibilityOverrides && (
+                <ActionTooltip label={copy.showAll} shortcut="A" side="top">
+                  <button
+                    type="button"
+                    className="gg-tool-btn gg-tool-btn--compact"
+                    disabled={disabled}
+                    aria-label={copy.showAll}
+                    aria-keyshortcuts="a"
+                    onClick={onShowAll}
+                  >
+                    <EyeIcon size={15} strokeWidth={1.75} />
+                  </button>
+                </ActionTooltip>
+              )}
 
+              {hasSelection && (
+                <ActionTooltip label={copy.clearSelection} shortcut="Esc" side="top">
+                  <button
+                    type="button"
+                    className="gg-tool-btn gg-tool-btn--compact"
+                    disabled={disabled}
+                    aria-label={copy.clearSelection}
+                    onClick={onClearSelection}
+                  >
+                    <ClearSelectionIcon size={15} strokeWidth={1.75} />
+                  </button>
+                </ActionTooltip>
+              )}
+            </div>
+          </>
+        )}
+
+        {canMeasure && onToggleMeasure && (
+          <>
+            <span className="gg-toolbar__sep" role="separator" aria-orientation="vertical" />
+            <div className="gg-toolbar__group" role="group" aria-label="Medição e precisão">
+              <ActionTooltip label={precisionCopy.measure} side="top">
+                <button
+                  type="button"
+                  className="gg-tool-btn"
+                  disabled={disabled}
+                  aria-label={v06.measure}
+                  aria-pressed={measuringActive}
+                  onClick={onToggleMeasure}
+                >
+                  <Ruler size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="gg-tool-btn__label gg-hide-sm">{v06.measure}</span>
+                </button>
+              </ActionTooltip>
+            </div>
+          </>
+        )}
+
+        {onToggleExplode && (
+          <>
+            <span className="gg-toolbar__sep" role="separator" aria-orientation="vertical" />
+            <div className="gg-toolbar__group" role="group" aria-label="GeoGen · Vista explodida">
+              <ActionTooltip label={copy.explodeTitle} shortcut="E" side="top">
+                <button
+                  type="button"
+                  className={`gg-tool-btn ${explodeActive && !explodeOpen ? "gg-tool-btn--tinted" : ""}`}
+                  disabled={disabled}
+                  aria-pressed={explodeOpen}
+                  aria-label={copy.explodeAction}
+                  aria-keyshortcuts="e"
+                  onClick={onToggleExplode}
+                >
+                  <ExplodeIcon size={15} strokeWidth={1.75} />
+                  <span className="gg-tool-btn__label">{copy.explodeAction}</span>
+                </button>
+              </ActionTooltip>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

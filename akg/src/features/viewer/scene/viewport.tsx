@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Box3,
   DirectionalLight,
@@ -40,6 +40,8 @@ import { resolveVisibility } from "../state/visibility-state";
 import { defaultLighting, graphicBudget, resolveDisplayProfile } from "./display-profiles";
 import { registerDisplayEffects, setSceneScaleRadius } from "./display-effects";
 import { SceneDisplay } from "./display";
+import { createCadAxesObject, disposeCadAxesObject } from "./cad-axes-helper";
+import { resolveSpatialTheme, type SpatialTheme } from "./spatial-colors";
 import { useViewportCameras } from "./viewport-cameras";
 import {
   ExplodedViewController,
@@ -1025,6 +1027,38 @@ export default function Viewport({
     return { sphere: s, origin: controller.restSceneBounds.min };
   }, [controller]);
 
+  const [spatialTheme, setSpatialTheme] = useState<SpatialTheme>(() => resolveSpatialTheme());
+  useEffect(() => {
+    const syncTheme = () => setSpatialTheme(resolveSpatialTheme());
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) observer.observe(meta, { attributes: true, attributeFilter: ["content"] });
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    mq?.addEventListener("change", syncTheme);
+    return () => {
+      observer.disconnect();
+      mq?.removeEventListener("change", syncTheme);
+    };
+  }, [settings.mode, settings.background]);
+
+  const effectiveAxesTheme: SpatialTheme =
+    settings.mode === "blueprint"
+      ? "blueprint"
+      : settings.mode === "mono" || settings.mode === "dither"
+        ? "light"
+        : settings.background === "dark"
+          ? "dark"
+          : settings.background === "white"
+            ? "light"
+            : spatialTheme;
+
+  const cadAxes = useMemo(
+    () => createCadAxesObject(Math.max(sphere.radius * 0.35, 0.000001), effectiveAxesTheme),
+    [sphere, effectiveAxesTheme]
+  );
+  useEffect(() => () => disposeCadAxesObject(cadAxes), [cadAxes]);
+
   const gridPrimary = profile.grid?.primary ?? "#6e8294";
   const gridSecondary = profile.grid?.secondary ?? "#9baab6";
   const grid = useMemo(() => new GridHelper(Math.max(sphere.radius * 4, 0.00001), 20, gridPrimary, gridSecondary), [sphere, gridPrimary, gridSecondary]);
@@ -1052,8 +1086,10 @@ export default function Viewport({
         <ViewportLighting target={lightTarget} sphere={sphere} span={span} />
         <primitive object={lightTarget} />
         <primitive object={scenePackage.model.scene} />
-        <axesHelper visible={settings.axes} userData={{ ggInspectionHelper: "axes" }}
-          args={[Math.max(sphere.radius * 0.35, 0.000001)]}
+        <primitive
+          object={cadAxes}
+          visible={settings.axes}
+          userData={{ ggInspectionHelper: "axes" }}
           position={[origin.x, origin.y, origin.z]}
         />
         <primitive object={grid} visible={showGrid} userData={{ ggInspectionHelper: "grid" }}

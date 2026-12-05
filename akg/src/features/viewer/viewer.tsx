@@ -58,8 +58,11 @@ import { ViewerTopbar } from "./components/viewer-topbar";
 import { copy } from "./copy";
 import type { CameraCommand, NavigationMode } from "./scene/viewport";
 import { ViewportTools } from "./components/viewport-tools";
+import { usePrecisionPanel } from "./components/precision-panel";
 import { useAssembly } from "./state/assembly-store";
 import { flushInspection, useInspection } from "./state/inspection-store";
+import { useInteraction } from "./state/interaction-store";
+import { describeTools } from "./state/workspace-registry";
 import { useOrganizationStore } from "./state/organization-store";
 import { resolveOrganizationView } from "../../lib/geogen/organization/operations";
 import { useAppSettings } from "./state/settings-store";
@@ -214,6 +217,7 @@ export function Viewer() {
   const [isDraggingFile, setIsDraggingFile] = useState(false);
 
   const selectedIds = useViewerStore((s) => s.selectedIds);
+  const activeTool = useInspection((s) => s.tool);
   const hoveredId = useViewerStore((s) => s.hoveredId);
   const hiddenIds = useViewerStore((s) => s.hiddenIds);
   const filters = useViewerStore((s) => s.filters);
@@ -1211,10 +1215,17 @@ export function Viewer() {
         <div
           className={`gg-axes ${focusMode ? "gg-axes--focus" : ""}`}
           aria-label={copy.axes}
+          title="Referencial CAD global · X (vermelho) · Y (verde) · Z vertical (azul)"
         >
-          <span className="gg-axis gg-axis--x">X</span>
-          <span className="gg-axis gg-axis--y">Y</span>
-          <span className="gg-axis gg-axis--z">Z</span>
+          <span className="gg-axis gg-axis--x">
+            <span className="akg-axis-dot akg-axis-dot--x" aria-hidden="true" />X
+          </span>
+          <span className="gg-axis gg-axis--y">
+            <span className="akg-axis-dot akg-axis-dot--y" aria-hidden="true" />Y
+          </span>
+          <span className="gg-axis gg-axis--z">
+            <span className="akg-axis-dot akg-axis-dot--z" aria-hidden="true" />Z
+          </span>
         </div>
       )}
 
@@ -1241,34 +1252,81 @@ export function Viewer() {
         </div>
       )}
 
-      {loaded && (!analytics || (quantities && ownQuantity)) && (
-        <ViewerToolbar
-          mode={mode}
-          disabled={lost}
-          multiSelectMode={multiSelectMode}
-          selectedCount={selectedIds.length}
-          hasVisibilityOverrides={hasVisibilityOverrides}
-          explodeOpen={explodeOpen}
-          explodeActive={explode.enabled && explode.factor > 1e-6}
-          onModeChange={setMode}
-          onToggleMultiSelect={() => setMultiSelectMode(!multiSelectMode)}
-          onHideSelected={() => hideIds(selectedIds)}
-          onIsolateSelected={() => isolateIds(selectedIds)}
-          onShowAll={showAll}
-          onClearSelection={clearSelection}
-          onToggleExplode={loaded && allowsWorkspace(loaded.scenePackage.sceneGraph, "explode", loaded.scenePackage.capabilities) ? () => setExplodeOpen(!explodeOpen) : undefined}
-          onCommand={(next) => {
-            if (next.kind === "fit") {
-              issueCommand({
-                kind: "fit",
-                targetIds: selectedIds.length > 0 ? selectedIds : undefined,
-              });
-            } else {
-              issueCommand(next);
+      {loaded && (!analytics || (quantities && ownQuantity)) && (() => {
+        const isComparisonView = Boolean(base && compared && (comparing || (quantities && !ownQuantity) || docUsingPeer));
+        const inventory = describeTools(
+          loaded.scenePackage.sceneGraph,
+          loaded.scenePackage.capabilities,
+          activeTool
+        );
+        const canBoxSelect = !isComparisonView && inventory.some((item) => item.command === "box" && item.available);
+        const canPrecision = !isComparisonView && inventory.some((item) => item.command === "precision" && item.available);
+        const canConventional = !isComparisonView && inventory.some((item) => item.command === "measure" && item.available);
+        const canMeasure = canPrecision || canConventional;
+        return (
+          <ViewerToolbar
+            mode={mode}
+            activeTool={activeTool}
+            disabled={lost}
+            canBoxSelect={canBoxSelect}
+            canMeasure={canMeasure}
+            multiSelectMode={multiSelectMode}
+            selectedCount={selectedIds.length}
+            hasVisibilityOverrides={hasVisibilityOverrides}
+            explodeOpen={explodeOpen}
+            explodeActive={explode.enabled && explode.factor > 1e-6}
+            onModeChange={(nextMode) => {
+              setMode(nextMode);
+              if (activeTool === "box") useInspection.getState().setTool("selection");
+            }}
+            onSelectTool={(nextTool) => {
+              if (nextTool === "box") {
+                useInteraction.setState({ operation: "replace" });
+              }
+              useInspection.getState().setTool(nextTool);
+            }}
+            onBoxSelectWithOperation={(operation) => {
+              useInteraction.setState({ operation });
+              useInspection.getState().setTool("box");
+            }}
+            onSelectAllInView={() => useInteraction.getState().context("all")}
+            onInvertSelection={() => useInteraction.getState().context("invert")}
+            onToggleMultiSelect={() => setMultiSelectMode(!multiSelectMode)}
+            onHideSelected={() => hideIds(selectedIds)}
+            onIsolateSelected={() => isolateIds(selectedIds)}
+            onShowAll={showAll}
+            onClearSelection={clearSelection}
+            onToggleMeasure={
+              canMeasure
+                ? () => {
+                    const current = useInspection.getState().tool;
+                    if (current === "precision" || current === "measure") {
+                      useInspection.getState().setTool("selection");
+                    } else {
+                      useInspection.getState().setTool(canPrecision ? "precision" : "measure");
+                      usePrecisionPanel.getState().setOpen(true);
+                    }
+                  }
+                : undefined
             }
-          }}
-        />
-      )}
+            onToggleExplode={
+              loaded && allowsWorkspace(loaded.scenePackage.sceneGraph, "explode", loaded.scenePackage.capabilities)
+                ? () => setExplodeOpen(!explodeOpen)
+                : undefined
+            }
+            onCommand={(next) => {
+              if (next.kind === "fit") {
+                issueCommand({
+                  kind: "fit",
+                  targetIds: selectedIds.length > 0 ? selectedIds : undefined,
+                });
+              } else {
+                issueCommand(next);
+              }
+            }}
+          />
+        );
+      })()}
     </div>
   );
 

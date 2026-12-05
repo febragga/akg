@@ -79,8 +79,7 @@ try {
     const canvas = page.locator(".gg-viewport canvas").first();
     await canvas.waitFor();
     await page.getByRole("combobox", { name: "Workspace", exact: true }).waitFor();
-    const inspect = page.getByRole("button", { name: "Inspeção espacial" });
-    await inspect.click();
+    // Activate CAD Box Selection directly from bottom toolbar (no Spatial Inspection menu)
     await page.getByRole("button", { name: "Seleção retangular", exact: true }).click();
     const bounds = await canvas.boundingBox();
     assert.ok(bounds);
@@ -111,9 +110,10 @@ try {
 
       await picker.setInputFiles(precisionFixture());
       await page.getByText("precisao.gltf", { exact: true }).first().waitFor();
-      await inspect.click();
-      await page.getByRole("button", { name: "Medição de precisão" }).click();
-      await page.keyboard.press("Escape");
+      const precisionTab = page.locator(".akg-precision-tab");
+      await precisionTab.click();
+      await page.getByRole("button", { name: "Ponto a ponto", exact: true }).click();
+      await precisionTab.click(); // collapse drawer while keeping precision measurement active
       const activeCanvas = await canvas.boundingBox();
       assert.ok(activeCanvas);
       const center = { x: activeCanvas.x + activeCanvas.width / 2, y: activeCanvas.y + activeCanvas.height / 2 };
@@ -124,17 +124,17 @@ try {
       await page.mouse.click(center.x + 30, center.y + 15);
       await hint.getByText(/mm$/).waitFor();
       await page.screenshot({ path: join(out, "desktop-precisao.png") });
-      await inspect.click();
+      await precisionTab.click();
       assert.match(await page.getByText(/Ponto a ponto · .* mm · Geometria representada/).first().innerText(), /ΔXYZ/);
       await page.getByRole("checkbox", { name: "Restringir a X, Y ou Z" }).check();
-      await page.keyboard.press("Escape");
+      await precisionTab.click();
       await page.mouse.click(center.x, center.y);
       await hint.getByText("Indique a segunda referência.").waitFor();
       await page.mouse.move(center.x + 40, center.y + 25);
       await page.locator(".gg-inspection-overlay").getByText(/^Orto [XYZ] · Ponto construído$/).waitFor();
       await page.mouse.click(center.x + 40, center.y + 25);
       await hint.getByText(/mm$/).waitFor();
-      await inspect.click();
+      await precisionTab.click();
       const ortho = await page.getByText(/Ponto a ponto · .* mm · Ponto construído/).first().innerText();
       const delta = ortho.split("ΔXYZ ")[1].match(/-?[\d.,]+\s+mm/g) ?? [];
       assert.equal(delta.length, 3, ortho);
@@ -143,11 +143,11 @@ try {
       await page.keyboard.press("Escape");
       await picker.setInputFiles(await circleFixture());
       await page.getByText("centro.3dm", { exact: true }).first().waitFor();
-      await inspect.click();
-      await page.getByRole("button", { name: "Medição de precisão" }).click();
+      if ((await precisionTab.getAttribute("aria-expanded")) !== "true") await precisionTab.click();
+      await page.getByRole("button", { name: "Ponto a ponto", exact: true }).click();
       const orthoCheckbox = page.getByRole("checkbox", { name: "Restringir a X, Y ou Z" });
       if (await orthoCheckbox.isChecked()) await orthoCheckbox.uncheck();
-      await page.keyboard.press("Escape");
+      await precisionTab.click();
       const locations = await page.evaluate(() => {
         const { camera, region } = window.precisionFrame;
         const canvas = document.querySelector(".gg-viewport canvas");
@@ -191,8 +191,14 @@ try {
     await page.locator('input[type="file"][accept*=".skp"]').first().setInputFiles(stressModel);
     await page.getByRole("combobox", { name: "Workspace", exact: true }).waitFor({ timeout: 90_000 });
     await page.waitForFunction(() => window.renderedScene, null, { timeout: 90_000 });
-    await page.getByRole("button", { name: "Inspeção espacial" }).click();
-    await page.getByRole("button", { name: "Selecionar nesta vista" }).click();
+    await page.getByRole("button", { name: "Seleção retangular", exact: true }).click();
+    const boxCanvas = await page.locator(".gg-viewport canvas").first().boundingBox();
+    assert.ok(boxCanvas);
+    await page.mouse.move(boxCanvas.x + 20, boxCanvas.y + 80);
+    await page.mouse.down();
+    await page.mouse.move(boxCanvas.x + boxCanvas.width - 20, boxCanvas.y + boxCanvas.height - 100, { steps: 6 });
+    await page.mouse.up();
+    await page.getByRole("button", { name: "Confirmar retângulo" }).click();
     const selected = page.getByRole("status").filter({ hasText: /Selecionados [1-9]/ }).first();
     try {
       await selected.waitFor({ timeout: 5000 });

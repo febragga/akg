@@ -27,7 +27,9 @@ export function NavigationCube() {
 
   const [hoveredStation, setHoveredStation] = useState<number | null>(null);
   const [focusedStation, setFocusedStation] = useState<number | null>(null);
+  const [pressedStation, setPressedStation] = useState<number | null>(null);
   const [projection, setProjection] = useState<Projection>("perspective");
+  const pressedRef = useRef<number | null>(null);
 
   const dragStateRef = useRef<{
     active: boolean;
@@ -84,7 +86,13 @@ export function NavigationCube() {
           poly.dataset.station = String(face.index);
           poly.dataset.kind = String(face.station.kind);
           poly.dataset.visible = face.visible ? "true" : "false";
+          poly.dataset.active = face.active ? "true" : "false";
           poly.dataset.highlighted = String(highlight.current === face.index);
+          poly.dataset.pressed = String(pressedRef.current === face.index);
+          if (face.station.cadAxis) poly.dataset.axis = face.station.cadAxis;
+          else delete poly.dataset.axis;
+          if (face.station.cadPolarity) poly.dataset.polarity = face.station.cadPolarity;
+          else delete poly.dataset.polarity;
           poly.style.setProperty("--gg-cube-shade", face.shade.toFixed(3));
           stationSlotMapRef.current[face.index] = slotIndex;
         }
@@ -94,7 +102,11 @@ export function NavigationCube() {
             text.setAttribute("transform", face.textMatrix);
             text.textContent = face.station.shortLabel ?? "";
             text.dataset.station = String(face.index);
+            text.dataset.active = face.active ? "true" : "false";
             text.dataset.highlighted = String(highlight.current === face.index);
+            text.dataset.pressed = String(pressedRef.current === face.index);
+            if (face.station.cadAxis) text.dataset.axis = face.station.cadAxis;
+            else delete text.dataset.axis;
             text.style.display = "";
           } else {
             text.style.display = "none";
@@ -153,14 +165,22 @@ export function NavigationCube() {
 
   useEffect(() => {
     highlight.current = activeHighlight;
+    pressedRef.current = pressedStation;
     for (let slotIndex = 0; slotIndex < polyRefs.current.length; slotIndex += 1) {
       const poly = polyRefs.current[slotIndex];
       const text = textRefs.current[slotIndex];
       const isHighlighted = activeHighlight !== null && Number(poly?.dataset.station) === activeHighlight;
-      if (poly) poly.dataset.highlighted = isHighlighted ? "true" : "false";
-      if (text) text.dataset.highlighted = text.dataset.station === String(activeHighlight) ? "true" : "false";
+      const isPressed = pressedStation !== null && Number(poly?.dataset.station) === pressedStation;
+      if (poly) {
+        poly.dataset.highlighted = isHighlighted ? "true" : "false";
+        poly.dataset.pressed = isPressed ? "true" : "false";
+      }
+      if (text) {
+        text.dataset.highlighted = text.dataset.station === String(activeHighlight) ? "true" : "false";
+        text.dataset.pressed = text.dataset.station === String(pressedStation) ? "true" : "false";
+      }
     }
-  }, [activeHighlight]);
+  }, [activeHighlight, pressedStation]);
 
   if (!showNavCube) return null;
 
@@ -299,9 +319,17 @@ export function NavigationCube() {
               title={station.label}
               aria-label={station.label}
               data-short={station.shortLabel}
+              data-axis={station.cadAxis}
+              data-polarity={station.cadPolarity}
               data-highlighted={activeHighlight === index ? "true" : undefined}
               onMouseEnter={() => setHoveredStation(index)}
-              onMouseLeave={() => setHoveredStation((prev) => (prev === index ? null : prev))}
+              onMouseLeave={() => {
+                setHoveredStation((prev) => (prev === index ? null : prev));
+                setPressedStation((prev) => (prev === index ? null : prev));
+              }}
+              onPointerDown={() => setPressedStation(index)}
+              onPointerUp={() => setPressedStation((prev) => (prev === index ? null : prev))}
+              onPointerCancel={() => setPressedStation((prev) => (prev === index ? null : prev))}
               onFocus={() => setFocusedStation(index)}
               onBlur={() => setFocusedStation((prev) => (prev === index ? null : prev))}
               onClick={() => triggerStation(station)}

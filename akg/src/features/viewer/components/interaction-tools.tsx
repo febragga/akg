@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import {
   formatPrecision,
   snapTypes,
   type PrecisionCandidateType,
   type PrecisionMeasure,
   type PrecisionUnit,
-  type SnapType,
 } from "../../../lib/akg/interaction/precision";
 import { rectangle } from "../../../lib/akg/interaction/selection";
 import { viewRegions } from "../scene/camera-state";
@@ -16,32 +16,7 @@ import { resolvedRule, useInteraction } from "../state/interaction-store";
 import { usePresentation } from "../state/presentation-store";
 import { useViewerStore } from "../state/viewer-store";
 import { precisionCopy as copy } from "../v015-copy";
-
-const SHORT_SNAP_LABELS: Record<SnapType, string> = {
-  intersection: "Int 3D",
-  perpendicular: "Perp",
-  endpoint: "Extremo",
-  vertex: "Vértice",
-  center: "Centro",
-  midpoint: "Médio",
-  "axis-alignment": "Eixos",
-  parallel: "Paralela",
-  nearest: "Próx",
-  face: "Face",
-};
-
-const CORE_OSNAP_ORDER: readonly SnapType[] = [
-  "endpoint",
-  "midpoint",
-  "vertex",
-  "intersection",
-  "perpendicular",
-  "center",
-  "nearest",
-  "face",
-];
-
-const TRACKING_OSNAP_ORDER: readonly SnapType[] = ["axis-alignment", "parallel"];
+import { usePrecisionPanel } from "./precision-panel";
 
 export function SnapGlyph({ type, size = 12 }: { type: PrecisionCandidateType; size?: number }) {
   return (
@@ -381,14 +356,13 @@ export function InteractionOverlay() {
   const candidates = useInteraction((state) => state.candidates);
   const kind = useInteraction((state) => state.kind);
   const settings = useInteraction((state) => state.settings);
-  const setSettings = useInteraction((state) => state.setPrecisionSettings);
   const first = useInteraction((state) => state.first);
   const last = useInteraction((state) => state.records.at(-1)?.result);
   const unit = useInteraction((state) => state.unit);
   const decimals = useInteraction((state) => state.decimals);
   const layout = usePresentation((state) => state.layout);
   const maximized = usePresentation((state) => state.maximized);
-  const rhinoSource = useViewerStore((state) => state.sceneGraph?.mode === "rhino");
+  const precisionOpen = usePrecisionPanel((state) => state.open);
   const overlayRef = useRef<HTMLDivElement>(null);
 
   if (tool !== "box" && tool !== "precision") return null;
@@ -397,7 +371,6 @@ export function InteractionOverlay() {
   const rect = box && rectangle(box.start, box.end);
   const activeRule = box ? resolvedRule(rule, box) : null;
   const ready = box?.phase === "preview" && rect && rect.left < rect.right && rect.top < rect.bottom;
-  const selectsPoint = kind !== "angle" && kind !== "clearance";
 
   function handleCornerDrag(corner: "start" | "end") {
     return (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -433,13 +406,6 @@ export function InteractionOverlay() {
       target.addEventListener("pointerup", onUp);
       target.addEventListener("pointercancel", onUp);
     };
-  }
-
-  function toggleSnap(type: SnapType) {
-    const enabled = settings.types.includes(type);
-    setSettings({
-      types: enabled ? settings.types.filter((item) => item !== type) : [...settings.types, type],
-    });
   }
 
   const statusText =
@@ -565,39 +531,27 @@ export function InteractionOverlay() {
           </div>
         </div>
       ) : (
-        <div className="gg-inspection-hint akg-precision-dock" role="region" aria-label="Barra de precisão e Osnap">
+        <div className="gg-inspection-hint akg-precision-banner" role="region" aria-label="Instruções de medição de precisão">
           <div className="akg-cad-dock__row">
-            <select
-              className="akg-dock-select"
-              aria-label="Tipo de medição"
-              value={kind}
-              onChange={(event) => {
-                useInteraction.getState().cancel();
-                useInteraction.setState({ kind: event.target.value as PrecisionMeasure });
-              }}
-            >
-              {Object.entries(copy.types).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <span className="akg-precision-pill akg-precision-pill--active">
+              {copy.types[kind]}
+            </span>
+            {settings.ortho && kind === "point-point" && (
+              <span className="akg-precision-pill akg-precision-pill--ortho gg-mono">Orto</span>
+            )}
             <span className="akg-cad-dock__status gg-mono gg-tabular" role="status">
               {statusText}
             </span>
             <div className="akg-cad-dock__trailing">
-              <select
-                className="akg-dock-select akg-dock-select--unit gg-mono"
-                aria-label="Unidade de medição"
-                value={unit}
-                onChange={(event) => useInteraction.setState({ unit: event.target.value as PrecisionUnit })}
+              <button
+                type="button"
+                className="gg-btn gg-btn--secondary gg-btn--xs"
+                aria-expanded={precisionOpen}
+                onClick={() => usePrecisionPanel.getState().toggle()}
               >
-                {(["mm", "cm", "m", "in", "ft"] as const).map((id) => (
-                  <option key={id} value={id}>
-                    {id}
-                  </option>
-                ))}
-              </select>
+                <SlidersHorizontal size={12} aria-hidden="true" />
+                <span>Snaps</span>
+              </button>
               <button
                 type="button"
                 className="gg-btn gg-btn--ghost gg-btn--xs"
@@ -606,80 +560,6 @@ export function InteractionOverlay() {
                 {copy.cancel}
               </button>
             </div>
-          </div>
-
-          <div className="akg-osnap-strip" role="toolbar" aria-label="Snaps de precisão (Osnap)">
-            <div className="akg-osnap-group akg-osnap-group--geometric" role="group" aria-label="Snaps geométricos">
-              <button
-                type="button"
-                className="akg-osnap-master gg-mono"
-                aria-pressed={settings.enabled}
-                onClick={() => setSettings({ enabled: !settings.enabled })}
-              >
-                OSNAP
-              </button>
-              {CORE_OSNAP_ORDER.map((type) => {
-                const disabled =
-                  !settings.enabled ||
-                  (type === "center" && (!rhinoSource || !selectsPoint)) ||
-                  (type === "intersection" && !selectsPoint);
-                const active = settings.enabled && settings.types.includes(type) && !disabled;
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    className="akg-osnap-btn"
-                    aria-pressed={active}
-                    disabled={disabled}
-                    title={copy.snaps[type]}
-                    onClick={() => toggleSnap(type)}
-                  >
-                    <SnapGlyph type={type} size={11} />
-                    <span>{SHORT_SNAP_LABELS[type]}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {kind === "point-point" && (
-              <>
-                <span className="akg-osnap-sep" aria-hidden="true" />
-                <div className="akg-osnap-group akg-osnap-group--tracking" role="group" aria-label="Guias de alinhamento e paralelismo">
-                  <span className="akg-osnap-cat gg-mono" aria-hidden="true">Guias</span>
-                  {TRACKING_OSNAP_ORDER.map((type) => {
-                    const disabled = !settings.enabled || Boolean(settings.ortho);
-                    const active = settings.enabled && !settings.ortho && settings.types.includes(type);
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        className="akg-osnap-btn"
-                        aria-pressed={active}
-                        disabled={disabled}
-                        title={copy.snaps[type]}
-                        onClick={() => toggleSnap(type)}
-                      >
-                        <SnapGlyph type={type} size={11} />
-                        <span>{SHORT_SNAP_LABELS[type]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <span className="akg-osnap-sep" aria-hidden="true" />
-                <div className="akg-osnap-group akg-osnap-group--constraint" role="group" aria-label="Restrição direcional">
-                  <span className="akg-osnap-cat gg-mono" aria-hidden="true">Restr.</span>
-                  <button
-                    type="button"
-                    className="akg-osnap-btn akg-osnap-btn--ortho"
-                    aria-pressed={Boolean(settings.ortho)}
-                    title={copy.ortho}
-                    onClick={() => setSettings({ ortho: !settings.ortho })}
-                  >
-                    <SnapGlyph type="ortho" size={11} />
-                    <span>Orto</span>
-                  </button>
-                </div>
-              </>
-            )}
           </div>
         </div>
       )}

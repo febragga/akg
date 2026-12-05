@@ -1,4 +1,5 @@
 import { Vector3, type Camera } from "three";
+import { resolveSpatialTheme, SPATIAL_PALETTES, type SpatialTheme } from "./spatial-colors";
 
 export interface ScreenPoint { x: number; y: number }
 
@@ -73,7 +74,7 @@ const LIGHT_PALETTE: OverlayPalette = {
   snap: "#0d5278",
   snapAcquired: "#a84c08",
   snapFill: "rgba(255, 255, 255, 0.72)",
-  axis: { X: "#b83636", Y: "#1d7347", Z: "#1b5e8f" },
+  axis: SPATIAL_PALETTES.light.axis,
 };
 
 const DARK_PALETTE: OverlayPalette = {
@@ -84,20 +85,18 @@ const DARK_PALETTE: OverlayPalette = {
   snap: "#93d2ff",
   snapAcquired: "#fcd34d",
   snapFill: "rgba(12, 13, 14, 0.72)",
-  axis: { X: "#f87171", Y: "#4ade80", Z: "#60a5fa" },
+  axis: SPATIAL_PALETTES.dark.axis,
+};
+
+const BLUEPRINT_PALETTE: OverlayPalette = {
+  ...DARK_PALETTE,
+  axis: SPATIAL_PALETTES.blueprint.axis,
 };
 
 function resolvePalette(svg: SVGSVGElement): OverlayPalette {
-  if (typeof window === "undefined") return LIGHT_PALETTE;
-  const meta = document.querySelector('meta[name="color-scheme"]')?.getAttribute("content");
-  const viewport = svg.closest(".gg-viewport");
-  const modeBg = viewport?.getAttribute("data-mode-background");
-  if (modeBg === "blueprint") return DARK_PALETTE;
-  if (modeBg === "mono" || modeBg === "dither" || modeBg === "neutral") return LIGHT_PALETTE;
-  const isDark =
-    meta === "dark" ||
-    (meta !== "light" && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
-  return isDark ? DARK_PALETTE : LIGHT_PALETTE;
+  const theme: SpatialTheme = resolveSpatialTheme(svg);
+  if (theme === "blueprint") return BLUEPRINT_PALETTE;
+  return theme === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
 }
 
 const accuracyColor: Record<AccuracyBadge, string> = {

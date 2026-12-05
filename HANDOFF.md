@@ -1,9 +1,21 @@
 # AKG — handoff
 
-- **Versão** `0.15.0` · Product Identity, Design System & Architectural Experience
-- **Data** 04/12/2026
-- **Branch** `feat/v0.15-akg-product-experience`, a partir de `feat/v0.15-interaction-precision-engine` (`4c3be5a`)
+- **Versão** `0.15.0` · CAD Toolbar Redesign & Spatial Orientation Refinement
+- **Data** 05/12/2026
+- **Branch** `feat/v0.15-cad-toolbar-spatial`, a partir de `main` (`8c69858`)
 - **Responsável pelas decisões** Fernando Braga
+
+## Reorganização das toolbars CAD, Painel de Precisão e Auditoria Espacial (Antigravity · 05/12/2026)
+
+Após a homologação manual da V0.15.0 em `main`, o menu genérico **Inspeção espacial** foi removido e a interação CAD + orientação espacial do viewport foi reorganizada sem alterar parsers, `ModelData`, importadores, cache, instanciamento, algoritmos de precisão/seleção ou `GeoGenExporter`:
+
+- **Toolbar superior (`viewport-tools.tsx`):** `Vistas · Filtros · Exibição | Cortes · Captura · Resumo` com menus dedicados para **Cortes** (`section-options.tsx`, com ponto indicador de corte ativo e seletores `X/Y/Z` coloridos) e **Captura** (`technical-options.tsx`, reunindo PNG técnico, PNG limpo e documentação JSON V1).
+- **Toolbar inferior CAD (`viewer-toolbar.tsx`):** `Navegação` (`Orbitar`, `Deslocar`, `Zoom ±`, `Enquadrar`, `Redefinir`) + `Seleção` (`Selecionar`, `Retangular`, `Múltipla`) + `Medir` + `GeoGen · Explodir` (por capacidade), com **barra contextual de seleção** progressiva acima da barra inferior quando há seleção ativa (`+ Adicionar`, `− Remover`, `Inverter`, `Na vista`, `Enquadrar`, `Isolar`, `Ocultar`, `Limpar`).
+- **Painel de Precisão retrátil (`precision-panel.tsx`):** aba inferior esquerda estilo *Rhino Osnap* (`Precisão · OSNAP N`) que expande sem iniciar medição automaticamente e unifica a configuração de OSNAP em uma única interface (5 grupos: Medição sessão/convencional, 8 Snaps geométricos, Tracking Eixos/Paralela, Restrição Orto e Configurações/histórico com `ΔXYZ` colorido por eixo).
+- **Auditoria e correção espacial (`spatial-colors.ts`, `cad-axes-helper.ts`, `nav-cube.ts`, `navigation-cube.tsx`, `viewport.tsx`):** confirmou-se que os importadores (`sourceFrameToModel`), `toCad`, `axisNormals`, `PrecisionFrame` e `camera-state` (`top` com `+X` direita, `+Y` cima, `+Z` observador) já eram consistentes; a inversão visual de Y/Z e o eixo apontando para baixo na vista superior vinham do `<axesHelper>` nativo Y-up do Three.js, substituído por `createCadAxesObject` alinhado a `axisNormals`. A paleta mineral XYZ foi centralizada entre Navigation Cube por normal CAD (`DIR/ESQ=X`, `POS/FRT=Y`, `SUP/INF=Z`), legenda `.gg-axes`, eixos na origem e overlays (`inspection-overlay.ts`).
+- **Validação (05/12/2026 em `akg/`):** `npm run lint` (0 erros/avisos), `npm run typecheck` (0 erros), `npm run test` (**134/134**, incluindo 5 testes espaciais assimétricos em `tests/v015-spatial-orientation.test.mjs`), `npm run build`, `GEOGEN_STATIC_EXPORT=1 npm run build`, `node scripts/verify-v015-ux.mjs` (**18 capturas** em `docs/v015/evidence/redesign/`, **7 resoluções** `1920×1080` a `375×812` com `0 px` overflow e `0` sobreposições, **11 auditorias `axe-core`** com `0` violações), `npm run test:v015`, `npm run test:v014` e `npm run test:v0914`. Relatório detalhado e comparação Antes × Depois em [UI_UX_REPORT_V015.md](UI_UX_REPORT_V015.md#8-cad-toolbar-redesign--spatial-orientation-refinement-05122026--featv015-cad-toolbar-spatial).
+
+**Próxima etapa:** revisão humana das 18 evidências em `docs/v015/evidence/redesign/`, autorização para merge/push na `main`, atualização dos seletores de scripts legados (`verify-v06`..`v013`) quando necessário e homologação em tablet físico/stylus na V0.16. Push, merge e deploy permanecem pendentes de autorização.
 
 ## Integração visual, aprovação da marca e refinamento final AKG V0.15.0 (Antigravity)
 

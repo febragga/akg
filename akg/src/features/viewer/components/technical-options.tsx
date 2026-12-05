@@ -61,6 +61,30 @@ export function TechnicalOptionsPanel({ loaded }: { loaded: LoadedScenePackage }
     } finally { setBusy(false); }
   }
 
+  async function exportViewportPng() {
+    if (!options || !access) return;
+    setBusy(true);
+    setError("");
+    try {
+      const viewport = document.querySelector(".gg-viewport");
+      const themeBg = viewport ? getComputedStyle(viewport).backgroundColor : "#deddd7";
+      const background =
+        options.background === "white"
+          ? "#ffffff"
+          : options.background === "custom"
+            ? options.color
+            : themeBg;
+      const png = await access.capture({
+        width: options.width,
+        transparent: options.background === "transparent",
+        background,
+      });
+      downloadFile(png, "akg-viewport.png");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : v06.captureError);
+    } finally { setBusy(false); }
+  }
+
   async function importFile(file: File) {
     setError("");
     try {
@@ -85,6 +109,7 @@ export function TechnicalOptionsPanel({ loaded }: { loaded: LoadedScenePackage }
         </select>
       </label>
       {options.background === "custom" && <label>{v06.color}<input type="color" value={options.color} onChange={(event) => patch({ color: event.currentTarget.value })} /></label>}
+      <h3 className="gg-v05-subtitle">Elementos técnicos no PNG</h3>
       <div className="gg-v05-checks gg-v05-checks--columns">
         {toggles.map((key) => <label key={key}>
           <input type="checkbox" checked={options[key]} onChange={(event) => patch({ [key]: event.currentTarget.checked })} />{labels[key]}
@@ -92,6 +117,10 @@ export function TechnicalOptionsPanel({ loaded }: { loaded: LoadedScenePackage }
       </div>
       <div className="gg-v05-actions">
         <button type="button" className="gg-btn gg-btn--primary" disabled={!access || busy} onClick={() => void exportPng()}>{v06.png}</button>
+        <button type="button" className="gg-btn gg-btn--secondary" disabled={!access || busy} onClick={() => void exportViewportPng()}>Baixar PNG limpo</button>
+      </div>
+      <h3 className="gg-v05-subtitle">Documentação de inspeção (JSON)</h3>
+      <div className="gg-v05-actions">
         <button type="button" className="gg-btn gg-btn--secondary" onClick={() => {
           const doc = useInspection.getState().exportDocument(snapshot());
           if (doc) saveJson(doc, "inspection.json");
