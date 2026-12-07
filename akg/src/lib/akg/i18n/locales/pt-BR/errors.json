@@ -1,0 +1,39 @@
+{
+  "viewer": {
+    "invalidModel": "Não foi possível abrir o modelo. Verifique os arquivos e tente novamente.",
+    "tooLarge": "O arquivo excede o limite permitido.",
+    "onlyOneModel": "Selecione um GLB, glTF autocontido, 3DM, IFC ou SKP. O manifesto JSON acompanha apenas o GLB.",
+    "jsonNeedsGlb": "Para carregar um manifesto .json, envie também o arquivo .glb correspondente.",
+    "manifestFailedTitle": "Manifesto inválido ou incompatível",
+    "manifestOpenBasic": "Abrir somente o GLB (modo básico)",
+    "noWebgl": "WebGL 2 indisponível. Verifique a aceleração gráfica do navegador.",
+    "retryView": "Tentar recriar a vista",
+    "localStorageFailure": "O navegador bloqueou o armazenamento local. A configuração fica disponível nesta sessão.",
+    "captureError": "Falha na captura técnica.",
+    "importInspectionError": "Falha ao importar a inspeção.",
+    "operationFailed": "Não foi possível concluir a operação."
+  },
+  "editable": {
+    "aboveLimit": "Estado editável acima de 3 MiB.",
+    "modelChanged": "O modelo mudou durante a leitura.",
+    "importFailed": "Falha na importação.",
+    "incompatibleFormat": "Formato ou versão do estado editável incompatível.",
+    "invalidRecords": "Há registros inválidos no estado editável.",
+    "duplicateIds": "Há identificadores duplicados no estado editável.",
+    "wrongModel": "O arquivo pertence a outro modelo ou revisão. Abra a revisão de origem para reimportar.",
+    "unreadableSaved": "O trabalho salvo não pôde ser lido. Exporte as novas edições ou importe um JSON válido para recuperar o armazenamento.",
+    "missingSourceIdentity": "Identidade da fonte indisponível. Exporte o trabalho antes de fechar.",
+    "invalidEdit": "Edição inválida.",
+    "otherTabConflict": "Outra aba alterou o estado salvo. Exporte estas edições para conciliar os arquivos.",
+    "saveFailed": "O navegador não salvou esta edição. Exporte o JSON antes de fechar."
+  },
+  "walk": {
+    "pointerLockUnavailable": "Captura do cursor indisponível. Continue arrastando para olhar.",
+    "saveViewFailed": "A vista local não pôde ser salva neste navegador."
+  },
+  "ifc": {
+    "propertiesUnavailable": "As propriedades ficaram indisponíveis.",
+    "selectToCopy": "Selecione o texto para copiar.",
+    "copied": "Valor copiado."
+  }
+}

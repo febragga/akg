@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import type { ViewerSceneGraph } from "../../../lib/geogen/domain/model";
 import { useOrganizationStore } from "../state/organization-store";
 import { useViewerStore } from "../state/viewer-store";
@@ -56,6 +57,7 @@ function ViewerContextMenuBody({
   onFrameIds: (ids: string[]) => void;
   onNotify?: (message: string) => void;
 }) {
+  const { messages } = useI18n();
   const menuRef = useRef<HTMLDivElement>(null);
   const [creatingLayer, setCreatingLayer] = useState(false);
   const [creatingGroup, setCreatingGroup] = useState(false);
@@ -107,7 +109,7 @@ function ViewerContextMenuBody({
     const trimmed = newName.trim();
     if (!trimmed || !hasTargets) return;
     const created = createLayer({ name: trimmed, memberIds: ids });
-    if (created) onNotify?.(`Camada "${trimmed}" criada com ${ids.length} item(ns).`);
+    if (created) onNotify?.(`${messages.viewer.panels.userLayer}: ${trimmed} (${ids.length})`);
     onClose();
   }
 
@@ -115,7 +117,7 @@ function ViewerContextMenuBody({
     const trimmed = newName.trim();
     if (!trimmed || !hasTargets) return;
     createGroup({ name: trimmed, memberIds: ids });
-    onNotify?.(`Grupo "${trimmed}" criado com ${ids.length} item(ns).`);
+    onNotify?.(`${messages.viewer.filters.fields.userGroup}: ${trimmed} (${ids.length})`);
     onClose();
   }
 
@@ -124,7 +126,7 @@ function ViewerContextMenuBody({
       ref={menuRef}
       className="gg-context-menu"
       role="menu"
-      aria-label="Menu de ações do componente"
+      aria-label={messages.viewer.panels.organizeSelectionAria}
       style={{ left: `${left}px`, top: `${top}px` }}
     >
       <div className="gg-context-menu__header">
@@ -174,7 +176,7 @@ function ViewerContextMenuBody({
           <div className="gg-context-menu__sep" role="separator" />
           <div className="gg-context-menu__section">
             <LayersIcon size={12} strokeWidth={1.75} aria-hidden="true" />
-            <span>Camada do usuário (única)</span>
+            <span>{messages.viewer.panels.userLayer}</span>
           </div>
 
           {orgDoc.userLayers.slice(0, 8).map((layer) => {
@@ -188,7 +190,7 @@ function ViewerContextMenuBody({
                 className="gg-context-menu__item"
                 onClick={() => {
                   assignOccurrencesToLayer(ids, layer.id);
-                  onNotify?.(`Atribuído à camada "${layer.name}".`);
+                  onNotify?.(`${messages.viewer.panels.userLayer}: ${layer.name}`);
                   onClose();
                 }}
               >
@@ -198,7 +200,7 @@ function ViewerContextMenuBody({
                   aria-hidden="true"
                 />
                 <span className="gg-context-menu__grow">{layer.name}</span>
-                {active && <span className="gg-badge gg-badge--accent">Ativa</span>}
+                {active && <span className="gg-badge gg-badge--accent">✓</span>}
               </button>
             );
           })}
@@ -210,12 +212,12 @@ function ViewerContextMenuBody({
               className="gg-context-menu__item"
               onClick={() => {
                 assignOccurrencesToLayer(ids, null);
-                onNotify?.("Removido da camada do usuário.");
+                onNotify?.(messages.viewer.panels.removeLayerAssignment);
                 onClose();
               }}
             >
               <ClearSelectionIcon size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>Remover da camada do usuário</span>
+              <span>{messages.viewer.panels.removeLayerAssignment}</span>
             </button>
           )}
 
@@ -230,14 +232,14 @@ function ViewerContextMenuBody({
               <input
                 type="text"
                 className="gg-input"
-                placeholder="Nome da camada…"
+                placeholder={`${messages.common.values.name}…`}
                 value={newName}
                 maxLength={80}
                 autoFocus
                 onChange={(event) => setNewName(event.currentTarget.value)}
               />
               <button type="submit" className="gg-btn gg-btn--primary gg-btn--xs" disabled={!newName.trim()}>
-                Criar
+                {messages.common.actions.save}
               </button>
             </form>
           ) : (
@@ -252,14 +254,14 @@ function ViewerContextMenuBody({
               }}
             >
               <FolderPlusIcon size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>Nova camada com seleção…</span>
+              <span>{messages.viewer.panels.newLayerFromSelection}</span>
             </button>
           )}
 
           <div className="gg-context-menu__sep" role="separator" />
           <div className="gg-context-menu__section">
             <GroupIcon size={12} strokeWidth={1.75} aria-hidden="true" />
-            <span>Grupos do usuário (múltiplos)</span>
+            <span>{messages.viewer.filters.fields.userGroup}</span>
           </div>
 
           {orgDoc.userGroups.slice(0, 8).map((group) => {
@@ -275,10 +277,10 @@ function ViewerContextMenuBody({
                 onClick={() => {
                   if (allIn) {
                     removeOccurrencesFromGroup(group.id, ids);
-                    onNotify?.(`Removido do grupo "${group.name}".`);
+                    onNotify?.(`${messages.common.actions.delete}: ${group.name}`);
                   } else {
                     addOccurrencesToGroup(group.id, ids);
-                    onNotify?.(`Adicionado ao grupo "${group.name}".`);
+                    onNotify?.(`${messages.viewer.filters.fields.userGroup}: ${group.name}`);
                   }
                   onClose();
                 }}
@@ -305,14 +307,14 @@ function ViewerContextMenuBody({
               <input
                 type="text"
                 className="gg-input"
-                placeholder="Nome do grupo…"
+                placeholder={`${messages.common.values.name}…`}
                 value={newName}
                 maxLength={80}
                 autoFocus
                 onChange={(event) => setNewName(event.currentTarget.value)}
               />
               <button type="submit" className="gg-btn gg-btn--primary gg-btn--xs" disabled={!newName.trim()}>
-                Criar
+                {messages.common.actions.save}
               </button>
             </form>
           ) : (
@@ -327,7 +329,7 @@ function ViewerContextMenuBody({
               }}
             >
               <PlusIcon size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>Novo grupo com seleção…</span>
+              <span>{messages.viewer.panels.newGroupFromSelection}</span>
             </button>
           )}
 
@@ -340,12 +342,12 @@ function ViewerContextMenuBody({
                 className="gg-context-menu__item"
                 onClick={() => {
                   void navigator.clipboard?.writeText(ids[0]).catch(() => undefined);
-                  onNotify?.(`ID copiado: ${ids[0]}`);
+                  onNotify?.(`${messages.errors.ifc.copied} (${ids[0]})`);
                   onClose();
                 }}
               >
                 <CopyIcon size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Copiar ID</span>
+                <span>{messages.common.actions.copy} ID</span>
               </button>
             </>
           )}
@@ -362,7 +364,7 @@ function ViewerContextMenuBody({
             }}
           >
             <FitViewIcon size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>Enquadrar tudo</span>
+            <span>{messages.navigation.camera.fitExtents}</span>
           </button>
           <button
             type="button"

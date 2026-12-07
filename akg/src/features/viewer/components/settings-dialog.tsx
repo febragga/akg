@@ -1,6 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  LOCALE_META,
+  SUPPORTED_LOCALES,
+  type SupportedLocale,
+} from "../../../lib/akg/i18n/config";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import { product } from "../../../lib/akg/product";
 import {
   GEOGEN_CONTRACT_VERSION,
@@ -10,7 +16,6 @@ import { clearRecentProjects, readRecentProjects } from "../../home/recent-proje
 import { useOrganizationStore } from "../state/organization-store";
 import { usePresentation } from "../state/presentation-store";
 import type { PerformanceProfile } from "../../../lib/akg/performance";
-import { performanceProfiles } from "./import-diagnostics";
 import {
   useAppSettings,
   type DisplayUnitSystem,
@@ -21,13 +26,7 @@ import { CloseIcon } from "./icons";
 
 type SettingsTab = "appearance" | "navigation" | "performance" | "data" | "about";
 
-const TABS: { id: SettingsTab; label: string }[] = [
-  { id: "appearance", label: "Aparência" },
-  { id: "navigation", label: "Navegação" },
-  { id: "performance", label: "Desempenho" },
-  { id: "data", label: "Unidades e dados" },
-  { id: "about", label: "Sobre" },
-];
+const TAB_IDS: SettingsTab[] = ["appearance", "navigation", "performance", "data", "about"];
 
 export function SettingsDialog({
   open,
@@ -36,27 +35,29 @@ export function SettingsDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const { locale, setLocale, messages, t } = useI18n();
+  const s = messages.common.settings;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<SettingsTab>("appearance");
   const [recentCount, setRecentCount] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const theme = useAppSettings((s) => s.theme);
-  const viewportBackground = useAppSettings((s) => s.viewportBackground);
-  const showNavCube = useAppSettings((s) => s.showNavCube);
-  const unitSystem = useAppSettings((s) => s.unitSystem);
-  const largeModelAutoMode = useAppSettings((s) => s.largeModelAutoMode);
-  const largeModelActive = useAppSettings((s) => s.largeModelActive);
-  const largeModelReason = useAppSettings((s) => s.largeModelReason);
-  const patchPreferences = useAppSettings((s) => s.patchPreferences);
-  const resetPreferences = useAppSettings((s) => s.resetPreferences);
+  const theme = useAppSettings((st) => st.theme);
+  const viewportBackground = useAppSettings((st) => st.viewportBackground);
+  const showNavCube = useAppSettings((st) => st.showNavCube);
+  const unitSystem = useAppSettings((st) => st.unitSystem);
+  const largeModelAutoMode = useAppSettings((st) => st.largeModelAutoMode);
+  const largeModelActive = useAppSettings((st) => st.largeModelActive);
+  const largeModelReason = useAppSettings((st) => st.largeModelReason);
+  const patchPreferences = useAppSettings((st) => st.patchPreferences);
+  const resetPreferences = useAppSettings((st) => st.resetPreferences);
 
-  const display = usePresentation((s) => s.display);
-  const chosenProfile = useAppSettings((s) => s.graphicsQuality);
-  const patchDisplay = usePresentation((s) => s.patchDisplay);
-  const syncTarget = usePresentation((s) => s.syncTarget);
-  const syncZoom = usePresentation((s) => s.syncZoom);
-  const clearOrg = useOrganizationStore((s) => s.clearOrganization);
+  const display = usePresentation((st) => st.display);
+  const chosenProfile = useAppSettings((st) => st.graphicsQuality);
+  const patchDisplay = usePresentation((st) => st.patchDisplay);
+  const syncTarget = usePresentation((st) => st.syncTarget);
+  const syncZoom = usePresentation((st) => st.syncZoom);
+  const clearOrg = useOrganizationStore((st) => st.clearOrganization);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -78,6 +79,13 @@ export function SettingsDialog({
     return () => dialog.removeEventListener("close", handleClose);
   }, [onClose]);
 
+  const profileOptions: { id: PerformanceProfile; label: string }[] = [
+    { id: "auto", label: messages.geometry.diagnostics.profiles.auto },
+    { id: "performance", label: messages.geometry.diagnostics.profiles.performance },
+    { id: "balanced", label: messages.geometry.diagnostics.profiles.balanced },
+    { id: "high", label: messages.geometry.diagnostics.profiles.high },
+  ];
+
   return (
     <dialog
       ref={dialogRef}
@@ -92,12 +100,12 @@ export function SettingsDialog({
       <div className="gg-dialog__surface">
         <div className="gg-dialog__header">
           <h1 id="gg-settings-title" className="gg-dialog__title">
-            Configurações do {product.publicName}
+            {t("common.settings.title", { product: product.publicName })}
           </h1>
           <button
             type="button"
             className="gg-btn gg-btn--ghost gg-btn--icon-sm"
-            aria-label="Fechar configurações"
+            aria-label={s.closeAria}
             autoFocus
             onClick={() => dialogRef.current?.close()}
           >
@@ -105,17 +113,17 @@ export function SettingsDialog({
           </button>
         </div>
 
-        <div className="gg-settings-tabs" role="tablist" aria-label="Seções de configurações">
-          {TABS.map((item) => (
+        <div className="gg-settings-tabs" role="tablist" aria-label={s.tabsAria}>
+          {TAB_IDS.map((id) => (
             <button
-              key={item.id}
+              key={id}
               type="button"
               role="tab"
-              aria-selected={tab === item.id}
+              aria-selected={tab === id}
               className="gg-settings-tab"
-              onClick={() => setTab(item.id)}
+              onClick={() => setTab(id)}
             >
-              {item.label}
+              {s.tabs[id]}
             </button>
           ))}
         </div>
@@ -124,20 +132,34 @@ export function SettingsDialog({
           {tab === "appearance" && (
             <div className="gg-v05-fields">
               <label>
-                Tema da interface
+                {s.interfaceLanguage}
+                <select
+                  value={locale}
+                  onChange={(event) => setLocale(event.currentTarget.value as SupportedLocale)}
+                >
+                  {SUPPORTED_LOCALES.map((itemLocale) => (
+                    <option key={itemLocale} value={itemLocale} lang={LOCALE_META[itemLocale].bcp47}>
+                      {LOCALE_META[itemLocale].code} · {LOCALE_META[itemLocale].nativeName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="gg-v05-hint">{messages.common.language.independentHint}</p>
+              <label>
+                {s.interfaceTheme}
                 <select
                   value={theme}
                   onChange={(event) =>
                     patchPreferences({ theme: event.currentTarget.value as ThemePreference })
                   }
                 >
-                  <option value="system">Seguir sistema operacional</option>
-                  <option value="light">Claro (technical board)</option>
-                  <option value="dark">Escuro (architectural studio)</option>
+                  <option value="system">{messages.common.theme.system}</option>
+                  <option value="light">{messages.common.theme.light}</option>
+                  <option value="dark">{messages.common.theme.dark}</option>
                 </select>
               </label>
               <label>
-                Fundo da viewport 3D (independente do tema)
+                {s.viewportBg}
                 <select
                   value={viewportBackground}
                   onChange={(event) =>
@@ -146,9 +168,9 @@ export function SettingsDialog({
                     })
                   }
                 >
-                  <option value="theme">Seguir tema atual</option>
-                  <option value="white">Claro técnico (#f8fafc)</option>
-                  <option value="dark">Grafite escuro (#181c21)</option>
+                  <option value="theme">{s.viewportBgTheme}</option>
+                  <option value="white">{s.viewportBgWhite}</option>
+                  <option value="dark">{s.viewportBgDark}</option>
                 </select>
               </label>
               <label className="gg-settings-check">
@@ -157,7 +179,7 @@ export function SettingsDialog({
                   checked={display.axes}
                   onChange={(event) => patchDisplay({ axes: event.currentTarget.checked })}
                 />
-                <span>Mostrar eixos mundiais na cena</span>
+                <span>{s.showAxes}</span>
               </label>
               <label className="gg-settings-check">
                 <input
@@ -165,7 +187,7 @@ export function SettingsDialog({
                   checked={display.grid}
                   onChange={(event) => patchDisplay({ grid: event.currentTarget.checked })}
                 />
-                <span>Mostrar grade de referência</span>
+                <span>{s.showGrid}</span>
               </label>
             </div>
           )}
@@ -180,7 +202,7 @@ export function SettingsDialog({
                     patchPreferences({ showNavCube: event.currentTarget.checked })
                   }
                 />
-                <span>Exibir Cubo de Navegação 3D na viewport</span>
+                <span>{s.showNavCube}</span>
               </label>
               <label className="gg-settings-check">
                 <input
@@ -190,7 +212,7 @@ export function SettingsDialog({
                     usePresentation.setState({ syncTarget: event.currentTarget.checked })
                   }
                 />
-                <span>Sincronizar alvo entre múltiplas vistas</span>
+                <span>{s.syncTarget}</span>
               </label>
               <label className="gg-settings-check">
                 <input
@@ -200,7 +222,7 @@ export function SettingsDialog({
                     usePresentation.setState({ syncZoom: event.currentTarget.checked })
                   }
                 />
-                <span>Sincronizar escala ortográfica entre vistas</span>
+                <span>{s.syncZoom}</span>
               </label>
             </div>
           )}
@@ -208,14 +230,20 @@ export function SettingsDialog({
           {tab === "performance" && (
             <div className="gg-v05-fields">
               <label>
-                Qualidade gráfica do renderer
+                {s.graphicsQuality}
                 <select
                   value={chosenProfile}
                   onChange={(event) =>
-                    useAppSettings.getState().patchPreferences({ graphicsQuality: event.currentTarget.value as PerformanceProfile })
+                    useAppSettings.getState().patchPreferences({
+                      graphicsQuality: event.currentTarget.value as PerformanceProfile,
+                    })
                   }
                 >
-                  {Object.entries(performanceProfiles).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                  {profileOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="gg-settings-check">
@@ -226,7 +254,7 @@ export function SettingsDialog({
                     patchPreferences({ largeModelAutoMode: event.currentTarget.checked })
                   }
                 />
-                <span>Ativar modo de modelo grande automaticamente (&ge; 120k triângulos ou &ge; 1.500 peças)</span>
+                <span>{s.largeModelAuto}</span>
               </label>
               <label className="gg-settings-check">
                 <input
@@ -234,7 +262,7 @@ export function SettingsDialog({
                   checked={display.shadows}
                   onChange={(event) => patchDisplay({ shadows: event.currentTarget.checked })}
                 />
-                <span>Sombras em tempo real</span>
+                <span>{s.realtimeShadows}</span>
               </label>
               <label className="gg-settings-check">
                 <input
@@ -242,7 +270,7 @@ export function SettingsDialog({
                   checked={display.edges}
                   onChange={(event) => patchDisplay({ edges: event.currentTarget.checked })}
                 />
-                <span>Contorno de arestas nos sólidos</span>
+                <span>{s.solidEdges}</span>
               </label>
               {largeModelActive && largeModelReason && (
                 <p className="gg-org-notice">{largeModelReason}</p>
@@ -253,18 +281,19 @@ export function SettingsDialog({
           {tab === "data" && (
             <div className="gg-v05-fields">
               <label>
-                Unidade preferencial de exibição
+                {s.displayUnit}
                 <select
                   value={unitSystem}
                   onChange={(event) =>
                     patchPreferences({ unitSystem: event.currentTarget.value as DisplayUnitSystem })
                   }
                 >
-                  <option value="mm">Milímetros (mm)</option>
-                  <option value="cm">Centímetros (cm)</option>
-                  <option value="m">Metros (m)</option>
+                  <option value="mm">{s.unitMm}</option>
+                  <option value="cm">{s.unitCm}</option>
+                  <option value="m">{s.unitM}</option>
                 </select>
               </label>
+              <p className="gg-v05-hint">{s.unitNote}</p>
               <div className="gg-v05-actions">
                 <button
                   type="button"
@@ -273,50 +302,62 @@ export function SettingsDialog({
                   onClick={() => {
                     clearRecentProjects();
                     setRecentCount(0);
-                    setNotice("Lista de projetos recentes limpa deste navegador.");
+                    setNotice(s.recentsCleared);
                   }}
                 >
-                  Limpar recentes ({recentCount})
+                  {t("common.settings.clearRecents", { count: recentCount })}
                 </button>
                 <button
                   type="button"
                   className="gg-btn gg-btn--secondary gg-btn--xs"
                   onClick={() => {
                     clearOrg();
-                    setNotice("Camadas e grupos do usuário reiniciados para o modelo ativo.");
+                    setNotice(s.organizationCleared);
                   }}
                 >
-                  Limpar organização atual
+                  {s.clearOrganization}
                 </button>
                 <button
                   type="button"
                   className="gg-btn gg-btn--ghost gg-btn--xs"
                   onClick={() => {
                     resetPreferences();
-                    setNotice("Preferências restauradas para o padrão.");
+                    setNotice(s.preferencesReset);
                   }}
                 >
-                  Restaurar padrões
+                  {s.resetAll}
                 </button>
               </div>
-              {notice && <p className="gg-org-notice" role="status">{notice}</p>}
+              {notice && (
+                <p className="gg-org-notice" role="status">
+                  {notice}
+                </p>
+              )}
             </div>
           )}
 
           {tab === "about" && (
             <div className="gg-v05-fields">
+              <p className="gg-v05-hint">{s.aboutDescription}</p>
               <dl className="gg-kv-list">
                 <div className="gg-kv-row">
-                  <dt>Aplicação</dt>
-                  <dd>{product.publicName} {GEOGEN_VERSION_LABEL}</dd>
+                  <dt>{product.publicName}</dt>
+                  <dd>
+                    {product.publicName} {GEOGEN_VERSION_LABEL}
+                  </dd>
                 </div>
                 <div className="gg-kv-row">
-                  <dt>Contrato CAD JSON</dt>
-                  <dd className="gg-mono">v{GEOGEN_CONTRACT_VERSION}</dd>
+                  <dt>CAD JSON</dt>
+                  <dd className="gg-mono">
+                    {t("common.settings.aboutContract", {
+                      contract: GEOGEN_CONTRACT_VERSION,
+                      version: GEOGEN_VERSION_LABEL,
+                    })}
+                  </dd>
                 </div>
                 <div className="gg-kv-row">
-                  <dt>Processamento</dt>
-                  <dd>100% local no navegador (sem upload externo)</dd>
+                  <dt>{messages.home.manual.topics.privacidade}</dt>
+                  <dd>{messages.viewer.empty.privacy}</dd>
                 </div>
               </dl>
             </div>

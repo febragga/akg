@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Quaternion, Vector3 } from "three";
+import { useLocale } from "../../../lib/akg/i18n/provider";
 import {
   buildNavCubeStations,
   defaultNavCubeOrientation,
@@ -15,6 +16,7 @@ import { presets, v05 } from "../v05-copy";
 import { HomeIcon, ResetCameraIcon, RotateCwIcon } from "./icons";
 
 export function NavigationCube() {
+  const locale = useLocale();
   const showNavCube = usePresentation((state) => state.showNavCube);
   const root = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -42,18 +44,25 @@ export function NavigationCube() {
   }>({ active: false, pointerId: -1, startX: 0, startY: 0, lastX: 0, lastY: 0, moved: false });
   const suppressClickRef = useRef(false);
 
-  const stations: NavCubeStation[] = useMemo(
-    () =>
-      buildNavCubeStations({
+  const stations: NavCubeStation[] = useMemo(() => {
+    const shortLabels =
+      locale === "en"
+        ? { top: "TOP", bottom: "BOT", front: "FNT", back: "BCK", left: "LFT", right: "RGT" }
+        : locale === "fr"
+          ? { top: "DES", bottom: "DSO", front: "FAC", back: "ARR", left: "GCH", right: "DRT" }
+          : { top: "SUP", bottom: "INF", front: "FRT", back: "POS", left: "ESQ", right: "DIR" };
+    return buildNavCubeStations(
+      {
         left: presets.left,
         right: presets.right,
         bottom: presets.bottom,
         top: presets.top,
         back: presets.back,
         front: presets.front,
-      }),
-    []
-  );
+      },
+      shortLabels
+    );
+  }, [locale]);
 
   const initialOrientation = useMemo(() => defaultNavCubeOrientation(), []);
   const orientationRef = useRef<Quaternion>(initialOrientation.clone());
@@ -156,10 +165,10 @@ export function NavigationCube() {
       }
     };
 
-    renderCube(initialOrientation);
+    renderCube(orientationRef.current);
     surface.addEventListener("geogen-camera-frame", onFrame);
     return () => surface.removeEventListener("geogen-camera-frame", onFrame);
-  }, [initialOrientation, showNavCube, stations]);
+  }, [showNavCube, stations]);
 
   const activeHighlight = hoveredStation ?? focusedStation;
 

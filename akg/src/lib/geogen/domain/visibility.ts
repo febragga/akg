@@ -1,3 +1,4 @@
+import { compareLocalizedStrings, getLocale, LOCALE_META } from "../../akg/i18n/index.ts";
 import { componentIdentifiers, componentLabel } from "./component-identity.ts";
 import type { ResolvedOrganizationView } from "../organization/model.ts";
 import type { ComponentRecord, ViewerSceneGraph } from "./model.ts";
@@ -126,7 +127,7 @@ export function catalogFor(
               : field === "block" ? blocks.get(value) ?? value
                 : field === "instance" ? componentLabel(graph.components[value]) + " · " + value
                   : value,
-  })).sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+  })).sort((a, b) => compareLocalizedStrings(a.label, b.label, getLocale()));
 }
 
 export function hiddenByFilters(
@@ -158,7 +159,7 @@ export function visibleIds(order: readonly string[], hidden: readonly string[], 
 
 
 export function normalizeSearch(value: string) {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase(LOCALE_META[getLocale()].bcp47);
 }
 
 const searchIndexes = new WeakMap<ViewerSceneGraph, Map<string, string>>();

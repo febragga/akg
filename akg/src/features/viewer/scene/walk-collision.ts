@@ -1,4 +1,5 @@
 import { Vector3 } from "three";
+import { getLocale, getMessages } from "../../../lib/akg/i18n/index.ts";
 import { architecturalBody, GroundedWalk, validBody, type BodySettings, type GroundStatus } from "../../../lib/akg/interaction/grounded-walk";
 import { SpatialQuery } from "../../../lib/akg/interaction/spatial-query";
 import { walkPose, type WalkInput } from "../../../lib/akg/interaction/walk";
@@ -89,7 +90,7 @@ export class WalkCollision {
 
   setBody(patch: Partial<BodySettings>) {
     const next = { ...this.state.body, ...patch };
-    if (!validBody(next)) { this.update({ message: "Confira a altura, o raio e a margem da cápsula." }); return; }
+    if (!validBody(next)) { this.update({ message: getMessages(getLocale()).clash.walkCollision.invalidBody }); return; }
     const walk = useToolkit.getState().walk;
     const prior = this.controller;
     if (!walk || !prior) return;
@@ -97,7 +98,7 @@ export class WalkCollision {
       const candidate = new GroundedWalk(prior.index, next, prior.partial);
       const foot = prior.feet;
       if (foot && !candidate.spawn(foot, true)) {
-        this.update({ message: "A cápsula ajustada não cabe neste ponto." });
+        this.update({ message: getMessages(getLocale()).clash.walkCollision.capsuleNoFit });
         return;
       }
       this.controller = candidate;
@@ -112,7 +113,7 @@ export class WalkCollision {
     if (!controller) return;
     try {
       if (!controller.spawn(new Vector3(...(floor ?? pose.position)), Boolean(floor))) {
-        this.update({ contact: controller.status, message: "Piso ou espaço insuficiente. Escolha um ponto no piso ou volte ao modo Livre." });
+        this.update({ contact: controller.status, message: getMessages(getLocale()).clash.walkCollision.insufficientSpace });
         return;
       }
       if (!this.start && controller.feet) this.start = controller.feet.clone();
@@ -131,7 +132,7 @@ export class WalkCollision {
         controller.pause();
         this.update({ contact: controller.status, message: "" });
         this.applyEye();
-      } else this.update({ contact: controller.status, message: "Escolha outro piso ou volte ao modo Livre." });
+      } else this.update({ contact: controller.status, message: getMessages(getLocale()).clash.walkCollision.chooseAnotherFloor });
     } catch (error) { this.fail(error); }
   };
 
@@ -165,7 +166,8 @@ export class WalkCollision {
 
   private fail(error: unknown) {
     this.free();
-    this.update({ message: error instanceof Error ? error.message + " Walk livre disponível." : "Walk livre disponível." });
+    const freeMsg = getMessages(getLocale()).clash.walkCollision.freeAvailable;
+    this.update({ message: error instanceof Error ? `${error.message} ${freeMsg}` : freeMsg });
   }
 
   private eyePose(pose: CameraPose): CameraPose {

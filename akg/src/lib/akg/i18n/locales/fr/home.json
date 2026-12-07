@@ -1,0 +1,147 @@
+{
+  "seo": {
+    "homeTitle": "AKG — Architecture, Knowledge & Geometry",
+    "viewerTitle": "Visionneuse · AKG",
+    "description": "The generalist toolkit for architecture. One project. Every format. Any device. Inspection locale de modèles CAO, BIM et maillages 3D dans le navigateur."
+  },
+  "skipToContent": "Aller au contenu",
+  "homeAria": "{product}, accueil",
+  "navAria": "Navigation principale",
+  "nav": {
+    "demos": "Démonstrations",
+    "docs": "Documentation",
+    "viewer": "Visionneuse"
+  },
+  "hero": {
+    "titleLine1": "De la géométrie",
+    "titleLine2": "au projet.",
+    "lead": "Inspectez localement des modèles CAO, BIM et maillages 3D, de la mesure de précision à l'assemblage numérique.",
+    "openModel": "Ouvrir un modèle",
+    "exploreDemos": "Explorer les démos",
+    "formatsAria": "Formats pris en charge",
+    "mottoLocalized": "Un projet. Tous les formats. Tout appareil."
+  },
+  "plate": {
+    "title": "Pavillon démontable",
+    "fallback": "Aperçu statique indisponible. Ouvrez l'étude directement dans la visionneuse.",
+    "scale": "18 pièces · Axonométrie",
+    "ref": "Fig. 01",
+    "viewsAria": "Vue du pavillon",
+    "views": {
+      "assembled": {
+        "name": "Assemblé",
+        "alt": "Pavillon avec fondations, poteaux, poutres et toiture assemblés."
+      },
+      "exploded": {
+        "name": "Éclaté",
+        "alt": "Vue axonométrique éclatée du pavillon séparant dalles, poutres, connecteurs, poteaux et fondations."
+      },
+      "knolling": {
+        "name": "Mise à plat",
+        "alt": "Composants du pavillon disposés côte à côte sur un plan."
+      }
+    }
+  },
+  "triad": {
+    "aria": "Dimensions de la plateforme AKG",
+    "architecture": "Contexte spatial, vues coordonnées, coupes et communication technique dans une interface continue.",
+    "knowledge": "Sémantique IFC, propriétés natives, relations spatiales, provenance explicite et métrés traçables.",
+    "geometry": "Sélection CAO Fenêtre et Capture, accrochage spatial, mesures de précision et fabrication numérique."
+  },
+  "recents": {
+    "heading": "Projets récents",
+    "clearHistory": "Effacer l'historique",
+    "confirmClear": "Effacer la liste des projets récents de ce navigateur ?",
+    "openDemo": "Ouvrir la démo",
+    "selectLocal": "Sélectionner un fichier local",
+    "piecesCount": {
+      "one": "{count} pièce",
+      "other": "{count} pièces"
+    }
+  },
+  "studies": {
+    "heading": "Études géométriques",
+    "subtitle": "Six modèles publics pour explorer l'assemblage, l'inspection et la documentation technique.",
+    "items": {
+      "pavilion": {
+        "title": "Pavillon démontable",
+        "technique": "Vue éclatée · Assemblage",
+        "description": "Suivez l'assemblage de 18 pièces, des fondations aux dalles, en six étapes.",
+        "alt": "Axonométrie avec fondations, poteaux, connecteurs, poutres et dalles séparés verticalement."
+      },
+      "catalog": {
+        "title": "Catalogue et mise à plat",
+        "technique": "Disposition planaire · Planches",
+        "description": "Disposez les occurrences sur une planche et consultez les fiches par type de pièce.",
+        "alt": "Pièces alignées en vue de dessus avec lignes de repère liées aux composants."
+      },
+      "inspection": {
+        "title": "Laboratoire d'inspection",
+        "technique": "Coupes · Mesures",
+        "description": "Explorez les plans de coupe et comparez les mesures à une référence de 100 mm.",
+        "alt": "Pièces en axonométrie avec coupe horizontale et mesure de référence de 100 mm."
+      },
+      "revision": {
+        "title": "Comparaison de révisions",
+        "technique": "Révision de base ↔ Révision comparée",
+        "description": "Comparez deux prototypes côte à côte et identifiez les pièces modifiées, ajoutées et supprimées.",
+        "alt": "Prototypes côte à côte avec les catégories de modification surlignées."
+      },
+      "contract": {
+        "title": "Contrat CAO",
+        "technique": "Manifeste · Provenance",
+        "description": "Inspectez les métadonnées CAO d'un cube de référence de 100 mm et ses composants.",
+        "alt": "Cube de référence et composants de l'exemple d'échange CAO."
+      },
+      "basic": {
+        "title": "Structure de base",
+        "technique": "GLB sans manifeste",
+        "description": "Inspectez huit composants structurels et organisez calques et groupes dans le navigateur.",
+        "alt": "Axonométrie de la structure avec une couverture portée par des poteaux."
+      }
+    }
+  },
+  "manual": {
+    "heading": "Documentation",
+    "navAria": "Index de la documentation",
+    "topics": {
+      "guia": "Guide rapide",
+      "formatos": "Formats pris en charge",
+      "contrato": "Contrat de données",
+      "exportador": "GeoGenExporter",
+      "privacidade": "Confidentialité",
+      "limitacoes": "Limites",
+      "changelog": "Journal des versions"
+    },
+    "guide": {
+      "step1": "Ouvrez un fichier local (GLB, glTF, 3DM, IFC, SKP ou paquet .akg) ou choisissez une étude publique.",
+      "step2": "Sélectionnez les pièces individuellement ou par cadre CAO (Fenêtre et Capture). Utilisez le sélecteur d'espace de travail pour basculer entre AKG Viewer, AKG BIM et GeoGen.",
+      "step3": "Glissez pour orbiter et utilisez le cube pour orienter la vue. Appuyez sur F pour cadrer, R pour réinitialiser, V pour quatre vues, J pour le mode épuré et Ctrl + K ou ⌘ + K pour la palette de commandes."
+    },
+    "formats": {
+      "p1": "Prise en charge locale de .glb et .gltf autonomes (avec ou sans manifest.json), Rhino .3dm, OpenBIM .ifc (IFC2x3 et IFC4), SketchUp .skp (mode expérimental) et paquets portables expérimentaux .akg. Limite par fichier source : 100 Mio.",
+      "p2": "Les outils s'adaptent aux capacités réelles du modèle ouvert, sans réorganiser l'interface lors d'un changement de format."
+    },
+    "contract": {
+      "p1": "Le manifeste CAO v{version} décrit les calques, groupes, matériaux, dimensions avec provenance et étapes d'assemblage. La visionneuse valide le JSON et peut vérifier l'empreinte SHA-256 du GLB associé."
+    },
+    "exporter": {
+      "p1": "L'exportateur en cours de développement pour Rhino 8 utilise RhinoCommon et associe les occurrences via extras.geogenElementId. L'homologation dans Rhino 8 est en attente. La visionneuse accepte les fichiers GLB de toute origine."
+    },
+    "privacy": {
+      "p1": "Les fichiers sont traités à 100 % dans le navigateur. L'historique ne conserve que des métadonnées locales. Les démonstrations utilisent des modèles synthétiques publics."
+    },
+    "limits": {
+      "p1": "Les mesures sur maillage GLB sont approximatives avec provenance indiquée. L'édition NURBS, l'analyse structurelle et la validation physique d'assemblage sont hors périmètre. Les essais sur tablette physique, Rhino 8 et le modèle autorisé de la Casa Gerassi restent à valider."
+    },
+    "changelog": {
+      "latest": "Identité AKG (Architecture, Knowledge & Geometry), sélection CAO Fenêtre/Capture, barre de précision avec accrochages spatiaux, Annotations, Marche (libre et au sol avec collision), Présentation et internationalisation complète (PT-BR, EN, FR).",
+      "v010_014": "Socle interopérable pour Rhino 3DM, OpenBIM IFC, SketchUp SKP, bibliothèque locale traitée et paquet expérimental .akg.",
+      "v0912_0914": "Direction éditoriale, modes graphiques Mono, Blueprint, Dither et Clay, et cube de navigation 3D."
+    }
+  },
+  "footer": {
+    "note": "Spécialité GeoGen et recherche FAU-USP sur la maquette démontable de la Casa Gerassi.",
+    "openViewer": "Ouvrir la visionneuse"
+  }
+}

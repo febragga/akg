@@ -1,0 +1,39 @@
+{
+  "viewer": {
+    "invalidModel": "Impossible d’ouvrir le modèle. Vérifiez les fichiers et réessayez.",
+    "tooLarge": "Le fichier dépasse la taille maximale autorisée.",
+    "onlyOneModel": "Sélectionnez un seul fichier GLB, glTF autonome, 3DM, IFC ou SKP. Un manifeste JSON accompagne uniquement un GLB.",
+    "jsonNeedsGlb": "Pour charger un manifeste .json, sélectionnez également le fichier .glb associé.",
+    "manifestFailedTitle": "Manifeste invalide ou incompatible",
+    "manifestOpenBasic": "Ouvrir uniquement le GLB (mode basique)",
+    "noWebgl": "WebGL 2 indisponible. Vérifiez l’accélération matérielle du navigateur.",
+    "retryView": "Recréer la vue",
+    "localStorageFailure": "Le navigateur a bloqué le stockage local. Les réglages restent actifs pour cette session.",
+    "captureError": "Échec de la capture technique.",
+    "importInspectionError": "Échec de l’import du fichier d’inspection.",
+    "operationFailed": "Impossible de terminer l’opération."
+  },
+  "editable": {
+    "aboveLimit": "L’état éditable dépasse 3 Mio.",
+    "modelChanged": "Le modèle a changé pendant la lecture.",
+    "importFailed": "Échec de l’import.",
+    "incompatibleFormat": "Format ou version d’état éditable incompatible.",
+    "invalidRecords": "Enregistrements invalides détectés dans l’état éditable.",
+    "duplicateIds": "Identifiants en double détectés dans l’état éditable.",
+    "wrongModel": "Ce fichier appartient à un autre modèle ou à une autre révision. Ouvrez la révision source pour réimporter.",
+    "unreadableSaved": "Impossible de lire le travail enregistré. Exportez les nouvelles modifications ou importez un JSON valide pour restaurer le stockage.",
+    "missingSourceIdentity": "Identité source indisponible. Exportez votre travail avant de fermer.",
+    "invalidEdit": "Modification invalide.",
+    "otherTabConflict": "Un autre onglet a mis à jour l’état enregistré. Exportez ces modifications pour réconcilier les fichiers.",
+    "saveFailed": "Le navigateur n’a pas pu enregistrer cette modification. Exportez le JSON avant de fermer."
+  },
+  "walk": {
+    "pointerLockUnavailable": "Capture du pointeur indisponible. Maintenez le glisser dans la vue pour regarder autour.",
+    "saveViewFailed": "La vue locale n’a pas pu être enregistrée dans ce navigateur."
+  },
+  "ifc": {
+    "propertiesUnavailable": "Les propriétés sont devenues indisponibles.",
+    "selectToCopy": "Sélectionnez le texte pour copier.",
+    "copied": "Valeur copiée."
+  }
+}

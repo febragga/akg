@@ -1,7 +1,14 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
+import { Check, Globe } from "lucide-react";
 import Link from "next/link";
+import {
+  LOCALE_META,
+  SUPPORTED_LOCALES,
+  type SupportedLocale,
+} from "../../../lib/akg/i18n/config";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import { GEOGEN_VERSION_LABEL } from "../../../lib/geogen/version";
 import { copy } from "../copy";
 import { v06 } from "../v06-copy";
@@ -23,6 +30,7 @@ import {
   SidebarLeftIcon,
   SidebarRightIcon,
 } from "./icons";
+import { LanguageSwitcher } from "./language-switcher";
 import { ThemeToggle } from "./theme-toggle";
 import { ActionTooltip } from "./ui-tooltip";
 
@@ -49,10 +57,14 @@ interface ViewerTopbarProps {
   onToggleTheme: () => void;
 }
 
-const WORKSPACE_FAMILIES: { id: string; label: string; specialty: "viewer" | "bim" | "geogen"; items: Workspace[] }[] = [
-  { id: "viewer", label: "AKG Viewer", specialty: "viewer", items: ["explore", "inspect", "present", "quantities", "compare"] },
-  { id: "bim", label: "AKG BIM", specialty: "bim", items: ["bim"] },
-  { id: "geogen", label: "GeoGen · Fabricação", specialty: "geogen", items: ["explode", "assembly", "knolling", "catalog"] },
+const WORKSPACE_FAMILIES: {
+  id: "viewer" | "bim" | "geogen";
+  specialty: "viewer" | "bim" | "geogen";
+  items: Workspace[];
+}[] = [
+  { id: "viewer", specialty: "viewer", items: ["explore", "inspect", "present", "quantities", "compare"] },
+  { id: "bim", specialty: "bim", items: ["bim"] },
+  { id: "geogen", specialty: "geogen", items: ["explode", "assembly", "knolling", "catalog"] },
 ];
 
 export function ViewerTopbar({
@@ -77,6 +89,7 @@ export function ViewerTopbar({
   onEnterFocusMode,
   onToggleTheme,
 }: ViewerTopbarProps) {
+  const { locale, setLocale, messages, t } = useI18n();
   const workspace = useViewerStore((state) => state.workspace);
   const setWorkspace = useViewerStore((state) => state.setWorkspace);
   const sceneGraph = useViewerStore((state) => state.sceneGraph);
@@ -96,14 +109,33 @@ export function ViewerTopbar({
         </Link>
         <span className="gg-topbar__divider" aria-hidden="true" />
         <div className="gg-topbar__model">
-          <h1 className="gg-topbar__title" title={modelName}>{modelName ?? copy.noModel}</h1>
+          <h1 className="gg-topbar__title" title={modelName}>
+            {modelName ?? copy.noModel}
+          </h1>
           {formatLabel && (
-            <span className="akg-format-tag gg-mono" title={`Formato ativo: ${formatLabel}`}>
+            <span
+              className="akg-format-tag gg-mono"
+              title={t("navigation.topbar.activeFormat", { format: formatLabel })}
+            >
               {formatLabel}
             </span>
           )}
-          {experimentalImport && <span className="gg-badge gg-badge--neutral gg-topbar__experimental" title="Importação SketchUp experimental">Experimental</span>}
-          {partialImport && <span className="gg-badge gg-badge--neutral" title="Importação com limitações">{copy.rhinoPartialShort}</span>}
+          {experimentalImport && (
+            <span
+              className="gg-badge gg-badge--neutral gg-topbar__experimental"
+              title={messages.navigation.topbar.experimentalSkp}
+            >
+              {messages.common.values.experimental}
+            </span>
+          )}
+          {partialImport && (
+            <span
+              className="gg-badge gg-badge--neutral"
+              title={messages.navigation.topbar.partialImport}
+            >
+              {copy.rhinoPartialShort}
+            </span>
+          )}
         </div>
       </div>
 
@@ -118,53 +150,65 @@ export function ViewerTopbar({
             </span>
           )}
           <label className="gg-workspace-picker">
-            <span className="gg-workspace-picker__label" aria-hidden="true">{v05.workspace}</span>
+            <span className="gg-workspace-picker__label" aria-hidden="true">
+              {v05.workspace}
+            </span>
             <select
               aria-label={v05.workspace}
               value={workspace}
               onChange={(event) => setWorkspace(event.currentTarget.value as Workspace)}
             >
               {WORKSPACE_FAMILIES.map((family) => {
-                const allowed = family.items.filter((id) => allowsWorkspace(sceneGraph, id, capabilities));
-                return allowed.length ? <optgroup key={family.id} label={family.label}>
-                  {allowed.map((id) => <option key={id} value={id}>{workspaces[id]}</option>)}
-                </optgroup> : null;
+                const allowed = family.items.filter((id) =>
+                  allowsWorkspace(sceneGraph, id, capabilities)
+                );
+                return allowed.length ? (
+                  <optgroup key={family.id} label={messages.navigation.workspaceFamilies[family.id]}>
+                    {allowed.map((id) => (
+                      <option key={id} value={id}>
+                        {workspaces[id]}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null;
               })}
             </select>
           </label>
         </div>
       )}
       <div className="gg-topbar__actions">
-        {modelName && <div
-          className="gg-topbar__panel-toggles"
-          role="group"
-          aria-label="Painéis"
-        >
-          <ActionTooltip label={copy.panelStructure} shortcut="[">
-            <button
-              type="button"
-              className="gg-btn gg-btn--ghost gg-btn--icon"
-              aria-pressed={leftOpen}
-              aria-label={copy.panelToggleLeft}
-              aria-keyshortcuts="["
-              onClick={onToggleLeft}
-            >
-              <SidebarLeftIcon size={16} strokeWidth={1.75} />
-            </button>
-          </ActionTooltip>
-          <ActionTooltip label={copy.panelProperties} shortcut="]">
-            <button
-              type="button"
-              className="gg-btn gg-btn--ghost gg-btn--icon"
-              aria-pressed={rightOpen}
-              aria-label={copy.panelToggleRight}
-              aria-keyshortcuts="]"
-              onClick={onToggleRight}
-            >
-              <SidebarRightIcon size={16} strokeWidth={1.75} />
-            </button>
-          </ActionTooltip>
-        </div>}
+        {modelName && (
+          <div
+            className="gg-topbar__panel-toggles"
+            role="group"
+            aria-label={messages.navigation.topbar.panelsAria}
+          >
+            <ActionTooltip label={copy.panelStructure} shortcut="[">
+              <button
+                type="button"
+                className="gg-btn gg-btn--ghost gg-btn--icon"
+                aria-pressed={leftOpen}
+                aria-label={copy.panelToggleLeft}
+                aria-keyshortcuts="["
+                onClick={onToggleLeft}
+              >
+                <SidebarLeftIcon size={16} strokeWidth={1.75} />
+              </button>
+            </ActionTooltip>
+            <ActionTooltip label={copy.panelProperties} shortcut="]">
+              <button
+                type="button"
+                className="gg-btn gg-btn--ghost gg-btn--icon"
+                aria-pressed={rightOpen}
+                aria-label={copy.panelToggleRight}
+                aria-keyshortcuts="]"
+                onClick={onToggleRight}
+              >
+                <SidebarRightIcon size={16} strokeWidth={1.75} />
+              </button>
+            </ActionTooltip>
+          </div>
+        )}
 
         <ActionTooltip label={copy.commandTitle} shortcut="Ctrl+K">
           <button
@@ -181,23 +225,31 @@ export function ViewerTopbar({
           </button>
         </ActionTooltip>
 
-        {modelName && <button
-          type="button"
-          className="gg-btn gg-btn--ghost gg-topbar__open"
-          aria-label={copy.replaceGlb}
-          disabled={isBusy}
-          onClick={onOpenFile}
-        >
-          <FolderOpenIcon size={15} strokeWidth={1.75} />
-          <span className="gg-open-label-full">{copy.replaceGlb}</span>
-          <span className="gg-open-label-short">{copy.openShort}</span>
-        </button>}
+        {modelName && (
+          <button
+            type="button"
+            className="gg-btn gg-btn--ghost gg-topbar__open"
+            aria-label={copy.replaceGlb}
+            disabled={isBusy}
+            onClick={onOpenFile}
+          >
+            <FolderOpenIcon size={15} strokeWidth={1.75} />
+            <span className="gg-open-label-full">{copy.replaceGlb}</span>
+            <span className="gg-open-label-short">{copy.openShort}</span>
+          </button>
+        )}
 
-        <ActionTooltip label="Projetos locais">
-          <button type="button" className="gg-btn gg-btn--ghost gg-btn--icon" aria-label="Projetos locais" onClick={onProjects}>
+        <ActionTooltip label={messages.navigation.topbar.localProjects}>
+          <button
+            type="button"
+            className="gg-btn gg-btn--ghost gg-btn--icon"
+            aria-label={messages.navigation.topbar.localProjects}
+            onClick={onProjects}
+          >
             <LibraryIcon size={16} strokeWidth={1.75} />
           </button>
         </ActionTooltip>
+        <LanguageSwitcher className="gg-hide-sm" />
         <ThemeToggle className="gg-hide-sm" />
 
         <div className="gg-topbar__menu">
@@ -249,14 +301,18 @@ export function ViewerTopbar({
                     <span className="gg-menu-item__grow">{copy.commandTitle}</span>
                     <span className="gg-tooltip__kbd">Ctrl+K</span>
                   </Menu.Item>
-                  <Menu.Item className="gg-menu-item" disabled={!modelName} onClick={onEnterFocusMode}>
+                  <Menu.Item
+                    className="gg-menu-item"
+                    disabled={!modelName}
+                    onClick={onEnterFocusMode}
+                  >
                     <MaximizeIcon size={15} strokeWidth={1.75} />
                     <span>{copy.focusModeEnter}</span>
                   </Menu.Item>
                   {onOpenSettings && (
                     <Menu.Item className="gg-menu-item" onClick={onOpenSettings}>
                       <SettingsIcon size={15} strokeWidth={1.75} />
-                      <span>Configurações</span>
+                      <span>{messages.common.settings.openButton}</span>
                     </Menu.Item>
                   )}
                   <Menu.Item className="gg-menu-item" onClick={onOpenHelp}>
@@ -267,11 +323,45 @@ export function ViewerTopbar({
                     <span>{copy.themeSectionLabel}</span>
                   </Menu.Item>
                   <Menu.Separator className="gg-menu-sep" />
+                  <div className="akg-lang-submenu-label" aria-hidden="true">
+                    <Globe size={12} strokeWidth={1.75} />
+                    <span>{messages.common.language.label}</span>
+                  </div>
+                  <Menu.RadioGroup
+                    value={locale}
+                    onValueChange={(value) => setLocale(value as SupportedLocale)}
+                  >
+                    {SUPPORTED_LOCALES.map((itemLocale) => {
+                      const meta = LOCALE_META[itemLocale];
+                      const isSelected = itemLocale === locale;
+                      return (
+                        <Menu.RadioItem
+                          key={itemLocale}
+                          value={itemLocale}
+                          closeOnClick
+                          className="gg-menu-item akg-lang-item"
+                          data-active={isSelected ? "true" : undefined}
+                          lang={meta.bcp47}
+                        >
+                          <span className="akg-lang-item__code gg-mono" aria-hidden="true">
+                            {meta.code}
+                          </span>
+                          <span className="akg-lang-item__name">{meta.nativeName}</span>
+                          <span className="akg-lang-item__check" aria-hidden="true">
+                            {isSelected && <Check size={14} strokeWidth={2.2} />}
+                          </span>
+                        </Menu.RadioItem>
+                      );
+                    })}
+                  </Menu.RadioGroup>
+                  <Menu.Separator className="gg-menu-sep" />
                   <Menu.LinkItem className="gg-menu-item" render={<Link href="/#demo-library" />}>
                     <span>{copy.demoLibrary}</span>
                   </Menu.LinkItem>
                   <Menu.LinkItem className="gg-menu-item" render={<Link href="/#changelog" />}>
-                    <span>{copy.title} · {GEOGEN_VERSION_LABEL}</span>
+                    <span>
+                      {copy.title} · {GEOGEN_VERSION_LABEL}
+                    </span>
                   </Menu.LinkItem>
                 </Menu.Popup>
               </Menu.Positioner>

@@ -1,3 +1,4 @@
+import { compareLocalizedStrings, getLocale } from "../../akg/i18n/index.ts";
 import { componentLabel, componentIdentifiers } from "../domain/component-identity.ts";
 import { stableValue, type DiffStatus } from "../revisions/diff.ts";
 import { analyzeFabrication, defaultFabrication, type FabricationSettings } from "../revisions/fabrication.ts";
@@ -43,7 +44,7 @@ export interface CatalogItem {
   quantity: number;
   inconsistent: boolean;
 }
-const collator = new Intl.Collator("pt-BR", { numeric: true, sensitivity: "base" });
+const collator = { compare: (a: string, b: string) => compareLocalizedStrings(a, b, getLocale()) };
 export const distinctEntries = <T extends QuantityRow>(rows: readonly T[]) =>
   [...new Map(rows.map((entry) => [entry.occurrence.key, entry])).values()];
 

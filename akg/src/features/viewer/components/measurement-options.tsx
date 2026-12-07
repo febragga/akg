@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import { formatMeasurement, type MeasureKind, type MeasurementPose, type SnapMode } from "../../../lib/geogen/inspection/measurements";
 import type { LoadedScenePackage } from "../../../lib/geogen/importers/package";
 import { useInspection } from "../state/inspection-store";
@@ -8,6 +9,7 @@ import { snapLabels, v06 } from "../v06-copy";
 const kinds = ["distance", "delta", "point"] as const;
 
 export function MeasurementOptions({ loaded, onFit }: { loaded: LoadedScenePackage; onFit: (ids: string[]) => void }) {
+  const { format } = useI18n();
   const doc = useInspection((state) => state.doc);
   const { scaleDenominator, displayUnit } = loaded.sceneGraph;
   const kind = useInspection((state) => state.kind);
@@ -64,7 +66,7 @@ export function MeasurementOptions({ loaded, onFit }: { loaded: LoadedScenePacka
               <p className="gg-v05-hint">{v06.method} · {record.anchors.map((anchor) => snapLabels[anchor.snap]).join(" → ")}</p>
               <p className="gg-v05-hint">{v06.element} · {ids.join(" · ")}</p>
               {record.pose === "presentation" && <p className="gg-v05-hint">{v06.currentRecord}</p>}
-              {origin && <p className="gg-v05-hint">{v06.basis} · {origin.map((value) => value.toLocaleString("pt-BR", { maximumFractionDigits: 4 })).join(" / ")} {loaded.manifest?.source.sourceUnit}</p>}
+              {origin && <p className="gg-v05-hint">{v06.basis} · {origin.map((value) => format.decimal(value, 4)).join(" / ")} {loaded.manifest?.source.sourceUnit}</p>}
               {record.pose === "rest" && record.kind === "distance" && scaleDenominator && loaded.sceneGraph.geometryKind === "physicalModel" && (
                 <p className="gg-v05-hint">{v06.derived} · Escala 1:{scaleDenominator} · {formatMeasurement(Number(record.valueM) * scaleDenominator, displayUnit)}</p>
               )}

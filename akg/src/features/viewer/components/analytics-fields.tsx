@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { formatLocalizedNumber, getLocale } from "../../../lib/akg/i18n/index";
 
 export const actionClass = "gg-btn gg-btn--secondary gg-btn--xs";
-export const formatNumber = new Intl.NumberFormat("pt-BR", { maximumSignificantDigits: 8 }).format;
+export const formatNumber = (value: number) =>
+  formatLocalizedNumber(value, getLocale(), { maximumSignificantDigits: 8 });
 
 export function FileButton({ label, accept = ".json", multiple = false, disabled = false, onFiles }: {
   label: string; accept?: string; multiple?: boolean; disabled?: boolean; onFiles: (files: File[]) => void;

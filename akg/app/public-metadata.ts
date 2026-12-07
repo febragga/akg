@@ -5,10 +5,19 @@ export function publicRouteMetadata(path: "/" | "/viewer", title?: string): Meta
   const url = new URL(path, product.canonicalUrl).href;
   return {
     ...(title && { title }),
-    alternates: { canonical: url },
+    alternates: {
+      canonical: url,
+      languages: {
+        "pt-BR": url,
+        en: url,
+        fr: url,
+        "x-default": url,
+      },
+    },
     openGraph: {
       type: "website",
       locale: "pt_BR",
+      alternateLocale: ["en_US", "fr_FR"],
       title: title ? title + " · " + product.publicName : product.fullName,
       description: product.positioning + " " + product.motto,
       siteName: product.publicName,

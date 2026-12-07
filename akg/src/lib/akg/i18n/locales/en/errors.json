@@ -1,0 +1,39 @@
+{
+  "viewer": {
+    "invalidModel": "Could not open the model. Check your files and try again.",
+    "tooLarge": "The file exceeds the allowed size limit.",
+    "onlyOneModel": "Select one GLB, self-contained glTF, 3DM, IFC, or SKP file. A JSON manifest accompanies GLB only.",
+    "jsonNeedsGlb": "To load a .json manifest, include its matching .glb file as well.",
+    "manifestFailedTitle": "Invalid or incompatible manifest",
+    "manifestOpenBasic": "Open GLB only (basic mode)",
+    "noWebgl": "WebGL 2 unavailable. Check your browser hardware acceleration settings.",
+    "retryView": "Retry creating view",
+    "localStorageFailure": "The browser blocked local storage. Settings remain available for this session.",
+    "captureError": "Technical capture failed.",
+    "importInspectionError": "Failed to import inspection file.",
+    "operationFailed": "Could not complete the operation."
+  },
+  "editable": {
+    "aboveLimit": "Editable state exceeds 3 MiB.",
+    "modelChanged": "The model changed while reading.",
+    "importFailed": "Import failed.",
+    "incompatibleFormat": "Incompatible editable state format or version.",
+    "invalidRecords": "Invalid records found in editable state.",
+    "duplicateIds": "Duplicate identifiers found in editable state.",
+    "wrongModel": "This file belongs to another model or revision. Open the source revision to reimport.",
+    "unreadableSaved": "Saved work could not be read. Export new edits or import a valid JSON to recover storage.",
+    "missingSourceIdentity": "Source identity unavailable. Export your work before closing.",
+    "invalidEdit": "Invalid edit.",
+    "otherTabConflict": "Another tab updated the saved state. Export these edits to reconcile files.",
+    "saveFailed": "The browser could not save this edit. Export JSON before closing."
+  },
+  "walk": {
+    "pointerLockUnavailable": "Pointer capture unavailable. Keep dragging in the viewport to look around.",
+    "saveViewFailed": "The local view could not be saved in this browser."
+  },
+  "ifc": {
+    "propertiesUnavailable": "Properties became unavailable.",
+    "selectToCopy": "Select text to copy.",
+    "copied": "Value copied."
+  }
+}

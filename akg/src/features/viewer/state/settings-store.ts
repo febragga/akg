@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { formatLocalizedInteger, getLocale, getMessages } from "../../../lib/akg/i18n/index";
 import { migrateDisplayMode, sanitizeModeOptions, type DisplayMode, type ModeOptions } from "../scene/display-profiles";
 import { browserCapabilities, initialProfile, type EffectiveProfile, type ModelComplexity, type PerformanceProfile } from "../../../lib/akg/performance";
 import { usePresentation } from "./presentation-store";
@@ -202,14 +203,16 @@ export const useAppSettings = create<SettingsState>((set, get) => ({
     const device = browserCapabilities(window);
     const automaticCeiling = initialProfile("auto", complexity, device, largeModel);
     const quality = graphicsQuality === "auto" ? automaticCeiling : graphicsQuality;
+    const locale = getLocale();
+    const msg = getMessages(locale);
     const reasons: string[] = [];
-    if (largeModel && byTriangles) reasons.push(`${triangles.toLocaleString("pt-BR")} triângulos`);
-    if (largeModel && byOccurrences) reasons.push(`${occurrences.toLocaleString("pt-BR")} ocorrências`);
+    if (largeModel && byTriangles) reasons.push(`${formatLocalizedInteger(triangles, locale)} ${msg.ifc.inspector.fields.triangles.toLowerCase()}`);
+    if (largeModel && byOccurrences) reasons.push(`${formatLocalizedInteger(occurrences, locale)} ${msg.documentation.quantities.occurrences.toLowerCase()}`);
     const reduced = graphicsQuality === "auto" && quality === "performance";
     usePresentation.getState().patchDisplay({ quality });
     set({ automaticCeiling, largeModelActive: reduced, largeModelReason: reduced
-      ? reasons.length ? `Eco aplicado pelo perfil automático (${reasons.join(" · ")}).`
-        : "Eco aplicado pelo perfil automático com base nos recursos disponíveis."
+      ? reasons.length ? `${msg.geometry.diagnostics.profiles.performance} (${reasons.join(" · ")}).`
+        : `${msg.geometry.diagnostics.profiles.performance}.`
       : null });
   },
 

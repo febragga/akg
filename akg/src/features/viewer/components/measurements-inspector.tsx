@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Crosshair, Ruler } from "lucide-react";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
 import { formatMeasurement } from "../../../lib/geogen/inspection/measurements";
 import { formatPrecision, type PrecisionUnit } from "../../../lib/akg/interaction/precision";
@@ -50,6 +51,9 @@ function MeasurementRecordCard({
   loaded: ImportedScene;
   decimals: number;
 }) {
+  const { messages, t } = useI18n();
+  const insp = messages.geometry.precision.inspector;
+  const actions = messages.common.actions;
   const [name, setName] = useState(record.name);
   const change = useEditable((s) => s.change);
   const availability = measurementAvailability(record, loaded.objectByComponentId);
@@ -59,11 +63,11 @@ function MeasurementRecordCard({
   const poseLabel =
     availability === "ready"
       ? record.pose.kind === "posed"
-        ? "Pose modificada (ativa)"
-        : "Pose original"
+        ? insp.poseActive
+        : insp.poseRest
       : availability === "pose"
-        ? "Pose histórica (deslocada)"
-        : "Referência oculta";
+        ? insp.poseHistorical
+        : insp.poseUnavailable;
 
   const poseTone =
     availability === "ready"
@@ -102,21 +106,21 @@ function MeasurementRecordCard({
         }}
       >
         <input
-          aria-label="Nome da medição"
+          aria-label={v06.recordName}
           value={name}
           required
           maxLength={120}
           onChange={(event) => setName(event.currentTarget.value)}
         />
         <button type="submit" className="gg-btn gg-btn--secondary gg-btn--xs">
-          Renomear
+          {actions.rename}
         </button>
       </form>
 
       <div className="akg-measure-card__meta">
         <span className="akg-prov-chip">{precisionCopy.accuracy[result.accuracy]}</span>
         <span className={`akg-pose-chip akg-pose-chip--${poseTone}`}>{poseLabel}</span>
-        <span className="akg-meta-mono gg-mono">{refCount} ref.</span>
+        <span className="akg-meta-mono gg-mono">{t("geometry.precision.inspector.refsCount", { count: refCount })}</span>
       </div>
 
       {result.warnings.length > 0 && (
@@ -137,7 +141,7 @@ function MeasurementRecordCard({
           }
         >
           {record.visible ? <EyeOffIcon size={12} strokeWidth={1.8} aria-hidden="true" /> : <EyeIcon size={12} strokeWidth={1.8} aria-hidden="true" />}
-          <span>{record.visible ? "Ocultar" : "Mostrar"}</span>
+          <span>{record.visible ? actions.hide : actions.show}</span>
         </button>
         <button
           type="button"
@@ -146,7 +150,7 @@ function MeasurementRecordCard({
           onClick={() => frameSpatialPoints(result.points)}
         >
           <Crosshair size={12} strokeWidth={1.8} aria-hidden="true" />
-          <span>Localizar</span>
+          <span>{actions.locate}</span>
         </button>
         <button
           type="button"
@@ -159,7 +163,7 @@ function MeasurementRecordCard({
           }
         >
           <TrashIcon size={12} strokeWidth={1.8} aria-hidden="true" />
-          <span>Remover</span>
+          <span>{actions.delete}</span>
         </button>
       </div>
     </li>
@@ -173,6 +177,9 @@ export function MeasurementsInspector({
   loaded: ImportedScene;
   onFit: (ids: string[]) => void;
 }) {
+  const { messages, t } = useI18n();
+  const insp = messages.geometry.precision.inspector;
+  const actions = messages.common.actions;
   const advanced = useEditable((state) => state.project?.measurements ?? noMeasurements);
   const issue = useEditable((state) => state.issue);
   const decimals = useInteraction((state) => state.decimals);
@@ -181,16 +188,15 @@ export function MeasurementsInspector({
   const { displayUnit, scaleDenominator } = loaded.sceneGraph;
 
   return (
-    <section className="akg-inspector-pane akg-toolkit-panel" aria-label="Registros de medição">
+    <section className="akg-inspector-pane akg-toolkit-panel" aria-label={insp.regionAria}>
       <div className="akg-inspector-section">
         <div className="akg-inspector-head">
-          <h2>Medições de precisão ({advanced.length})</h2>
+          <h2>{t("geometry.precision.inspector.heading", { count: advanced.length })}</h2>
         </div>
         {issue && <p className="akg-inline-alert" role="status">{issue}</p>}
         {advanced.length === 0 ? (
           <p className="akg-empty-hint">
-            <Ruler size={13} strokeWidth={1.75} aria-hidden="true" />{" "}
-            Nenhuma medição de precisão salva. Selecione um modo na barra de precisão ou no menu <strong>Medir</strong>.
+            <Ruler size={13} strokeWidth={1.75} aria-hidden="true" /> {insp.empty}
           </p>
         ) : (
           <ul className="akg-measure-list">
@@ -208,7 +214,7 @@ export function MeasurementsInspector({
 
       {conventional.length > 0 && (
         <details className="akg-inspector-disclosure" open>
-          <summary>Medições convencionais ({conventional.length})</summary>
+          <summary>{t("geometry.precision.inspector.conventionalHeading", { count: conventional.length })}</summary>
           <ul className="akg-measure-list">
             {conventional.map((record) => {
               const invalid = inspection.invalidIds.includes(record.id);
@@ -217,7 +223,7 @@ export function MeasurementsInspector({
                 <li key={record.id} className="akg-measure-card">
                   <div className="akg-measure-card__head">
                     <span className="akg-measure-card__type">
-                      {record.name} · {record.pose === "rest" ? "Original" : "Pose atual"}
+                      {record.name} · {record.pose === "rest" ? v06.rest : v06.current}
                     </span>
                     <span className="akg-measure-card__value gg-mono gg-tabular">
                       {invalid ? v06.availability : formatMeasurement(record.valueM, displayUnit)}
@@ -228,8 +234,10 @@ export function MeasurementsInspector({
                     scaleDenominator &&
                     loaded.sceneGraph.geometryKind === "physicalModel" && (
                       <p className="akg-precision-limitation">
-                        Escala 1:{scaleDenominator} ·{" "}
-                        {formatMeasurement(Number(record.valueM) * scaleDenominator, displayUnit)}
+                        {t("geometry.precision.inspector.scalePrefix", {
+                          scale: scaleDenominator,
+                          value: formatMeasurement(Number(record.valueM) * scaleDenominator, displayUnit),
+                        })}
                       </p>
                     )}
                   <div className="akg-measure-card__actions">
@@ -240,7 +248,7 @@ export function MeasurementsInspector({
                       onClick={() => onFit(ids)}
                     >
                       <Crosshair size={12} strokeWidth={1.8} aria-hidden="true" />
-                      <span>Localizar</span>
+                      <span>{actions.locate}</span>
                     </button>
                     <button
                       type="button"
@@ -248,7 +256,7 @@ export function MeasurementsInspector({
                       onClick={() => inspection.remove(record.id)}
                     >
                       <TrashIcon size={12} strokeWidth={1.8} aria-hidden="true" />
-                      <span>Remover</span>
+                      <span>{actions.delete}</span>
                     </button>
                   </div>
                 </li>

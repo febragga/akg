@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLocale } from "../../../lib/akg/i18n/provider";
 import { copy } from "../copy";
 import { CloseIcon } from "./icons";
 
@@ -11,6 +12,7 @@ export function ControlsDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  useLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {

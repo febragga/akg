@@ -4,6 +4,7 @@ import "./analytics.css";
 import "./documentation.css";
 import "./home.css";
 import { AppMotionProvider } from "../src/features/viewer/components/motion-shell";
+import { I18nProvider } from "../src/lib/akg/i18n/provider";
 import { GEOGEN_BRAND_BLUE } from "../src/lib/geogen/version";
 import { product } from "../src/lib/akg/product";
 
@@ -37,6 +38,30 @@ const themeInitScript = `
       if (meta) meta.setAttribute("content", saved);
     }
   } catch (e) {}
+  try {
+    var rawLocale = localStorage.getItem("akg:locale");
+    var norm = function(tag) {
+      if (!tag) return null;
+      var t = String(tag).trim().toLowerCase().replace("_", "-");
+      if (t === "pt" || t.indexOf("pt-") === 0) return "pt-BR";
+      if (t === "fr" || t.indexOf("fr-") === 0) return "fr";
+      if (t === "en" || t.indexOf("en-") === 0) return "en";
+      return null;
+    };
+    var resolved = norm(rawLocale);
+    if (!resolved && typeof navigator !== "undefined") {
+      var langs = Array.isArray(navigator.languages) ? navigator.languages : [];
+      for (var i = 0; i < langs.length; i++) {
+        resolved = norm(langs[i]);
+        if (resolved) break;
+      }
+      if (!resolved) resolved = norm(navigator.language) || "en";
+    }
+    if (resolved) {
+      document.documentElement.lang = resolved;
+      document.documentElement.dataset.locale = resolved;
+    }
+  } catch (e) {}
 })();
 `.trim();
 
@@ -50,7 +75,9 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
-        <AppMotionProvider>{children}</AppMotionProvider>
+        <I18nProvider>
+          <AppMotionProvider>{children}</AppMotionProvider>
+        </I18nProvider>
       </body>
     </html>
   );

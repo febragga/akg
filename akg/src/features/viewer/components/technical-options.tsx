@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import { matchesIdentity, maxInspectionBytes, type InspectionDocument, type TechnicalOptions, type TechnicalSnapshot } from "../../../lib/geogen/inspection/document";
 import type { LoadedScenePackage } from "../../../lib/geogen/importers/package";
 import { useEditable } from "../state/editable-store";
@@ -14,6 +15,8 @@ const toggles = ["measurements", "identifiers", "grid", "axes", "gizmos", "selec
 const labels = { measurements: v06.measurements, identifiers: v06.identifiers, gizmos: v06.gizmos, grid: v06.grid, axes: v06.axes, selection: v06.selected, scale: v06.scale };
 
 export function TechnicalOptionsPanel({ loaded }: { loaded: LoadedScenePackage }) {
+  const { messages } = useI18n();
+  const insp = messages.geometry.inspection;
   const markups = useEditable((state) => state.project?.preferences.captureMarkups ?? false);
   const options = useInspection((state) => state.doc?.capture);
   const status = useInspection((state) => state.status);
@@ -90,7 +93,7 @@ export function TechnicalOptionsPanel({ loaded }: { loaded: LoadedScenePackage }
   async function importFile(file: File) {
     setError("");
     try {
-      if (file.size > maxInspectionBytes) throw new Error("Arquivo de inspeção excede 2 MB.");
+      if (file.size > maxInspectionBytes) throw new Error(messages.errors.viewer.tooLarge);
       useInspection.getState().importText(await file.text());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : v06.importError);
@@ -107,24 +110,26 @@ export function TechnicalOptionsPanel({ loaded }: { loaded: LoadedScenePackage }
       </label>
       <label>{v06.background}
         <select value={options.background} onChange={(event) => patch({ background: event.currentTarget.value as TechnicalOptions["background"] })}>
-          <option value="white">Branco</option><option value="transparent">Transparente</option><option value="custom">Personalizado</option>
+          <option value="white">{messages.common.settings.viewportBgWhite}</option>
+          <option value="transparent">{messages.documentation.docs.transparent}</option>
+          <option value="custom">{messages.documentation.docs.calloutKinds.custom}</option>
         </select>
       </label>
       {options.background === "custom" && <label>{v06.color}<input type="color" value={options.color} onChange={(event) => patch({ color: event.currentTarget.value })} /></label>}
-      <h3 className="gg-v05-subtitle">Elementos técnicos no PNG</h3>
+      <h3 className="gg-v05-subtitle">{v06.capture} (PNG)</h3>
       <div className="gg-v05-checks gg-v05-checks--columns">
         <label><input type="checkbox" checked={markups} onChange={(event) =>
           useEditable.getState().change((project) => ({ ...project, preferences: { captureMarkups: event.currentTarget.checked } }))
-        } />Anotações no PNG</label>
+        } />{insp.captureMarkups}</label>
         {toggles.map((key) => <label key={key}>
           <input type="checkbox" checked={options[key]} onChange={(event) => patch({ [key]: event.currentTarget.checked })} />{labels[key]}
         </label>)}
       </div>
       <div className="gg-v05-actions">
         <button type="button" className="gg-btn gg-btn--primary" disabled={!access || busy} onClick={() => void exportPng()}>{v06.png}</button>
-        <button type="button" className="gg-btn gg-btn--secondary" disabled={!access || busy} onClick={() => void exportViewportPng()}>Baixar PNG limpo</button>
+        <button type="button" className="gg-btn gg-btn--secondary" disabled={!access || busy} onClick={() => void exportViewportPng()}>{insp.cleanPng}</button>
       </div>
-      <h3 className="gg-v05-subtitle">Documentação de inspeção (JSON)</h3>
+      <h3 className="gg-v05-subtitle">{v06.inspect} (JSON)</h3>
       <div className="gg-v05-actions">
         <button type="button" className="gg-btn gg-btn--secondary" onClick={() => {
           const doc = useInspection.getState().exportDocument(snapshot());

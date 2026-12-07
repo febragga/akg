@@ -88,6 +88,7 @@ import { v07, changeLabels } from "./v07-copy";
 import { v08 } from "./v08-copy";
 import { catalogTimeline, useDocumentationWorkspace } from "./state/documentation-workspace";
 import { useKnollingMotion } from "./state/documentation-store";
+import { useI18n } from "../../lib/akg/i18n/provider";
 import { recordRecentProject, type RecentDemoKind } from "../home/recent-projects";
 
 const Viewport = dynamic(() => import("./scene/viewport"), { ssr: false });
@@ -201,6 +202,7 @@ interface PendingFallback {
 }
 
 export function Viewer() {
+  const { messages, t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const requestRef = useRef(0);
@@ -1172,7 +1174,7 @@ export function Viewer() {
               {copy.empty}
             </h2>
             <p className="gg-dropzone__desc">{copy.emptySubtitle}</p>
-            <div className="akg-format-ledger gg-mono" aria-label="Formatos aceitos">
+            <div className="akg-format-ledger gg-mono" aria-label={messages.viewer.empty.formatsAria}>
               <span>GLB / glTF</span>
               <span>3DM</span>
               <span>IFC</span>
@@ -1196,7 +1198,7 @@ export function Viewer() {
                 onClick={() => setProjectsOpen(true)}
               >
                 <LibraryIcon size={15} strokeWidth={1.75} />
-                <span>Abrir biblioteca local</span>
+                <span>{messages.viewer.empty.openLibrary}</span>
               </button>
             </div>
             <Link className="gg-dropzone__library" href="/#demo-library">{copy.demoLibrary}</Link>
@@ -1223,10 +1225,10 @@ export function Viewer() {
           <button
             type="button"
             className="gg-mini-link-btn"
-            aria-label="Cancelar carregamento"
+            aria-label={messages.viewer.loading.cancelLoad}
             onClick={cancelActiveLoad}
           >
-            Cancelar
+            {messages.common.actions.cancel}
           </button>
         </div>
       )}
@@ -1286,7 +1288,7 @@ export function Viewer() {
         <div
           className={`gg-axes ${focusMode ? "gg-axes--focus" : ""}`}
           aria-label={copy.axes}
-          title="Referencial CAD global · X (vermelho) · Y (verde) · Z vertical (azul)"
+          title={messages.navigation.camera.axesTooltip}
         >
           <span className="gg-axis gg-axis--x">
             <span className="akg-axis-dot akg-axis-dot--x" aria-hidden="true" />X
@@ -1332,15 +1334,21 @@ export function Viewer() {
             className="gg-viewport-status gg-mono gg-tabular"
             title={
               selectedIds.length > 0
-                ? `${selectedIds.length} elementos selecionados`
-                : `${effective.visible.length} elementos visíveis`
+                ? t("viewer.toolbar.statusSelected", { count: selectedIds.length })
+                : t("viewer.toolbar.statusVisible", { count: effective.visible.length })
             }
           >
-            <span>{selectedIds.length > 0 ? `${selectedIds.length} sel.` : `${effective.visible.length} vis.`}</span>
+            <span>
+              {selectedIds.length > 0
+                ? t("viewer.toolbar.statusSelected", { count: selectedIds.length })
+                : t("viewer.toolbar.statusVisible", { count: effective.visible.length })}
+            </span>
             {explode.enabled && explode.factor > 1e-6 && (
               <>
                 <span className="gg-viewport-status__dot" aria-hidden="true" />
-                <span className="gg-viewport-status__explode">Expl. {Math.round(explode.factor * 100)}%</span>
+                <span className="gg-viewport-status__explode">
+                  {t("viewer.toolbar.statusExplode", { pct: Math.round(explode.factor * 100) })}
+                </span>
               </>
             )}
           </div>
@@ -1459,7 +1467,7 @@ export function Viewer() {
   const inspectorContext: RightInspectorContext | undefined = useMemo(() => {
     if (!loaded || lost || analytics || walk || playback) return undefined;
     const tabs: { id: InspectorTab; label: string; count?: number }[] = [
-      { id: "properties", label: "Propriedades" },
+      { id: "properties", label: messages.viewer.panels.properties },
     ];
     const totalMeasures = advancedCount + conventionalCount;
     const showMarkupTab = workspace !== "present" && (markupOpen || markupCount > 0);
@@ -1468,9 +1476,9 @@ export function Viewer() {
       (activeTool === "precision" || activeTool === "measure" || totalMeasures > 0);
     const showSceneTab = workspace === "present";
 
-    if (showMarkupTab) tabs.push({ id: "markup", label: "Anotações", count: markupCount });
-    if (showMeasureTab) tabs.push({ id: "measurements", label: "Medições", count: totalMeasures });
-    if (showSceneTab) tabs.push({ id: "scene", label: "Cena", count: sceneCount });
+    if (showMarkupTab) tabs.push({ id: "markup", label: messages.viewer.panels.markups, count: markupCount });
+    if (showMeasureTab) tabs.push({ id: "measurements", label: messages.viewer.panels.measurements, count: totalMeasures });
+    if (showSceneTab) tabs.push({ id: "scene", label: messages.viewer.panels.scene, count: sceneCount });
 
     const validTab = tabs.some((t) => t.id === inspectorTab) ? inspectorTab : "properties";
 
@@ -1507,6 +1515,10 @@ export function Viewer() {
     inspectorTab,
     closeMarkupInspector,
     handleFrameIds,
+    messages.viewer.panels.properties,
+    messages.viewer.panels.markups,
+    messages.viewer.panels.measurements,
+    messages.viewer.panels.scene,
   ]);
 
   const panelsVisible = !focusMode && !cleanPlayback && !walk;
@@ -1552,14 +1564,16 @@ export function Viewer() {
         {projectsOpen && <ProjectLibrary active={loaded?.scenePackage} close={() => setProjectsOpen(false)}
           activate={activateProcessed} closeModel={closeActiveProject} />}
         {loaded?.scenePackage.processedProject?.partition && <p className="gg-project-partial" role="status">
-          Projeto parcial · {loaded.scenePackage.processedProject.partitions.find(({ id }) => id === loaded.scenePackage.processedProject?.partition)?.name}
+          {t("viewer.toolbar.partialProject", {
+            name: loaded.scenePackage.processedProject.partitions.find(({ id }) => id === loaded.scenePackage.processedProject?.partition)?.name ?? "",
+          })}
         </p>}
 
         <input
           type="file"
           accept=".glb,.gltf,.3dm,.ifc,.skp,model/gltf-binary,model/gltf+json,.json,application/json"
           multiple
-          aria-label="Abrir GLB / Manifesto"
+          aria-label={messages.viewer.empty.fileInputAria}
           ref={inputRef}
           hidden
           onChange={(event) => {

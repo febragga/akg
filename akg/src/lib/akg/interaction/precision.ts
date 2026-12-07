@@ -2,6 +2,7 @@ import {
   Matrix4, Plane, Triangle, Vector3,
   type Camera, type InstancedMesh, type Intersection, type Line, type Mesh, type Points,
 } from "three";
+import { formatLocalizedDecimal, getLocale, getMessages } from "../i18n/index.ts";
 import { cameraDepthPlanes, clipPrimitive, screenPoint, type Point2 } from "./selection.ts";
 import { pointSurvives, toCad, type Point3 } from "../../geogen/inspection/sections.ts";
 import {
@@ -254,11 +255,11 @@ export type PrecisionResult = {
 
 const metersPerUnit: Record<PrecisionUnit, number> = { m: 1, cm: 0.01, mm: 0.001, in: 0.0254, ft: 0.3048 };
 export function formatPrecision(result: PrecisionResult, unit: PrecisionUnit, decimals: number) {
-  if (result.value === null) return "Sem valor";
+  const locale = getLocale();
+  if (result.value === null) return getMessages(locale).common.values.noValue;
   const suffix = result.unit === "deg" ? "°" : unit;
-  const formatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: Math.min(10, Math.max(0, decimals)) });
   const value = result.unit === "deg" ? result.value : result.value / metersPerUnit[unit];
-  return formatter.format(value === 0 ? 0 : value) + " " + suffix;
+  return formatLocalizedDecimal(value === 0 ? 0 : value, locale, Math.min(10, Math.max(0, decimals))) + " " + suffix;
 }
 
 function surfaceNormal([a, b, c]: Surface) {

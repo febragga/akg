@@ -14,7 +14,7 @@
 | Núcleo e interoperabilidade | V0.13 | SketchUp SKP, grupos/componentes, instâncias, tags, materiais, texturas, cenas e diagnóstico |
 | Núcleo e interoperabilidade | V0.14 | Cache e representações processadas, persistência, carregamento progressivo e avaliação de pacote de projeto |
 | Experiência arquitetônica | V0.15.0 | Interaction & Precision Foundation, seleção, snapping, medição e integração funcional |
-| Experiência arquitetônica | V0.15.1 | Architectural Toolkit, Markup, Walk e Presentation |
+| Experiência arquitetônica | V0.15.1 | Architectural Toolkit, Markup, Walk (livre e no piso com colisão), Presentation e Internacionalização (PT-BR, EN, FR) |
 | BIM e conhecimento | V0.15.2 | BIM & Quantitative Intelligence, propriedades e quantitativos personalizados |
 | Experiência arquitetônica | V0.16 | AKG Design System & Tablet Experience, interação por toque e caneta |
 | Experiência arquitetônica | V0.17 | Android Alpha, PWA, arquivos e compartilhamento nativos, offline e atualização |
@@ -65,6 +65,13 @@ A [validação técnica](docs/v0151/TECHNICAL_REPORT.md) registra a matriz de te
 - Manter colisão e dados editáveis independentes do pacote processado.
 
 A [matriz de colisão](docs/v0151/WALK_COLLISION_TEST_REPORT.md) registra o alcance dos testes. NavMesh, trajetórias livres de obstáculos, portas interativas, suavização avançada e homologação física seguem no backlog.
+
+### V0.15.1 — Internationalization & Localization (PT-BR, EN, FR)
+
+- Disponibilizar integralmente landing page, viewer 3D, BIM/IFC, GeoGen, Markup, Walk, Presentation, Configurações e diagnósticos em Português brasileiro (`pt-BR`), Inglês (`en`) e Francês (`fr`).
+- Trocar idioma instantaneamente sem recarregar a página nem reiniciar o contexto WebGL/Three.js, preservando modelo carregado, câmera, seleção, filtros, visibilidade, montagem e tema.
+- Preservar integralmente dados nativos de BIM/CAD (GUIDs, classes `Ifc*` canônicas, Property Sets, nomes de arquivos e elementos, exportações) e manter unidades de medida independentes do idioma.
+- Preparar glossário técnico centralizado (arquitetura, BIM, fabricação e base estrutural para o futuro AKS), formatação via `Intl`, persistência em `akg:locale`, detecção automática do navegador com fallback para `en` e testes automatizados de paridade. Ver [INTERNATIONALIZATION.md](INTERNATIONALIZATION.md).
 
 ### v0.0 — Fundação
 - [x] Inspecionar projeto existente; inicializar Next.js/TS apenas se necessário.

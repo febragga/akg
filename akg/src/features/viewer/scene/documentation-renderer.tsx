@@ -2,6 +2,7 @@
 
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
+import { formatLocalizedNumber, getLocale } from "../../../lib/akg/i18n/index";
 import { Box3, DirectionalLight, EdgesGeometry, HemisphereLight, LineBasicMaterial, LineSegments, Matrix4, MeshStandardMaterial, OrthographicCamera, Scene,
   Vector3, type BufferGeometry, type InstancedMesh, type Object3D, type Plane, type WebGLRenderer } from "three";
 import { viewDirections, viewUp, type ViewPreset } from "./camera-state";
@@ -177,7 +178,7 @@ function renderImage(gl: WebGLRenderer, request: DocumentationImage) {
           const y = h - 16;
           ctx.strokeStyle = "#233b4d"; ctx.fillStyle = "#233b4d"; ctx.font = "12px system-ui";
           ctx.beginPath(); ctx.moveTo(12, y - 3); ctx.lineTo(12, y); ctx.lineTo(12 + length, y); ctx.lineTo(12 + length, y - 3); ctx.stroke();
-          ctx.fillText(new Intl.NumberFormat("pt-BR", { maximumSignificantDigits: 3 }).format(magnitude * 1000) + " mm", 14, y - 5);
+          ctx.fillText(formatLocalizedNumber(magnitude * 1000, getLocale(), { maximumSignificantDigits: 3 }) + " mm", 14, y - 5);
         }
       });
   } finally {
