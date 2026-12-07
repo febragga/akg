@@ -78,7 +78,7 @@ export interface SemanticEntity {
   readonly classifications?: readonly string[];
 }
 export interface SemanticRelationship {
-  readonly kind: "spatial" | "group" | "composition" | "containment" | "connects" | "occurrence-of" | "properties" | "material" | "classification";
+  readonly kind: "spatial" | "group" | "composition" | "containment" | "connects" | "occurrence-of" | "properties" | "material" | "classification" | "document" | "boundary" | "reference";
   readonly sourceId: string;
   readonly targetId: string;
   readonly sourceClass?: string;

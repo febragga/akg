@@ -136,5 +136,189 @@
     "bendingMoment": "Bending moment",
     "shearForce": "Shear force",
     "axialForce": "Axial force"
+  },
+  "coordination": {
+    "displayUnit": "Display unit",
+    "numerical": "Numerical tolerance",
+    "witnesses": "Witness points",
+    "title": "Clashes",
+    "builder": "Configure analysis",
+    "rule": "Rule name",
+    "defaultRule": "Model coordination",
+    "description": "Description",
+    "savedRules": "Saved rules",
+    "draft": "Draft",
+    "activeRule": "Active rule",
+    "saveRule": "Save rule",
+    "duplicateRule": "Duplicate rule",
+    "groupA": "Group A",
+    "groupB": "Group B",
+    "savedQuery": "Use saved IFC query",
+    "field": "IFC field",
+    "values": "Values separated by |",
+    "apply": "Apply",
+    "all": "All",
+    "none": "No grouping",
+    "noGroup": "Choose values or save a query in the IFC Knowledge panel.",
+    "analysis": "Analysis types",
+    "tolerances": "Tolerances",
+    "preset": "Preset",
+    "semantic": "IFC context",
+    "noContext": "No direct IFC relationship was identified for this pair.",
+    "run": "Run analysis",
+    "cancel": "Cancel analysis",
+    "confirmed": "{count} results with evidence",
+    "sessions": "Sessions",
+    "results": "Clash results",
+    "summary": "{elements} elements · {candidates} candidate pairs · {tested} tested · {results} results",
+    "reused": "Index reused",
+    "diagnostics": "Diagnostics",
+    "delta": "Rerun · {persistent} persistent · {new} new · {absent} absent",
+    "search": "Search elements",
+    "kind": "Result type",
+    "level": "Severity",
+    "status": "Status",
+    "groupBy": "Group by",
+    "descending": "Descending order",
+    "pair": "Element pair",
+    "select": "Select",
+    "empty": "No results in this list.",
+    "previous": "Previous page",
+    "next": "Next page",
+    "frameSelection": "Frame selection",
+    "inspector": "Clash inspector",
+    "frame": "Frame pair",
+    "isolate": "Isolate pair",
+    "restore": "Restore view",
+    "exclude": "Exclude pair from next run",
+    "clearExclusions": "Clear exclusions",
+    "evidence": "Geometric evidence",
+    "comment": "Note or rationale",
+    "record": "Record in history",
+    "history": "History",
+    "unavailable": "Unavailable",
+    "notices": {
+      "cancelled": "Analysis cancelled.",
+      "failed": "Clash analysis failed.",
+      "saved": "Rule saved in this browser.",
+      "storageUnavailable": "Local storage is unavailable for this session. Export the results to keep them.",
+      "excluded": "Pair excluded from the next analysis draft."
+    },
+    "toleranceFields": {
+      "clearanceM": "Minimum clearance (mm)",
+      "contactM": "Contact tolerance (mm)",
+      "duplicateM": "Duplication tolerance (mm)"
+    },
+    "presets": {
+      "strict": "Strict",
+      "standard": "Standard",
+      "coordination": "Coordination",
+      "custom": "Custom"
+    },
+    "selection": {
+      "all": "Entire model",
+      "ids": "Viewport selection",
+      "ifc": "IFC query"
+    },
+    "fields": {
+      "class": "IFC class",
+      "storey": "Storey",
+      "material": "Material",
+      "system": "System",
+      "type": "Type",
+      "classification": "Classification"
+    },
+    "groups": {
+      "kind": "Result type",
+      "severity": "Severity",
+      "storey": "Storey",
+      "status": "Status"
+    },
+    "kinds": {
+      "hard": "Hard clash",
+      "surface": "Surface intersection",
+      "contact": "Contact",
+      "containment": "Solid containment",
+      "clearance": "Insufficient clearance",
+      "duplicate": "Geometry duplication",
+      "inconclusive": "Inconclusive"
+    },
+    "contexts": {
+      "opening": "IFC opening and host",
+      "connection": "Explicit IFC connection",
+      "assembly": "IFC assembly"
+    },
+    "contacts": {
+      "face": "Face contact",
+      "edge": "Edge contact",
+      "vertex": "Vertex contact",
+      "undetermined": "Proximity contact"
+    },
+    "methods": {
+      "triangleDistance": "Triangle test",
+      "solidInterior": "Shared interior evidence",
+      "closedContainment": "Closed mesh containment",
+      "coincidentTriangles": "Coincident triangles",
+      "indeterminate": "Insufficient evidence"
+    },
+    "limitations": {
+      "topologyOnly": "Validity checked at edges",
+      "unreliableSolid": "Surface interpretation only",
+      "noPenetrationDepth": "Depth unavailable",
+      "pairBudget": "Processing limit reached"
+    },
+    "shapes": {
+      "closed": "Closed mesh",
+      "open": "Open surface",
+      "nonManifold": "Non-manifold topology",
+      "orientation": "Inconsistent orientation",
+      "degenerate": "Degenerate mesh",
+      "empty": "Empty mesh",
+      "unsupported": "Unsupported geometry"
+    },
+    "outcomes": {
+      "violation": "Violation",
+      "observation": "Observation",
+      "undetermined": "Inconclusive evaluation"
+    },
+    "severity": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "info": "Information"
+    },
+    "statuses": {
+      "new": "New",
+      "active": "Active",
+      "reviewed": "Reviewed",
+      "accepted": "Accepted",
+      "resolved": "Resolved",
+      "ignored": "Ignored",
+      "reopened": "Reopened"
+    },
+    "reportStates": {
+      "completed": "Completed",
+      "partial": "Partial",
+      "inconclusive": "Inconclusive"
+    },
+    "stages": {
+      "prepare": "Preparing geometry",
+      "index": "Building spatial index",
+      "broad": "Finding candidate pairs",
+      "narrow": "Testing geometry",
+      "semantics": "Checking IFC context",
+      "group": "Organizing results"
+    },
+    "diagnosticCodes": {
+      "incompatibleFrame": "Incompatible coordinate frames",
+      "unconfirmedScale": "Source scale unavailable",
+      "invalidGeometry": "Geometry quality check",
+      "partialModel": "The analysis uses a partial representation",
+      "budget": "Processing limit reached",
+      "penetrationUnavailable": "Penetration depth unavailable",
+      "emptySelection": "Selection contains fewer than two eligible elements",
+      "unsupportedDeformation": "Unsupported mesh deformation"
+    }
   }
 }

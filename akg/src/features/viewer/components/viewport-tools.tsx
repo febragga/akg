@@ -1,6 +1,8 @@
 "use client";
 
-import { Camera, Filter, Layers2, Scissors, SlidersHorizontal } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import { Camera, Filter, Layers2, ScanLine, Scissors, SlidersHorizontal } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useI18n } from "../../../lib/akg/i18n/provider";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
@@ -22,6 +24,8 @@ import { TechnicalOptionsPanel } from "./technical-options";
 import { ViewOptions, type ViewDocumentation } from "./view-options";
 import { ViewerPopover } from "./viewer-popover";
 
+const ClashPanel = dynamic(() => import("./clash-panel").then(({ ClashPanel }) => ClashPanel));
+
 export function ViewportTools({
   loaded,
   loadTime,
@@ -40,6 +44,7 @@ export function ViewportTools({
   summary?: ComponentProps<typeof ModelSummary>;
 }) {
   const { messages, t } = useI18n();
+  const [clashOpened, setClashOpened] = useState(false);
   const layout = usePresentation((state) => state.layout);
   const active = usePresentation((state) => state.active);
   const maximized = usePresentation((state) => state.maximized);
@@ -117,6 +122,12 @@ export function ViewportTools({
               aria-label={messages.geometry.inspection.inspect}
               data-active={activeSectionPlanes > 0 || undefined}
             >
+              {summary && (
+                <ViewerPopover label={messages.clash.coordination.title} icon={<ScanLine size={14} aria-hidden="true" />}
+                  popupClassName="gg-clash-popover" keepMounted onOpenChange={(open) => { if (open) setClashOpened(true); }}>
+                  {clashOpened && <ClashPanel model={loaded} revision={summary.revision} onFrameIds={onFit} />}
+                </ViewerPopover>
+              )}
               {canSections && (
                 <ViewerPopover
                   label={v06.sections}

@@ -4,10 +4,14 @@ import type { Matrix4, ModelProperty, PropertySet, SemanticRelationship, Vec3 } 
 export const ifcRuntimeBase = "/_akg/ifc-0.0.81";
 export type IfcTiming = "validation" | "wasm" | "hash" | "parsing" | "semantics" | "geometry" | "transfer" | "normalization";
 export type IfcScalar = string | number | boolean | null;
-export interface IfcUnit { label: string; dimension: string; siFactor: number | null }
+export interface IfcUnit { label: string; dimension: string; siFactor: number | null; siOffset?: number; expressId?: number }
 export interface IfcProperty extends ModelProperty {
   expressId: number;
   ifcType: string;
+  propertyClass?: string;
+  description?: string;
+  valueState?: "value" | "null" | "unsupported";
+  unitSource?: "explicit" | "project" | "dimensionless";
   unitInfo?: IfcUnit;
   children?: IfcProperty[];
   fields?: Record<string, IfcScalar | IfcScalar[]>;
@@ -19,7 +23,7 @@ export interface IfcEntity {
   globalId: string | null;
   name: string;
   attributes: Record<string, IfcScalar | IfcScalar[]>;
-  kind: "product" | "spatial" | "type" | "relation" | "property-set" | "material" | "classification" | "system" | "other";
+  kind: "product" | "spatial" | "type" | "relation" | "property-set" | "material" | "classification" | "system" | "group" | "other";
   representation: number | null;
   placement: number | null;
   representations?: { expressId: number; identifier: string; type: string; itemIds: number[] }[];
@@ -42,6 +46,11 @@ export interface IfcPart {
   max: Vec3;
   color: readonly [number, number, number, number];
 }
+export interface IfcRelationshipIssue {
+  expressId: number;
+  field: string;
+  target?: number;
+}
 export interface IfcDocument {
   schema: string;
   sourceSchema: string;
@@ -52,6 +61,7 @@ export interface IfcDocument {
   sourceEntities: number;
   entities: IfcEntity[];
   edges: IfcEdge[];
+  relationshipIssues?: IfcRelationshipIssue[];
   sets: IfcSet[];
   units: Record<string, IfcUnit>;
   geo: IfcEntity[];

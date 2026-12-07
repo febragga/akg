@@ -136,5 +136,189 @@
     "bendingMoment": "Momento fletor",
     "shearForce": "Esforço cortante",
     "axialForce": "Esforço normal"
+  },
+  "coordination": {
+    "displayUnit": "Unidade de apresentação",
+    "numerical": "Tolerância numérica",
+    "witnesses": "Pontos de evidência",
+    "title": "Colisões",
+    "builder": "Configurar análise",
+    "rule": "Nome da regra",
+    "defaultRule": "Coordenação do modelo",
+    "description": "Descrição",
+    "savedRules": "Regras salvas",
+    "draft": "Rascunho",
+    "activeRule": "Regra ativa",
+    "saveRule": "Salvar regra",
+    "duplicateRule": "Duplicar regra",
+    "groupA": "Grupo A",
+    "groupB": "Grupo B",
+    "savedQuery": "Usar consulta IFC salva",
+    "field": "Campo IFC",
+    "values": "Valores separados por |",
+    "apply": "Aplicar",
+    "all": "Todos",
+    "none": "Sem agrupamento",
+    "noGroup": "Escolha valores ou salve uma consulta no painel Conhecimento IFC.",
+    "analysis": "Tipos de análise",
+    "tolerances": "Tolerâncias",
+    "preset": "Predefinição",
+    "semantic": "Contexto IFC",
+    "noContext": "Nenhuma relação IFC direta identificada para este par.",
+    "run": "Executar análise",
+    "cancel": "Cancelar análise",
+    "confirmed": "{count} resultados com evidência",
+    "sessions": "Sessões",
+    "results": "Resultados de colisão",
+    "summary": "{elements} elementos · {candidates} pares candidatos · {tested} testados · {results} resultados",
+    "reused": "Índice reutilizado",
+    "diagnostics": "Diagnósticos",
+    "delta": "Reexecução · {persistent} persistentes · {new} novos · {absent} ausentes",
+    "search": "Buscar elementos",
+    "kind": "Tipo de ocorrência",
+    "level": "Severidade",
+    "status": "Estado",
+    "groupBy": "Agrupar por",
+    "descending": "Ordem decrescente",
+    "pair": "Par de elementos",
+    "select": "Selecionar",
+    "empty": "Nenhum resultado nesta lista.",
+    "previous": "Página anterior",
+    "next": "Próxima página",
+    "frameSelection": "Enquadrar seleção",
+    "inspector": "Inspetor da ocorrência",
+    "frame": "Enquadrar o par",
+    "isolate": "Isolar o par",
+    "restore": "Restaurar vista",
+    "exclude": "Excluir par na próxima análise",
+    "clearExclusions": "Limpar exclusões",
+    "evidence": "Evidências geométricas",
+    "comment": "Observação ou justificativa",
+    "record": "Registrar no histórico",
+    "history": "Histórico",
+    "unavailable": "Indisponível",
+    "notices": {
+      "cancelled": "Análise cancelada.",
+      "failed": "A análise de colisões falhou.",
+      "saved": "Regra salva neste navegador.",
+      "storageUnavailable": "Armazenamento local indisponível para esta sessão. Exporte os resultados para conservá-los.",
+      "excluded": "Par excluído do rascunho da próxima análise."
+    },
+    "toleranceFields": {
+      "clearanceM": "Afastamento mínimo (mm)",
+      "contactM": "Tolerância de contato (mm)",
+      "duplicateM": "Tolerância de duplicação (mm)"
+    },
+    "presets": {
+      "strict": "Estrito",
+      "standard": "Padrão",
+      "coordination": "Coordenação",
+      "custom": "Personalizado"
+    },
+    "selection": {
+      "all": "Modelo inteiro",
+      "ids": "Seleção na viewport",
+      "ifc": "Consulta IFC"
+    },
+    "fields": {
+      "class": "Classe IFC",
+      "storey": "Pavimento",
+      "material": "Material",
+      "system": "Sistema",
+      "type": "Tipo",
+      "classification": "Classificação"
+    },
+    "groups": {
+      "kind": "Tipo de ocorrência",
+      "severity": "Severidade",
+      "storey": "Pavimento",
+      "status": "Estado"
+    },
+    "kinds": {
+      "hard": "Colisão física",
+      "surface": "Interseção superficial",
+      "contact": "Contato",
+      "containment": "Contenção volumétrica",
+      "clearance": "Afastamento insuficiente",
+      "duplicate": "Duplicação geométrica",
+      "inconclusive": "Inconclusivo"
+    },
+    "contexts": {
+      "opening": "Abertura e hospedeiro IFC",
+      "connection": "Conexão IFC explícita",
+      "assembly": "Montagem IFC"
+    },
+    "contacts": {
+      "face": "Contato por face",
+      "edge": "Contato por aresta",
+      "vertex": "Contato por vértice",
+      "undetermined": "Contato por proximidade"
+    },
+    "methods": {
+      "triangleDistance": "Teste entre triângulos",
+      "solidInterior": "Evidência de interior comum",
+      "closedContainment": "Contenção de malha fechada",
+      "coincidentTriangles": "Triângulos coincidentes",
+      "indeterminate": "Evidência insuficiente"
+    },
+    "limitations": {
+      "topologyOnly": "Validade por topologia de arestas",
+      "unreliableSolid": "Interpretação limitada à superfície",
+      "noPenetrationDepth": "Profundidade indisponível",
+      "pairBudget": "Limite de processamento atingido"
+    },
+    "shapes": {
+      "closed": "Malha fechada",
+      "open": "Superfície aberta",
+      "nonManifold": "Topologia não manifold",
+      "orientation": "Orientação inconsistente",
+      "degenerate": "Malha degenerada",
+      "empty": "Malha vazia",
+      "unsupported": "Geometria sem suporte"
+    },
+    "outcomes": {
+      "violation": "Violação",
+      "observation": "Observação",
+      "undetermined": "Avaliação inconclusiva"
+    },
+    "severity": {
+      "critical": "Crítica",
+      "high": "Alta",
+      "medium": "Média",
+      "low": "Baixa",
+      "info": "Informativa"
+    },
+    "statuses": {
+      "new": "Novo",
+      "active": "Ativo",
+      "reviewed": "Revisado",
+      "accepted": "Aceito",
+      "resolved": "Resolvido",
+      "ignored": "Ignorado",
+      "reopened": "Reaberto"
+    },
+    "reportStates": {
+      "completed": "Concluída",
+      "partial": "Parcial",
+      "inconclusive": "Inconclusiva"
+    },
+    "stages": {
+      "prepare": "Preparando a geometria",
+      "index": "Construindo índice espacial",
+      "broad": "Identificando pares candidatos",
+      "narrow": "Testando a geometria",
+      "semantics": "Consultando o contexto IFC",
+      "group": "Organizando os resultados"
+    },
+    "diagnosticCodes": {
+      "incompatibleFrame": "Sistemas de coordenadas incompatíveis",
+      "unconfirmedScale": "Escala de origem indisponível",
+      "invalidGeometry": "Verificação de qualidade geométrica",
+      "partialModel": "A análise usa uma representação parcial",
+      "budget": "Limite de processamento atingido",
+      "penetrationUnavailable": "Profundidade de penetração indisponível",
+      "emptySelection": "A seleção contém menos de um par analisável",
+      "unsupportedDeformation": "Deformação de malha sem suporte"
+    }
   }
 }

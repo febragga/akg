@@ -1,6 +1,6 @@
 import type { IfcDocument, IfcEdge, IfcEntity, IfcProperty, IfcSet } from "./types.ts";
 
-export function indexIfc({ entities, edges, sets }: Pick<IfcDocument, "entities" | "edges" | "sets">) {
+export function indexIfc({ entities, edges, sets, relationshipIssues }: Pick<IfcDocument, "entities" | "edges" | "sets" | "relationshipIssues">) {
   const byId = new Map(entities.map((entity) => [entity.expressId, entity]));
   const setById = new Map(sets.map((set) => [set.expressId, set]));
   const guidCount = new Map<string, number>();
@@ -8,6 +8,7 @@ export function indexIfc({ entities, edges, sets }: Pick<IfcDocument, "entities"
   const persistentGuid = (entity: IfcEntity) => entity.globalId && /^[0-3][0-9A-Za-z_$]{21}$/.test(entity.globalId)
     && guidCount.get(entity.globalId) === 1 ? entity.globalId : null;
   const outgoing = new Map<number, IfcEdge[]>();
+  const incoming = new Map<number, IfcEdge[]>();
   const incident = new Map<number, IfcEdge[]>();
   const parent = new Map<number, number>();
   const ambiguousParents = new Set<number>();
@@ -19,6 +20,7 @@ export function indexIfc({ entities, edges, sets }: Pick<IfcDocument, "entities"
   }
   for (const edge of edges) {
     append(outgoing, edge.from, edge);
+    append(incoming, edge.to, edge);
     append(incident, edge.from, edge);
     if (edge.from !== edge.to) append(incident, edge.to, edge);
     const source = byId.get(edge.from), target = byId.get(edge.to);
@@ -45,11 +47,11 @@ export function indexIfc({ entities, edges, sets }: Pick<IfcDocument, "entities"
     }
     return next === undefined ? ids.reverse() : [];
   }
-  for (const [id] of parent) if (!path(id).length) {
+  for (const id of [...parent.keys()].filter((id) => !path(id).length)) {
     parent.delete(id);
     invalidParents = true;
   }
-  const typeIds = (id: number) => (outgoing.get(id) ?? []).filter((edge) => edge.kind === "occurrence-of").map(({ to }) => to);
+  const typeIds = (id: number) => [...new Set((outgoing.get(id) ?? []).filter((edge) => edge.kind === "occurrence-of").map(({ to }) => to))];
   const inherited = (id: number, kind: IfcEdge["kind"]) =>
     [...new Set([id, ...typeIds(id)].flatMap((entry) => (outgoing.get(entry) ?? []).filter((edge) => edge.kind === kind).map(({ to }) => to)))];
   const association = (id: number, kind: "material" | "classification") => inherited(id, kind).flatMap((entry) => byId.get(entry) ?? []);
@@ -70,7 +72,7 @@ export function indexIfc({ entities, edges, sets }: Pick<IfcDocument, "entities"
       visited.add(entity.expressId);
       result.push(entity);
       for (const key of ["Material", "Materials", "MaterialLayers", "MaterialConstituents", "MaterialProfiles",
-        "ForLayerSet", "ForProfileSet", "ForProfileEndSet", "ReferencedSource"]) {
+        "ForLayerSet", "ForProfileSet", "ForProfileEndSet", "MaterialProfileSet", "ReferencedSource"]) {
         const value = entity.attributes[key];
         for (const item of Array.isArray(value) ? value : [value]) {
           if (typeof item !== "string" || !item.startsWith("#")) continue;
@@ -82,7 +84,7 @@ export function indexIfc({ entities, edges, sets }: Pick<IfcDocument, "entities"
     for (const entity of association(id, "material")) visit(entity, 0);
     return result;
   }
-  return { byId, setById, sourceTables: { entities, edges, sets }, persistentGuid, parent, path, inconsistentSpatial: invalidParents, incident, typeIds, association, materialDetails, properties };
+  return { byId, setById, sourceTables: { entities, edges, sets, relationshipIssues }, persistentGuid, parent, path, inconsistentSpatial: invalidParents, incident, incoming, outgoing, typeIds, association, materialDetails, properties };
 }
 
 export function effectiveIfcProperties(groups: ReturnType<ReturnType<typeof indexIfc>["properties"]>) {
@@ -102,20 +104,22 @@ export function aggregateIfcQuantities(ids: Iterable<number>, properties: (id: n
   const totals = new Map<string, IfcQuantityTotal>();
   for (const id of new Set(ids)) {
     const local = new Map<string, IfcQuantityTotal | null>();
-    function add(property: IfcProperty, set: IfcSet) {
+    function add(property: IfcProperty, set: IfcSet, path: string[]) {
+      const names = [...path, property.name];
+      for (const child of property.children ?? []) add(child, set, names);
       const info = property.unitInfo;
-      if (info?.siFactor != null && typeof property.value === "number" && Number.isFinite(property.value)) {
+      if (info?.siFactor != null && !info.siOffset && typeof property.value === "number" && Number.isFinite(property.value) && property.value >= 0) {
         const unit = canonicalUnits[info.dimension];
         if (unit) {
-          const key = JSON.stringify([set.name, property.name, info.dimension]);
+          const key = JSON.stringify([set.name, names, info.dimension]);
           const value = property.value * info.siFactor;
-          if (Number.isFinite(value)) local.set(key, local.has(key) ? null : { name: property.name, setName: set.name, unit, value, count: 1 });
+          if (Number.isFinite(value)) local.set(key, local.has(key) ? null : { name: names.join(" / "), setName: set.name, unit, value, count: 1 });
         }
       }
     }
     for (const { set, inherited } of properties(id)) {
       if (inherited || set.kind !== "quantities") continue;
-      for (const property of set.properties) add(property, set);
+      for (const property of set.properties) add(property, set, []);
     }
     for (const [key, value] of local) {
       if (!value) continue;

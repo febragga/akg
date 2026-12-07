@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Color, SRGBColorSpace } from "three";
+import { Color, Matrix4, SRGBColorSpace, type Mesh } from "three";
 import type { SupportedLocale } from "../../../lib/akg/i18n/config";
 import {
   compareLocalizedStrings,
@@ -13,14 +13,17 @@ import { useI18n } from "../../../lib/akg/i18n/provider";
 import { aggregateIfcQuantities, effectiveIfcProperties } from "../../../lib/geogen/importers/ifc/index";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
 import type { IfcEntity, IfcProperty, IfcScalar, IfcSet } from "../../../lib/geogen/importers/ifc/types";
+import { ifcNumericValue } from "../../../lib/akg/ifc-query";
+import { meshMetrics } from "../../../lib/geogen/revisions/geometry";
 import type { PropertySet } from "../../../lib/akg/model";
+import { IfcKnowledgeWorkspace, inspectIfcEntity, useIfcKnowledge } from "./ifc-knowledge-workspace";
 import { downloadFile } from "./download-file";
 import { useViewerStore } from "../state/viewer-store";
 import { useEffectiveVisibility } from "../state/visibility-state";
 
 const MISSING_KEY = "__akg_missing__";
 
-export type IfcTheme = "original" | "classe" | "pavimento" | "tipo" | "material";
+export type IfcTheme = "original" | "classe" | "pavimento" | "tipo" | "material" | "knowledge";
 export type IfcFilters = {
   query: string;
   className: string;
@@ -239,7 +242,7 @@ export function IfcExplorer({ model }: { model: ImportedScene }) {
   const themed = useMemo(() => {
     const categories = new Map<string, { key: string; label: string; color: Color; count: number }>();
     const colors = new Map<string, Color>();
-    if (theme === "original") return { categories, colors: null };
+    if (theme === "original" || theme === "knowledge") return { categories, colors: null };
     for (const row of all) {
       const rawCategory =
         theme === "classe"
@@ -280,8 +283,8 @@ export function IfcExplorer({ model }: { model: ImportedScene }) {
     });
   }, [all.length, model, selected]);
   useEffect(() => {
-    if (useViewerStore.getState().bim === model) useViewerStore.setState({ bimColors: themed.colors });
-  }, [model, themed.colors]);
+    if (theme !== "knowledge" && useViewerStore.getState().bim === model) useViewerStore.setState({ bimColors: themed.colors });
+  }, [model, theme, themed.colors]);
 
   function set(key: keyof IfcFilters, value: string) {
     setFilters({ ...filters, [key]: value });
@@ -415,6 +418,7 @@ export function IfcExplorer({ model }: { model: ImportedScene }) {
               }
             >
               <option value="original">{ex.themes.original}</option>
+              {theme === "knowledge" && <option value="knowledge">{messages.ifc.knowledge.colors}</option>}
               <option value="classe">{ex.themes.classe}</option>
               <option value="pavimento">{ex.themes.pavimento}</option>
               <option value="tipo">{ex.themes.tipo}</option>
@@ -433,6 +437,7 @@ export function IfcExplorer({ model }: { model: ImportedScene }) {
           )}
         </div>
       </details>
+      <IfcKnowledgeWorkspace model={model} />
     </div>
   );
 }
@@ -461,12 +466,18 @@ function PropertyRows({
   query,
   locale,
   ifcFieldsLabel,
+  compare,
+  path = [],
 }: {
   properties: IfcProperty[];
   query: string;
   locale: SupportedLocale;
   ifcFieldsLabel: string;
+  compare?: (path: readonly string[]) => string | undefined;
+  path?: readonly string[];
 }) {
+  const { messages } = useI18n();
+  const k = messages.ifc.knowledge;
   return (
     <dl className="gg-import-stats">
       {properties
@@ -479,18 +490,23 @@ function PropertyRows({
             <dt>{property.name}</dt>
             <dd className="gg-kv-value-wrap">
               <span title={property.ifcType + " · #" + property.expressId}>
-                {formatScalar(property.value, locale)} {property.unit}
+                {property.valueState === "unsupported" ? k.unsupported : property.value === null ? k.nullValue
+                  : property.value === "" ? k.emptyText : formatScalar(property.value, locale)} {property.unit}
               </span>
               <small>
                 {" "}
-                {property.ifcType} · #{property.expressId}
+                {property.propertyClass ?? property.ifcType} · #{property.expressId}
               </small>
+              {property.description && <small>{property.description}</small>}
+              {compare && <small>{compare([...path, property.name])}</small>}
               {property.children?.length ? (
                 <PropertyRows
                   properties={property.children}
                   query={query}
                   locale={locale}
                   ifcFieldsLabel={ifcFieldsLabel}
+                  compare={compare}
+                  path={[...path, property.name]}
                 />
               ) : null}
               {property.fields && (
@@ -508,24 +524,27 @@ function PropertyRows({
 
 export function IfcInspector({
   model,
-  component,
+  expressId: viewed,
   onFrameIds,
 }: {
   model: ImportedScene;
-  component: string;
+  expressId: number;
   onFrameIds: (ids: string[]) => void;
 }) {
   const { locale, messages, t, ifcLabel } = useI18n();
   const ins = messages.ifc.inspector;
+  const k = messages.ifc.knowledge;
   const f = ins.fields;
   const info = model.ifc!;
-  const expressId = info.componentToExpress.get(component);
-  const [related, setRelated] = useState<number | null>(null);
-  const viewed = related ?? expressId;
-  const entity = viewed === undefined ? undefined : info.index.byId.get(viewed);
+  const knowledge = useIfcKnowledge(model);
+  const [history, setHistory] = useState<{ expected: number; entries: number[] }>();
+  const previous = history?.expected === viewed ? history.entries : [];
+  const entity = info.index.byId.get(viewed);
   const [result, setResult] = useState<{ id: number; groups: readonly PropertySet[]; error?: string }>();
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
+  const [relationshipPage, setRelationshipPage] = useState<{ id: number; page: number }>();
+  const [measurement, setMeasurement] = useState<{ id: number; areaM2: number | null; volumeM3: number | null }>();
 
   useEffect(() => {
     if (viewed === undefined || !model.data.readProperties) return;
@@ -549,18 +568,38 @@ export function IfcInspector({
   const current = result && result.id === viewed ? result : undefined;
   const groups = current?.groups ?? [];
   const ctx = contextFor(model, entity);
-  const relations = info.index.incident.get(entity.expressId) ?? [];
+  const relationCount = knowledge.getRelationshipCount(viewed);
+  const relationPage = relationshipPage?.id === viewed ? relationshipPage.page : 0;
+  const relations = knowledge.getRelationships(viewed, undefined, { offset: relationPage * 40, size: 40 });
+  const openings = knowledge.getRelationships(viewed, "IfcRelFillsElement")
+    .flatMap(({ from, to }) => to === viewed ? [from] : []);
+  const hosts = [...new Set(openings.flatMap((id) => knowledge.getRelationships(id, "IfcRelVoidsElement")
+    .flatMap(({ from, to }) => id === to ? [from] : [])))];
   const graph = model.sceneGraph.components[info.expressToComponent.get(entity.expressId) ?? ""];
   const search = query.trim().toLocaleLowerCase();
+  const measured = measurement?.id === viewed ? measurement : undefined;
+  const declaredNet = knowledge.getQuantities(viewed).flatMap(({ set, inherited }) => inherited ? [] : set.properties.filter(
+    ({ name, unitInfo }) => name === "NetVolume" && unitInfo?.dimension === "VOLUMEUNIT"));
+  const meshNetDelta = measured?.volumeM3 != null && declaredNet.length === 1 && typeof declaredNet[0].value === "number"
+    && declaredNet[0].unitInfo ? ifcNumericValue(declaredNet[0].value, declaredNet[0].unitInfo) : null;
+  const difference = meshNetDelta !== null && measured?.volumeM3 != null ? measured.volumeM3 - meshNetDelta : null;
+
+  function measure() {
+    const object = graph ? model.objectByComponentId.get(graph.id) : undefined;
+    const meshes = object?.children.filter((node): node is Mesh => Boolean((node as Mesh).isMesh)) ?? [];
+    if (!model.data.source.metersPerUnit || meshes.length !== 1 || (graph?.triangleCount ?? 0) > 100_000) {
+      setMeasurement({ id: viewed, areaM2: null, volumeM3: null });
+      return;
+    }
+    const [mesh] = meshes;
+    const metrics = meshMetrics({ rest: new Matrix4(), parts: [{ geometry: mesh.geometry, local: mesh.matrix }] });
+    setMeasurement({ id: viewed, areaM2: metrics.areaM2, volumeM3: metrics.volumeM3 });
+  }
 
   function go(id: number) {
-    const target = info.expressToComponent.get(id);
-    if (target && target !== component) {
-      useViewerStore.getState().select(target);
-      setRelated(null);
-    } else {
-      setRelated(id);
-    }
+    if (id === viewed) return;
+    setHistory({ expected: id, entries: [...previous.slice(-63), viewed] });
+    inspectIfcEntity(model, id);
   }
 
   function copy(value: string) {
@@ -595,13 +634,17 @@ export function IfcInspector({
         <h3 className="gg-panel-section__title gg-section-index">{ins.title}</h3>
         <span className="gg-badge akg-prov-tag akg-prov-tag--bim gg-mono">{info.schema}</span>
       </div>
-      {related !== null && (
+      {previous.length > 0 && (
         <button
           type="button"
           className="gg-btn gg-btn--secondary gg-btn--xs"
-          onClick={() => setRelated(null)}
+          onClick={() => {
+            const id = previous[previous.length - 1];
+            setHistory({ expected: id, entries: previous.slice(0, -1) });
+            inspectIfcEntity(model, id);
+          }}
         >
-          {ins.backToSelection}
+          {k.back}
         </button>
       )}
       <Fields values={baseValues} locale={locale} />
@@ -688,6 +731,12 @@ export function IfcInspector({
                       query={search}
                       locale={locale}
                       ifcFieldsLabel={ins.ifcFields}
+                      compare={kind === "properties" ? (path) => {
+                        const entries = knowledge.getPropertyVariants(viewed, set.name, path);
+                        const own = entries.some(({ provenance }) => provenance.kind === "ifcOccurrenceProperty");
+                        const type = entries.some(({ provenance }) => provenance.kind === "ifcTypeProperty");
+                        return own && type ? k.overrides : type ? k.inherits : undefined;
+                      } : undefined}
                     />
                   </details>
                 );
@@ -705,25 +754,44 @@ export function IfcInspector({
             <summary>
               {entry.name} · {entry.className}
             </summary>
+            <button type="button" className="gg-mini-link-btn" onClick={() => go(entry.expressId)}>#{entry.expressId}</button>
             <Fields values={entry.attributes} locale={locale} />
+            {info.index.properties(entry.expressId).map(({ set }) => (
+              <details key={set.expressId}>
+                <summary>{set.name}</summary>
+                <PropertyRows properties={set.properties} query={search} locale={locale} ifcFieldsLabel={ins.ifcFields} />
+              </details>
+            ))}
           </details>
         ))}
       </details>
       <details className="gg-bim-section">
-        <summary>{t("ifc.inspector.relations", { count: relations.length })}</summary>
+        <summary>{t("ifc.inspector.relations", { count: relationCount })}</summary>
         <ul>
-          {relations.slice(0, 100).map((edge) => {
-            const id = edge.from === entity.expressId ? edge.to : edge.from;
-            const other = info.index.byId.get(id);
+          {hosts.map((id) => <li key={id}><button type="button" className="gg-mini-link-btn" onClick={() => go(id)}>
+            {k.host} · {info.index.byId.get(id)?.name ?? "#" + id}
+          </button></li>)}
+          {relations.map((edge, i) => {
+            const ids = edge.direction === "record" ? [edge.from, edge.to] : [edge.direction === "outgoing" ? edge.to : edge.from];
             return (
-              <li key={edge.expressId + ":" + edge.from + ":" + edge.to}>
-                <button type="button" className="gg-mini-link-btn" onClick={() => go(id)}>
-                  {edge.className} · {other?.name ?? "#" + id}
-                </button>
+              <li key={edge.expressId + ":" + i}>
+                {edge.direction === "incoming" ? "← " : edge.direction === "outgoing" ? "→ " : ""}{edge.className}{" "}
+                {ids.map((id, index) => <button key={index} type="button" className="gg-mini-link-btn" onClick={() => go(id)}>
+                  {info.index.byId.get(id)?.name ?? "#" + id}
+                </button>)}
+                {edge.expressId !== viewed && <button type="button" className="gg-mini-link-btn" onClick={() => go(edge.expressId)}>
+                  #{edge.expressId}
+                </button>}
               </li>
             );
           })}
         </ul>
+        {relationCount > 40 && <div className="gg-selection-actions">
+          <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs" disabled={!relationPage}
+            onClick={() => setRelationshipPage({ id: viewed, page: relationPage - 1 })}>{k.previousPage}</button>
+          <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs" disabled={(relationPage + 1) * 40 >= relationCount}
+            onClick={() => setRelationshipPage({ id: viewed, page: relationPage + 1 })}>{k.nextPage}</button>
+        </div>}
       </details>
       <details className="gg-bim-section">
         <summary className="akg-bim-summary">
@@ -741,6 +809,11 @@ export function IfcInspector({
               ) ?? [],
             [f.triangles]: graph?.triangleCount ?? 0,
             [f.meshBounds]: graph?.representationMissing ? null : graph?.meshBoundsMeters ?? null,
+            ...(measured ? {
+              [k.meshArea]: measured.areaM2 === null ? k.unsupported : formatScalar(measured.areaM2, locale) + " m²",
+              [k.meshVolume]: measured.volumeM3 === null ? k.unsupported : formatScalar(measured.volumeM3, locale) + " m³",
+              ...(difference === null ? {} : { [k.meshDelta]: formatScalar(difference, locale) + " m³" }),
+            } : {}),
             [f.compatibility]: info.failedProducts.includes(entity.expressId)
               ? messages.common.values.partial
               : graph?.representationMissing
@@ -748,6 +821,9 @@ export function IfcInspector({
                 : f.viewable,
           }}
         />
+        {graph && !graph.representationMissing && <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs" onClick={measure}>
+          {k.measureMesh}
+        </button>}
       </details>
     </div>
   );

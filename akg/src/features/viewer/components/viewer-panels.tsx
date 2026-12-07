@@ -1394,6 +1394,7 @@ export function PropertiesContent({
   const explodedBoundsMeters = useViewerStore((s) => s.explodedBoundsMeters);
   const skp = useViewerStore((s) => s.skp);
   const bim = useViewerStore((state) => state.bim);
+  const bimInspectedExpress = useViewerStore((state) => state.bimInspectedExpress);
   const select = useViewerStore((s) => s.select);
   const clearSelection = useViewerStore((s) => s.clearSelection);
   const hideIds = useViewerStore((s) => s.hideIds);
@@ -1414,10 +1415,14 @@ export function PropertiesContent({
     );
   }
 
+  if (bim?.ifc && (bimInspectedExpress !== null || selectedIds.length === 1)) {
+    const express = bimInspectedExpress ?? bim.ifc.componentToExpress.get(selectedIds[0]);
+    if (express !== undefined) return <IfcInspector key={bim.data.scope.modelId} model={bim} expressId={express} onFrameIds={onFrameIds} />;
+  }
+
   if (selectedIds.length === 1) {
     const comp = sceneGraph.components[selectedIds[0]];
     if (comp && skp?.skp) return <SkpInspector model={skp} component={comp.id} onFrameIds={onFrameIds} />;
-    if (comp && bim?.ifc) return <IfcInspector key={bim.data.scope.modelId + comp.id} model={bim} component={comp.id} onFrameIds={onFrameIds} />;
     if (comp) {
       return (
         <SingleComponentDetails

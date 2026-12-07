@@ -1,9 +1,26 @@
 # AKG — handoff
 
-- **Versão** `0.15.1` · Full Internationalization & Localization System (PT-BR, EN, FR)
+- **Versão** `0.15.1` no pacote · V0.15.3 sugerida após homologação
 - **Data** 07/12/2026
-- **Branch** `feat/i18n-localization`, a partir de `main` (`ff85a78`)
+- **Branch** `feat/clash-detection-engine` · base local IFC Knowledge sobre `d349805`
 - **Responsável pelas decisões** Fernando Braga
+
+## Clash Detection Engine 2.0 · 07/12/2026
+
+- **Branch** `feat/clash-detection-engine`. Parte do conjunto de trabalho local da IFC Knowledge Engine e do commit `d349805`. Versão sugerida V0.15.3 após homologação da V0.15.2.
+- **Núcleo** Índices de dois níveis, validação de arestas, testes de triângulos, contenção, afastamento e identidades escopadas. Um Worker reutiliza índices e é descartado ao cancelar ou trocar de modelo.
+- **Operação** Ferramenta **Colisões** no visor. Configura grupos e regras, interpreta contexto IFC, apresenta resultados e evidências, acompanha estado e exporta CSV/JSON.
+- **Verificação** 179 testes, lint, typecheck, builds padrão e estático e smoke em PT-BR, EN e FR passaram. A regressão específica do Grounded Walk passou em desktop/touch e em GLB, IFC, 3DM e SKP. A matriz geométrica, os benchmarks e os limites estão no [relatório técnico](docs/CLASH_DETECTION_ENGINE.md). A regressão V0.12 passou em quatro viewports com o caminho de corte e medição atualizado.
+- **Limites** Tablet físico, corpus profissional, comparação entre fontes distintas na interface, matriz multidisciplinar e BCF aguardam homologação. Profundidade e volume de penetração permanecem indisponíveis.
+
+## IFC Knowledge Engine · 07/12/2026
+
+- **Branch**. `feat/ifc-knowledge-engine` a partir de `d349805`, que reúne a localização PT-BR, EN e FR. A versão declarada do aplicativo continua V0.15.1. A versão sugerida para a etapa é V0.15.2.
+- **Núcleo**. `ifc-knowledge.ts` e `ifc-query.ts` consultam as tabelas do adaptador web-ifc existente. Entrada/saída de relações, origem do valor, estado nulo/ausente/sem suporte, índices por classe, unidades, agregação e diagnóstico usam identidade escopada.
+- **Viewer**. **Estrutura → Conhecimento IFC** reúne consultas com E/OU/negação, resultados selecionáveis e isoláveis, tabela paginada com CSV/JSON, cores e diagnóstico. O Inspector navega por relações e preserva histórico e contexto, inclusive para entidades sem malha. A área e o volume triangulados ficam em campos próprios no Inspector.
+- **Persistência**. novos detalhes são opcionais nas tabelas IFC processadas. A representação antiga continua legível. A reimportação da fonte recupera informações expandidas.
+- **Evidência**. `npm test` passou 166 testes e `npm run test:ifc-reference` passou nos cinco modelos de certificação. Lint, tipos, build padrão e estático e smoke do novo workspace em desktop e tablet emulado passaram. O roteiro histórico `test:v012` parou no seletor antigo de Inspeção espacial, presente na base. Benchmarks da importação e da consulta constam na [documentação técnica](docs/IFC_KNOWLEDGE_ENGINE.md).
+- **Limitações**. IFC4.3 experimental. A homologação física em tablet, corpus de autoria comercial, validação IDS, cobertura georreferenciada avançada e medição de FPS com arquivos grandes seguem pendentes. Os contratos de geometria, origem e relações estão disponíveis para integração futura com Clash Detection 2.0 e AKS.
 
 ## Sistema Completo de Internacionalização e Localização · PT-BR, EN, FR (Antigravity · 07/12/2026)
 

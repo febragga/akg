@@ -4,6 +4,7 @@ import { createIfcFixture, ifcBytes } from "./ifc-fixture.mjs";
 import { defaultImportLimits } from "../src/lib/akg/import.ts";
 import { extractIfc } from "../src/lib/geogen/importers/ifc/extract.ts";
 import { buildIfcScene } from "../src/lib/geogen/importers/ifc/scene.ts";
+import { createIfcKnowledge } from "../src/lib/akg/ifc-knowledge.ts";
 import { aggregateIfcQuantities } from "../src/lib/geogen/importers/ifc/index.ts";
 
 const quantile = (samples, q) => Number([...samples].sort((a, b) => a - b)[Math.floor((samples.length - 1) * q)].toFixed(2));
@@ -14,6 +15,11 @@ await production.Init();
 production.SetLogLevel(runtime.LogLevel.LOG_LEVEL_OFF);
 const coldWasmMs = performance.now() - initialized;
 const rows = [];
+const measureKnowledge = process.env.AKG_KNOWLEDGE_BENCHMARK === "1";
+const query = { operator: "and", clauses: [
+  { operator: "equals", field: { kind: "class" }, values: ["IfcWall"] },
+  { operator: "equals", field: { kind: "property", source: "effective", set: "Pset_WallCommon", path: ["IsExternal"] }, values: [true] },
+] };
 const output = new URL("../test-results/v012/", import.meta.url);
 try {
   const cases = [[1, 25], [100, 15], [1000, 15], [10000, 10]].map(([count, samples]) =>
@@ -23,6 +29,7 @@ try {
   }
   for (const { label, input, samples } of cases) {
     const times = { parsing: [], semantics: [], geometry: [], normalization: [], total: [], properties: [], quantify: [] };
+    if (measureKnowledge) Object.assign(times, { knowledgeIndex: [], knowledgeFirstQuery: [], knowledgeRepeatQuery: [] });
     let complexity, bytes, memory;
     for (let term = -2; term < samples; term++) {
       if (term === 0) globalThis.gc?.();
@@ -39,6 +46,20 @@ try {
       const quantifyStart = performance.now();
       aggregateIfcQuantities(result.ifc.componentToExpress.values(), result.ifc.index.properties);
       const quantify = performance.now() - quantifyStart;
+      if (measureKnowledge) {
+        const startIndex = performance.now();
+        const knowledge = createIfcKnowledge({ index: result.ifc.index, scope: result.data.scope });
+        const endIndex = performance.now();
+        await knowledge.executeQuery(query);
+        const endFirst = performance.now();
+        await knowledge.executeQuery(query);
+        const endRepeated = performance.now();
+        if (term >= 0) {
+          times.knowledgeIndex.push(endIndex - startIndex);
+          times.knowledgeFirstQuery.push(endFirst - endIndex);
+          times.knowledgeRepeatQuery.push(endRepeated - endFirst);
+        }
+      }
       complexity = result.complexity;
       bytes = { source: input.byteLength, transfer: document.transferBytes, semanticsEstimate: document.semanticBytes };
       for (const [key, value] of Object.entries({ ...result.ifc.timings, total, properties, quantify })) {

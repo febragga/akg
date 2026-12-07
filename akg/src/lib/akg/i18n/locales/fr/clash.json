@@ -136,5 +136,189 @@
     "bendingMoment": "Moment fléchissant",
     "shearForce": "Effort tranchant",
     "axialForce": "Effort axial"
+  },
+  "coordination": {
+    "displayUnit": "Unité d’affichage",
+    "numerical": "Tolérance numérique",
+    "witnesses": "Points témoins",
+    "title": "Conflits",
+    "builder": "Configurer l’analyse",
+    "rule": "Nom de la règle",
+    "defaultRule": "Coordination du modèle",
+    "description": "Description",
+    "savedRules": "Règles enregistrées",
+    "draft": "Brouillon",
+    "activeRule": "Règle active",
+    "saveRule": "Enregistrer la règle",
+    "duplicateRule": "Dupliquer la règle",
+    "groupA": "Groupe A",
+    "groupB": "Groupe B",
+    "savedQuery": "Utiliser la requête IFC enregistrée",
+    "field": "Champ IFC",
+    "values": "Valeurs séparées par |",
+    "apply": "Appliquer",
+    "all": "Tous",
+    "none": "Sans regroupement",
+    "noGroup": "Choisissez des valeurs ou enregistrez une requête dans le panneau Connaissance IFC.",
+    "analysis": "Types d’analyse",
+    "tolerances": "Tolérances",
+    "preset": "Préréglage",
+    "semantic": "Contexte IFC",
+    "noContext": "Aucune relation IFC directe n’a été identifiée pour cette paire.",
+    "run": "Lancer l’analyse",
+    "cancel": "Annuler l’analyse",
+    "confirmed": "{count} résultats avec preuves",
+    "sessions": "Sessions",
+    "results": "Résultats des conflits",
+    "summary": "{elements} éléments · {candidates} paires candidates · {tested} testées · {results} résultats",
+    "reused": "Index réutilisé",
+    "diagnostics": "Diagnostics",
+    "delta": "Nouvelle analyse · {persistent} persistants · {new} nouveaux · {absent} absents",
+    "search": "Rechercher des éléments",
+    "kind": "Type de résultat",
+    "level": "Gravité",
+    "status": "État",
+    "groupBy": "Grouper par",
+    "descending": "Ordre décroissant",
+    "pair": "Paire d’éléments",
+    "select": "Sélectionner",
+    "empty": "Aucun résultat dans cette liste.",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "frameSelection": "Cadrer la sélection",
+    "inspector": "Inspecteur du conflit",
+    "frame": "Cadrer la paire",
+    "isolate": "Isoler la paire",
+    "restore": "Rétablir la vue",
+    "exclude": "Exclure la paire de la prochaine analyse",
+    "clearExclusions": "Effacer les exclusions",
+    "evidence": "Preuves géométriques",
+    "comment": "Note ou justification",
+    "record": "Ajouter à l’historique",
+    "history": "Historique",
+    "unavailable": "Indisponible",
+    "notices": {
+      "cancelled": "Analyse annulée.",
+      "failed": "L’analyse des conflits a échoué.",
+      "saved": "Règle enregistrée dans ce navigateur.",
+      "storageUnavailable": "Stockage local indisponible pour cette session. Exportez les résultats pour les conserver.",
+      "excluded": "Paire exclue du brouillon de la prochaine analyse."
+    },
+    "toleranceFields": {
+      "clearanceM": "Dégagement minimal (mm)",
+      "contactM": "Tolérance de contact (mm)",
+      "duplicateM": "Tolérance de duplication (mm)"
+    },
+    "presets": {
+      "strict": "Strict",
+      "standard": "Standard",
+      "coordination": "Coordination",
+      "custom": "Personnalisé"
+    },
+    "selection": {
+      "all": "Modèle entier",
+      "ids": "Sélection dans la vue",
+      "ifc": "Requête IFC"
+    },
+    "fields": {
+      "class": "Classe IFC",
+      "storey": "Étage",
+      "material": "Matériau",
+      "system": "Système",
+      "type": "Type",
+      "classification": "Classification"
+    },
+    "groups": {
+      "kind": "Type de résultat",
+      "severity": "Gravité",
+      "storey": "Étage",
+      "status": "État"
+    },
+    "kinds": {
+      "hard": "Conflit physique",
+      "surface": "Intersection de surfaces",
+      "contact": "Contact",
+      "containment": "Inclusion volumique",
+      "clearance": "Dégagement insuffisant",
+      "duplicate": "Duplication géométrique",
+      "inconclusive": "Non concluant"
+    },
+    "contexts": {
+      "opening": "Ouverture et hôte IFC",
+      "connection": "Connexion IFC explicite",
+      "assembly": "Assemblage IFC"
+    },
+    "contacts": {
+      "face": "Contact par surface",
+      "edge": "Contact par arête",
+      "vertex": "Contact par sommet",
+      "undetermined": "Contact de proximité"
+    },
+    "methods": {
+      "triangleDistance": "Test entre triangles",
+      "solidInterior": "Preuve d’intérieur commun",
+      "closedContainment": "Inclusion de maillage fermé",
+      "coincidentTriangles": "Triangles coïncidents",
+      "indeterminate": "Preuves insuffisantes"
+    },
+    "limitations": {
+      "topologyOnly": "Validité contrôlée aux arêtes",
+      "unreliableSolid": "Interprétation limitée à la surface",
+      "noPenetrationDepth": "Profondeur indisponible",
+      "pairBudget": "Limite de traitement atteinte"
+    },
+    "shapes": {
+      "closed": "Maillage fermé",
+      "open": "Surface ouverte",
+      "nonManifold": "Topologie non-manifold",
+      "orientation": "Orientation incohérente",
+      "degenerate": "Maillage dégénéré",
+      "empty": "Maillage vide",
+      "unsupported": "Géométrie non prise en charge"
+    },
+    "outcomes": {
+      "violation": "Non-conformité",
+      "observation": "Observation",
+      "undetermined": "Évaluation non concluante"
+    },
+    "severity": {
+      "critical": "Critique",
+      "high": "Élevée",
+      "medium": "Moyenne",
+      "low": "Faible",
+      "info": "Information"
+    },
+    "statuses": {
+      "new": "Nouveau",
+      "active": "Actif",
+      "reviewed": "Examiné",
+      "accepted": "Accepté",
+      "resolved": "Résolu",
+      "ignored": "Ignoré",
+      "reopened": "Rouvert"
+    },
+    "reportStates": {
+      "completed": "Terminée",
+      "partial": "Partielle",
+      "inconclusive": "Non concluante"
+    },
+    "stages": {
+      "prepare": "Préparation de la géométrie",
+      "index": "Construction de l’index spatial",
+      "broad": "Recherche des paires candidates",
+      "narrow": "Vérification de la géométrie",
+      "semantics": "Vérification du contexte IFC",
+      "group": "Organisation des résultats"
+    },
+    "diagnosticCodes": {
+      "incompatibleFrame": "Repères de coordonnées incompatibles",
+      "unconfirmedScale": "Échelle source indisponible",
+      "invalidGeometry": "Contrôle de la qualité géométrique",
+      "partialModel": "L’analyse utilise une représentation partielle",
+      "budget": "Limite de traitement atteinte",
+      "penetrationUnavailable": "Profondeur de pénétration indisponible",
+      "emptySelection": "La sélection contient moins de deux éléments compatibles",
+      "unsupportedDeformation": "Déformation du maillage non prise en charge"
+    }
   }
 }

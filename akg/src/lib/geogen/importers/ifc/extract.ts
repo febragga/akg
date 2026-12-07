@@ -2,7 +2,7 @@ import type * as WebIfc from "web-ifc";
 import type { ImportLimits } from "../../../akg/import.ts";
 import type { Matrix4, Vec3 } from "../../../akg/model.ts";
 import { attributes, label, readSet, readUnit, ref, refs, type Line, type ReadLine } from "./properties.ts";
-import { validateIfc, type IfcDocument, type IfcEdge, type IfcEntity, type IfcPart, type IfcResource, type IfcUnit } from "./types.ts";
+import { validateIfc, type IfcDocument, type IfcEdge, type IfcEntity, type IfcPart, type IfcResource, type IfcRelationshipIssue, type IfcUnit } from "./types.ts";
 
 const edgeTypes: Record<string, [string, string, IfcEdge["kind"]]> = {
   IfcRelAggregates: ["RelatingObject", "RelatedObjects", "composition"],
@@ -17,11 +17,29 @@ const edgeTypes: Record<string, [string, string, IfcEdge["kind"]]> = {
   IfcRelFillsElement: ["RelatingOpeningElement", "RelatedBuildingElement", "connects"],
   IfcRelAssignsToGroup: ["RelatingGroup", "RelatedObjects", "group"],
   IfcRelServicesBuildings: ["RelatingSystem", "RelatedBuildings", "group"],
+  IfcRelAssignsToGroupByFactor: ["RelatingGroup", "RelatedObjects", "group"],
+  IfcRelAssociatesDocument: ["RelatedObjects", "RelatingDocument", "document"],
+  IfcRelConnectsElements: ["RelatingElement", "RelatedElement", "connects"],
+  IfcRelConnectsPathElements: ["RelatingElement", "RelatedElement", "connects"],
+  IfcRelConnectsWithRealizingElements: ["RelatingElement", "RelatedElement", "connects"],
+  IfcRelConnectsPorts: ["RelatingPort", "RelatedPort", "connects"],
+  IfcRelConnectsPortToElement: ["RelatedElement", "RelatingPort", "connects"],
+  IfcRelSpaceBoundary: ["RelatingSpace", "RelatedBuildingElement", "boundary"],
+  IfcRelSpaceBoundary1stLevel: ["RelatingSpace", "RelatedBuildingElement", "boundary"],
+  IfcRelSpaceBoundary2ndLevel: ["RelatingSpace", "RelatedBuildingElement", "boundary"],
+  IfcRelConnectsStructuralMember: ["RelatingStructuralMember", "RelatedStructuralConnection", "connects"],
+  IfcRelConnectsWithEccentricity: ["RelatingStructuralMember", "RelatedStructuralConnection", "connects"],
+  IfcRelConnectsStructuralActivity: ["RelatingElement", "RelatedStructuralActivity", "connects"],
+  IfcRelAssignsToProduct: ["RelatingProduct", "RelatedObjects", "group"],
+  IfcRelAssignsToControl: ["RelatingControl", "RelatedObjects", "group"],
 };
 const extraTypes = [
   "IFCMATERIALDEFINITION", "IFCMATERIAL", "IFCMATERIALLIST", "IFCMATERIALLAYER", "IFCMATERIALLAYERSET",
   "IFCMATERIALLAYERSETUSAGE", "IFCMATERIALCONSTITUENT", "IFCMATERIALPROFILE", "IFCMATERIALCONSTITUENTSET",
   "IFCMATERIALPROFILESET", "IFCMATERIALPROFILESETUSAGE", "IFCCLASSIFICATION", "IFCCLASSIFICATIONREFERENCE",
+  "IFCDOCUMENTINFORMATION", "IFCDOCUMENTREFERENCE", "IFCEXTERNALREFERENCE", "IFCMATERIALPROPERTIES",
+  "IFCSTRUCTURALLOAD", "IFCBOUNDARYCONDITION", "IFCOWNERHISTORY", "IFCAPPLICATION",
+  "IFCPERSONANDORGANIZATION", "IFCPERSON", "IFCORGANIZATION",
   "IFCPROJECTEDCRS", "IFCCOORDINATEOPERATION", "IFCMAPCONVERSION", "IFCGEOMETRICREPRESENTATIONCONTEXT",
 ];
 const vector = <T>(values: { size(): number; get(index: number): T }) => Array.from({ length: values.size() }, (_, i) => values.get(i));
@@ -59,6 +77,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
     const relationIds = new Set(ids("IFCRELATIONSHIP"));
     const propertyIds = new Set(ids("IFCPROPERTYSETDEFINITION"));
     const systemIds = new Set(ids("IFCSYSTEM"));
+    const groupIds = new Set(ids("IFCGROUP"));
     const entityIds = new Set([...ids("IFCROOT"), ...extraTypes.flatMap(ids)]);
     if (entityIds.size > 150_000) exceeds("entidades semânticas");
     let semanticBytes = 0, propertyCount = 0;
@@ -77,7 +96,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       for (const unitId of refs(assignment === null ? undefined : read(assignment)?.Units)) {
         const unit = readUnit(read, unitId);
         if (!unit?.dimension) continue;
-        if (units[unit.dimension] && (units[unit.dimension].label !== unit.label || units[unit.dimension].siFactor !== unit.siFactor)) {
+        if (units[unit.dimension] && (units[unit.dimension].label !== unit.label || units[unit.dimension].siFactor !== unit.siFactor || units[unit.dimension].siOffset !== unit.siOffset)) {
           warnings.add("O IFC declara unidades conflitantes. A conversão dessa grandeza foi desativada.");
           units[unit.dimension] = { ...units[unit.dimension], siFactor: null };
         } else units[unit.dimension] = unit;
@@ -106,7 +125,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
         expressId: id, className, name: label(row.Name) || label(row.Identification) || className,
         globalId, attributes: attributes(row), representation, placement: ref(row.ObjectPlacement),
         kind: spatial.has(id) ? "spatial" : products.has(id) ? "product" : typeIds.has(id) ? "type"
-          : relationIds.has(id) ? "relation" : propertyIds.has(id) ? "property-set" : systemIds.has(id) ? "system"
+          : relationIds.has(id) ? "relation" : propertyIds.has(id) ? "property-set" : systemIds.has(id) ? "system" : groupIds.has(id) ? "group"
           : className.startsWith("IfcMaterial") ? "material" : className.startsWith("IfcClassification") ? "classification" : "other",
       };
       if (representation !== null) {
@@ -127,9 +146,16 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
     if ([...guidCounts.values()].some((count) => count > 1)) warnings.add("GlobalIds duplicados foram mantidos como valores de origem. Suas ocorrências usam identificação local.");
     if ([...guidCounts.keys()].some((guid) => !/^[0-3][0-9A-Za-z_$]{21}$/.test(guid))) warnings.add("Há GlobalIds inválidos. Use o Express ID para localizar essas entidades no arquivo.");
     const edges: IfcEdge[] = [];
+    const relationshipIssues: IfcRelationshipIssue[] = [];
+    function noteRelationship(expressId: number, field: string, target?: number) {
+      const issue = { expressId, field, target };
+      debit(issue);
+      relationshipIssues.push(issue);
+      warnings.add("Há relações IFC incompletas ou com referências indisponíveis.");
+    }
     function addEdge(from: number, to: number, expressId: number, className: string, kind: IfcEdge["kind"]) {
       if (!entityById.has(from) || !entityById.has(to)) {
-        warnings.add("Há relações IFC com destinos ausentes ou indisponíveis no schema.");
+        noteRelationship(expressId, !entityById.has(from) ? "from" : "to", !entityById.has(from) ? from : to);
         return;
       }
       if (edges.length >= 360_000) exceeds("relações tipadas");
@@ -144,10 +170,33 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       const row = read(id);
       const [from, to, kind] = fields;
       const targets = refs(row?.[to]);
-      for (const source of refs(row?.[from])) for (const target of targets) addEdge(source, target, id, entity.className, kind);
+      const sources = refs(row?.[from]);
+      if (!sources.length) noteRelationship(id, from);
+      if (!targets.length && kind !== "boundary") noteRelationship(id, to);
+      for (const source of sources) for (const target of targets) addEdge(source, target, id, entity.className, kind);
+      for (const field of ["AppliedCondition", "ConditionCoordinateSystem", "RealizingElement", "RealizingElements", "ParentBoundary", "CorrespondingBoundary"]) {
+        for (const target of refs(row?.[field])) {
+          if (entityById.has(target)) addEdge(id, target, id, entity.className + "." + field, "reference");
+        }
+      }
     }
     for (const type of typeIds) for (const set of refs(read(type)?.HasPropertySets)) addEdge(type, set, type, "IfcTypeObject.HasPropertySets", "properties");
-    const sets = [...propertyIds].flatMap((id) => {
+    const materialPropertyIds = ids("IFCMATERIALPROPERTIES");
+    for (const id of materialPropertyIds) {
+      const material = ref(read(id)?.Material);
+      if (material !== null) addEdge(material, id, id, "IfcMaterialProperties.Material", "properties");
+    }
+    for (const entity of entityById.values()) {
+      const row = /^(IfcStructural|IfcClassificationReference|IfcDocumentReference|IfcMaterial)/.test(entity.className)
+        ? read(entity.expressId) : undefined;
+      if (!row) continue;
+      for (const field of ["AppliedLoad", "AppliedCondition", "LoadedBy", "HasResults", "ResultForLoadGroup", "ReferencedSource", "ReferencedDocument"]) {
+        for (const target of refs(row[field])) {
+          if (entityById.has(target)) addEdge(entity.expressId, target, entity.expressId, entity.className + "." + field, "reference");
+        }
+      }
+    }
+    const sets = [...propertyIds, ...materialPropertyIds].flatMap((id) => {
       const row = read(id);
       const set = row && readSet(read, row, units, (amount) => {
         propertyCount += amount;
@@ -294,7 +343,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
     if (invalid.size) warnings.add("Algumas entidades com representação IFC não produziram geometria completa.");
     const document: IfcDocument = {
       schema, sourceSchema, application, title, views, byteLength: bytes.byteLength, sourceEntities,
-      entities: [...entityById.values()], edges, sets, units, geo, originMeters, resources: [...resources.values()],
+      entities: [...entityById.values()], edges, sets, relationshipIssues, units, geo, originMeters, resources: [...resources.values()],
       parts: [...parts], warnings: [...warnings], failedProducts: [...invalid], transferBytes, semanticBytes,
     };
     return { document, timings: { parsing, semantics, geometry: performance.now() - geometryStart } };

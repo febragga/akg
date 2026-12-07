@@ -1,9 +1,9 @@
 import { Box3, Matrix4, Ray, Triangle, Vector3, type BufferGeometry } from "three";
 
 export type CollisionSource = { id: string; geometry: BufferGeometry; matrix: Matrix4; instance?: number };
-type Node = { box: Box3; start: number; end: number; left?: Node; right?: Node };
-type Tree = { root: Node; order: Uint32Array; nodes: number };
-type Geometry = { tree: Tree; mesh: BufferGeometry; first: number };
+export type SpatialNode = { box: Box3; start: number; end: number; left?: SpatialNode; right?: SpatialNode };
+export type SpatialTree = { root: SpatialNode; order: Uint32Array; nodes: number };
+type Geometry = { tree: SpatialTree; mesh: BufferGeometry; first: number };
 type Occurrence = { source: CollisionSource; geometry: Geometry; inverse: Matrix4; box: Box3 };
 export interface QueryMetrics {
   broadMs: number;
@@ -17,12 +17,12 @@ const leafSize = 8;
 const axes = ["x", "y", "z"] as const;
 const noYield = async () => {};
 
-async function buildTree(bounds: Float64Array, checkpoint: () => Promise<void>): Promise<Tree> {
+export async function buildTree(bounds: Float64Array, checkpoint: () => Promise<void>): Promise<SpatialTree> {
   const count = bounds.length / 6;
   const order = Uint32Array.from({ length: count }, (_, index) => index);
   let nodes = 0;
   let work = 0;
-  async function split(start: number, end: number): Promise<Node> {
+  async function split(start: number, end: number): Promise<SpatialNode> {
     nodes++;
     const box = new Box3();
     for (let i = start; i < end; i++) {
@@ -35,7 +35,7 @@ async function buildTree(bounds: Float64Array, checkpoint: () => Promise<void>):
       box.max.z = Math.max(box.max.z, bounds[at + 5]);
       if (++work % 2048 === 0) await checkpoint();
     }
-    const node = { box, start, end } as Node;
+    const node = { box, start, end } as SpatialNode;
     if (end - start <= leafSize) return node;
     const [x, y, z] = box.getSize(new Vector3()).toArray();
     const axis = x >= y && x >= z ? 0 : y >= z ? 1 : 2;
@@ -62,8 +62,8 @@ async function buildTree(bounds: Float64Array, checkpoint: () => Promise<void>):
   return { root, order, nodes };
 }
 
-function traverse(tree: Tree, box: Box3, visit: (index: number) => void) {
-  function query(node: Node) {
+export function traverse(tree: SpatialTree, box: Box3, visit: (index: number) => void) {
+  function query(node: SpatialNode) {
     if (!node.box.intersectsBox(box)) return;
     if (node.left && node.right) {
       query(node.left);
@@ -84,7 +84,7 @@ function triangleAt(geometry: BufferGeometry, offset: number, target: Triangle) 
   return target;
 }
 
-function writeBounds(target: Float64Array, at: number, box: Box3) {
+export function writeBounds(target: Float64Array, at: number, box: Box3) {
   target.set([box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z], at);
 }
 
@@ -93,10 +93,10 @@ export class SpatialQuery {
   readonly metrics: QueryMetrics = { broadMs: 0, narrowMs: 0, occurrences: 0, triangles: 0 };
 
   readonly stats: { geometries: number; occurrences: number; triangles: number; nodes: number; orderBytes: number; buildMs: number };
-  private readonly tree: Tree;
+  private readonly tree: SpatialTree;
   private readonly occurrences: Occurrence[];
 
-  private constructor(tree: Tree, occurrences: Occurrence[], stats: SpatialQuery["stats"]) {
+  private constructor(tree: SpatialTree, occurrences: Occurrence[], stats: SpatialQuery["stats"]) {
     this.tree = tree;
     this.occurrences = occurrences;
     this.stats = stats;
