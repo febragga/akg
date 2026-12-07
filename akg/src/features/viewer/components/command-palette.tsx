@@ -3,6 +3,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Command } from "cmdk";
 import { useState } from "react";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import { normalizeSearch } from "../../../lib/geogen/domain/visibility";
 import { copy } from "../copy";
 import { presets, workspaces } from "../v05-copy";
@@ -106,6 +107,7 @@ export function CommandPalette({
   onOpenSettings,
   onToggleTheme,
 }: CommandPaletteProps) {
+  const { messages } = useI18n();
   const [search, setSearch] = useState("");
   const cameraDisabled = !hasModel || isLost;
   const userLayers = useOrganizationStore((s) => s.doc.userLayers);
@@ -200,7 +202,7 @@ export function CommandPalette({
                 >
                   <PavilionIcon className="gg-cmd__icon" />
                   <span className="gg-cmd__label">{copy.demoExplode}</span>
-                  <span className="gg-cmd__meta">18 peças · Demonstração</span>
+                  <span className="gg-cmd__meta">{messages.home.plate.scale}</span>
                 </Command.Item>
                 <Command.Item
                   className="gg-cmd__item"
@@ -402,7 +404,9 @@ export function CommandPalette({
                 >
                   <HomeIcon className="gg-cmd__icon" />
                   <span className="gg-cmd__label">
-                    {showNavCube ? "Ocultar Cubo de Navegação 3D" : "Exibir Cubo de Navegação 3D"}
+                    {showNavCube
+                      ? `${messages.common.actions.hide} — ${messages.navigation.views.navCubeLabel}`
+                      : `${messages.common.actions.show} — ${messages.navigation.views.navCubeLabel}`}
                   </span>
                 </Command.Item>
                 {onOpenSettings && (
@@ -411,7 +415,7 @@ export function CommandPalette({
                     onSelect={() => run(onOpenSettings)}
                   >
                     <SettingsIcon className="gg-cmd__icon" />
-                    <span className="gg-cmd__label">Abrir configurações</span>
+                    <span className="gg-cmd__label">{messages.common.settings.openButton}</span>
                   </Command.Item>
                 )}
                 <Command.Item
@@ -424,7 +428,7 @@ export function CommandPalette({
               </Command.Group>
 
               {hasModel && (
-                <Command.Group heading="Workspaces" className="gg-cmd__group">
+                <Command.Group heading={messages.navigation.workspaces.label} className="gg-cmd__group">
                   {(Object.keys(workspaces) as Workspace[]).filter((id) => allowsWorkspace(workspaceGraph, id, useViewerStore.getState().capabilities)).map((id) => (
                     <Command.Item
                       key={`ws:${id}`}
@@ -433,30 +437,30 @@ export function CommandPalette({
                       onSelect={() => run(() => setWorkspace(id))}
                     >
                       <CubeIcon className="gg-cmd__icon" />
-                      <span className="gg-cmd__label">Workspace: {workspaces[id]}</span>
+                      <span className="gg-cmd__label">{messages.navigation.workspaces.label}: {workspaces[id]}</span>
                     </Command.Item>
                   ))}
                 </Command.Group>
               )}
 
               {hasModel && !isLost && (
-                <Command.Group heading="Vistas padrão" className="gg-cmd__group">
+                <Command.Group heading={messages.navigation.views.title} className="gg-cmd__group">
                   {(["perspective", "top", "front", "right", "left", "back", "bottom"] as const).map((preset) => (
                     <Command.Item
                       key={`view:${preset}`}
-                      value={`vista ${presets[preset]} ${preset}`}
+                      value={`${messages.navigation.views.title} ${presets[preset]} ${preset}`}
                       className="gg-cmd__item"
                       onSelect={() => run(() => usePresentation.getState().access?.preset(preset))}
                     >
                       <FitViewIcon className="gg-cmd__icon" />
-                      <span className="gg-cmd__label">Vista {presets[preset]}</span>
+                      <span className="gg-cmd__label">{presets[preset]}</span>
                     </Command.Item>
                   ))}
                 </Command.Group>
               )}
 
               {hasModel && userLayers.length > 0 && (
-                <Command.Group heading="Camadas do usuário" className="gg-cmd__group">
+                <Command.Group heading={messages.viewer.filters.fields.userLayer} className="gg-cmd__group">
                   {userLayers.slice(0, 12).map((ul) => {
                     const members = Object.entries(componentAssignments)
                       .filter(([, lid]) => lid === ul.id)
@@ -464,12 +468,12 @@ export function CommandPalette({
                     return (
                       <Command.Item
                         key={`cmd-ul:${ul.id}`}
-                        value={`camada usuario ${ul.name}`}
+                        value={`${messages.viewer.filters.fields.userLayer} ${ul.name}`}
                         className="gg-cmd__item"
                         onSelect={() => run(() => selectMany(members))}
                       >
                         <LayersIcon className="gg-cmd__icon" />
-                        <span className="gg-cmd__label">Selecionar camada: {ul.name}</span>
+                        <span className="gg-cmd__label">{ul.name}</span>
                         <span className="gg-cmd__meta">{members.length}</span>
                       </Command.Item>
                     );
@@ -478,16 +482,16 @@ export function CommandPalette({
               )}
 
               {hasModel && userGroups.length > 0 && (
-                <Command.Group heading="Grupos do usuário" className="gg-cmd__group">
+                <Command.Group heading={messages.viewer.filters.fields.userGroup} className="gg-cmd__group">
                   {userGroups.slice(0, 12).map((ug) => (
                     <Command.Item
                       key={`cmd-ug:${ug.id}`}
-                      value={`grupo usuario ${ug.name}`}
+                      value={`${messages.viewer.filters.fields.userGroup} ${ug.name}`}
                       className="gg-cmd__item"
                       onSelect={() => run(() => selectMany(ug.memberIds))}
                     >
                       <GroupIcon className="gg-cmd__icon" />
-                      <span className="gg-cmd__label">Selecionar grupo: {ug.name}</span>
+                      <span className="gg-cmd__label">{ug.name}</span>
                       <span className="gg-cmd__meta">{ug.memberIds.length}</span>
                     </Command.Item>
                   ))}

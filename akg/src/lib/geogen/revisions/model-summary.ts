@@ -1,3 +1,4 @@
+import { compareLocalizedStrings, getLocale } from "../../akg/i18n/index.ts";
 import { describeAssembly } from "../assembly/step-labels.ts";
 import type { AssemblyTimeline } from "../assembly/timeline.ts";
 import { analyzeFabrication, summarizeFabrication, type FabricationSettings, type FabricationRow } from "./fabrication.ts";
@@ -57,7 +58,7 @@ export function groupModelSummary(revision: Revision, rows: readonly QuantityRow
   return [...groups.entries()].map(([key, group]) => ({ key, ...group })).sort((a, b) => {
     if (grouping === "assembly") return (a.index ?? Infinity) - (b.index ?? Infinity);
     if (a.label === null || b.label === null) return Number(a.label === null) - Number(b.label === null);
-    return a.label.localeCompare(b.label, "pt-BR", { numeric: true });
+    return compareLocalizedStrings(a.label, b.label, getLocale());
   });
 }
 

@@ -15,6 +15,7 @@ import { defaultImportLimits } from "../src/lib/akg/import.ts";
 import { extractSkp } from "../src/lib/geogen/importers/sketchup/extract.ts";
 import { buildSkpScene } from "../src/lib/geogen/importers/sketchup/scene.ts";
 import { createSketchUpFixture } from "../scripts/sketchup-fixture.mjs";
+import { createIfcKnowledge } from "../src/lib/akg/ifc-knowledge.ts";
 import { prepareProject, restoreProject } from "../src/lib/geogen/projects/representation.ts";
 import { rememberProjectSource } from "../src/lib/geogen/projects/source.ts";
 import { projectIdentity, projectKey, safeJson, sha256, verifyProjectManifest } from "../src/lib/geogen/projects/resources.ts";
@@ -171,6 +172,12 @@ test("IFC restores typed quantities, relations and lazy property lookup", async 
       const properties = await original.data.readProperties(wall.id);
       assert.ok(properties.some(({ kind }) => kind === "quantities"));
       assert.equal(JSON.stringify(await restored.data.readProperties(wall.id)), JSON.stringify(properties));
+      const knowledge = createIfcKnowledge({ scope: restored.data.scope, index: restored.ifc.index,
+        modelData: restored.data, units: restored.ifc.units });
+      assert.equal(knowledge.identity(5).id, wall.id);
+      assert.equal(knowledge.getGeometry(5).length, 1);
+      assert.equal(knowledge.getSourceContext().units.LENGTHUNIT.siFactor, 1);
+      assert.deepEqual(await knowledge.executeQuery({ field: { kind: "class" }, operator: "equals", values: ["IfcWall"] }), [5]);
     } finally { restored.dispose(); original.dispose(); }
   } finally { runtime.Dispose(); }
 });

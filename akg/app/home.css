@@ -38,6 +38,13 @@
   font-size: max(13px, 1rem);
 }
 
+.gg-home-header__utilities {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .gg-home-nav a,
 .gg-home-text-link {
   display: inline-flex;

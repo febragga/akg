@@ -1,32 +1,97 @@
-export const v06 = {
-  inspect: "Inspeção espacial", selection: "Selecionar", sections: "Cortes", measure: "Medir", capture: "Captura",
-  plane: "Plano", share: "Compartilhar cortes entre vistas", cut: "Ativar corte",
-  position: "Posição CAD", flip: "Inverter lado preservado", gizmo: "Mostrar manipulador",
-  gizmoOpacity: "Opacidade do manipulador", resetPlane: "Restaurar plano", resetAll: "Restaurar todos os cortes",
-  center: "Centro do modelo", centerSelection: "Centro da seleção", fit: "Enquadrar região visível",
-  selectionMin: "Início da seleção", selectionMax: "Fim da seleção",
-  mode: "Representação da seção", fill: "Preencher superfícies fechadas",
-  fillColor: "Cor do preenchimento", outlineColor: "Cor do contorno", opacity: "Opacidade da seção", lineWidth: "Espessura do contorno",
-  axesNote: "Eixos CAD. Z é vertical. A posição é relativa à origem local do modelo.",
-  measurement: "Ferramenta de medição", pose: "Pose da medida", rest: "Original", current: "Apresentação",
-  distance: "Distância", delta: "Delta XYZ", point: "Coordenadas", inactive: "Sem medições nesta inspeção.",
-  first: "Toque ou clique no primeiro ponto.", second: "Confirme o segundo ponto.", pointPrompt: "Toque ou clique no ponto.",
-  cancel: "Cancelar medição", sensitivity: "Sensibilidade do snap", snap: "Encaixes de malha",
-  snapHelp: "Use Shift para medir diretamente na superfície. Esc cancela a medida em andamento.",
-  precision: "Malha tessellada. Tolerância de tesselação desconhecida.",
-  provenance: "Proveniência", mesh: "Malha", cad: "CAD", authored: "Autoral", derived: "Derivada",
-  method: "Método", element: "Componente", availability: "Referência indisponível", delete: "Excluir medição", visible: "Medição visível",
-  records: "Medições e referências", recordName: "Nome da medição", fitRecord: "Enquadrar referências",
-  basis: "Origem CAD", currentRecord: "Valor registrado na pose temporária. A cota na cena acompanha a pose atual.",
-  briefing: "Captura da vista ativa derivada do modelo tessellado.",
-  resolution: "Largura da captura", background: "Fundo da captura", color: "Cor de fundo",
-  measurements: "Incluir medições", identifiers: "Incluir identificadores", gizmos: "Incluir manipuladores", grid: "Incluir grade",
-  axes: "Incluir eixos", selected: "Incluir destaque da seleção", scale: "Incluir escala gráfica ortográfica",
-  lastCapture: "Baixar metadados da última captura",
-  png: "Baixar PNG técnico", exportJson: "Baixar JSON de inspeção", importJson: "Importar JSON de inspeção",
-  captureError: "Falha na captura técnica.", importError: "Falha ao importar a inspeção.",
-  lab: "Laboratório de inspeção", labTitle: "Laboratório sintético de inspeção",
-} as const;
+import { createLiveLocaleProxy, getLocale, getMessages } from "../../lib/akg/i18n/index.ts";
 
-export const sectionModes = { open: "Aberta", outline: "Contorno", filled: "Preenchida", technical: "Técnica" } as const;
-export const snapLabels = { surface: "Superfície", vertex: "Vértice", edge: "Aresta", midpoint: "Ponto médio" } as const;
+function buildV06() {
+  const m = getMessages(getLocale());
+  const i = m.geometry.inspection;
+  const p = m.common.provenance;
+  const e = m.errors.viewer;
+
+  return {
+    inspect: i.inspect,
+    selection: i.selection,
+    sections: i.sections,
+    measure: i.measure,
+    capture: i.capture,
+    plane: i.plane,
+    share: i.share,
+    cut: i.cut,
+    position: i.position,
+    flip: i.flip,
+    gizmo: i.gizmo,
+    gizmoOpacity: i.gizmoOpacity,
+    resetPlane: i.resetPlane,
+    resetAll: i.resetAll,
+    center: i.center,
+    centerSelection: i.centerSelection,
+    fit: i.fit,
+    selectionMin: i.selectionMin,
+    selectionMax: i.selectionMax,
+    mode: i.mode,
+    fill: i.fill,
+    fillColor: i.fillColor,
+    outlineColor: i.outlineColor,
+    opacity: i.opacity,
+    lineWidth: i.lineWidth,
+    axesNote: i.axesNote,
+    measurement: i.measurement,
+    pose: i.pose,
+    rest: i.rest,
+    current: i.current,
+    distance: i.distance,
+    delta: i.delta,
+    point: i.point,
+    inactive: i.inactive,
+    first: i.first,
+    second: i.second,
+    pointPrompt: i.pointPrompt,
+    cancel: i.cancel,
+    sensitivity: i.sensitivity,
+    snap: i.snap,
+    snapHelp: i.snapHelp,
+    precision: i.precision,
+    provenance: i.provenance,
+    mesh: p.mesh,
+    cad: p.cad,
+    authored: p.authored,
+    derived: p.derived,
+    method: i.method,
+    element: i.element,
+    availability: i.availability,
+    delete: i.delete,
+    visible: i.visible,
+    records: i.records,
+    recordName: i.recordName,
+    fitRecord: i.fitRecord,
+    basis: i.basis,
+    currentRecord: i.currentRecord,
+    briefing: i.briefing,
+    resolution: i.resolution,
+    background: i.background,
+    color: i.color,
+    measurements: i.measurements,
+    identifiers: i.identifiers,
+    gizmos: i.gizmos,
+    grid: i.grid,
+    axes: i.axes,
+    selected: i.selected,
+    scale: i.scale,
+    lastCapture: i.lastCapture,
+    png: i.png,
+    exportJson: i.exportJson,
+    importJson: i.importJson,
+    captureError: e.captureError,
+    importError: e.importInspectionError,
+    lab: i.lab,
+    labTitle: i.labTitle,
+  };
+}
+
+export const v06: ReturnType<typeof buildV06> = createLiveLocaleProxy(buildV06);
+
+export const sectionModes = createLiveLocaleProxy(
+  () => getMessages(getLocale()).geometry.inspection.sectionModes
+);
+
+export const snapLabels = createLiveLocaleProxy(
+  () => getMessages(getLocale()).geometry.inspection.snapLabels
+);

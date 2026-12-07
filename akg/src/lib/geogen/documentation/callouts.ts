@@ -1,3 +1,4 @@
+import { formatLocalizedDecimal, getLocale } from "../../akg/i18n/index.ts";
 import { componentLabel } from "../domain/component-identity.ts";
 import { Matrix4, Vector3, type Camera, type Plane } from "three";
 import type { CatalogEntry } from "./catalog.ts";
@@ -51,7 +52,7 @@ export function calloutText(entry: CatalogEntry, label: Callout, index: number, 
   if (label.kind === "assembly") return entry.stepLabel ? name + " · " + entry.stepLabel : name;
   if (label.kind === "technical") {
     const length = entry.occurrence.record.cad?.dimensions?.lengthM;
-    return [name, entry.material, length == null ? null : new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(length * 1000) + " mm"]
+    return [name, entry.material, length == null ? null : formatLocalizedDecimal(length * 1000, getLocale(), 3) + " mm"]
       .filter(Boolean).join(" · ");
   }
   return name + (quantity != null && quantity > 1 ? " × " + quantity : "");

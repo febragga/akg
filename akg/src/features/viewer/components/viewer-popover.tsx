@@ -11,6 +11,8 @@ export function ViewerPopover({
   active,
   children,
   onOpenChange,
+  keepMounted,
+  popupClassName,
 }: {
   label: string;
   title?: string;
@@ -19,6 +21,8 @@ export function ViewerPopover({
   active?: boolean;
   children: ReactNode;
   onOpenChange?: (open: boolean) => void;
+  keepMounted?: boolean;
+  popupClassName?: string;
 }) {
   return (
     <Popover.Root onOpenChange={onOpenChange}>
@@ -32,9 +36,9 @@ export function ViewerPopover({
         <span>{label}</span>
         {active && <span className="akg-trigger-dot" aria-hidden="true" />}
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal keepMounted={keepMounted}>
         <Popover.Positioner sideOffset={6} align="start" className="gg-v05-positioner" collisionPadding={12}>
-          <Popover.Popup className="gg-v05-popover">
+          <Popover.Popup className={popupClassName ? "gg-v05-popover " + popupClassName : "gg-v05-popover"}>
             <Popover.Title className="gg-v05-title">{title ?? label}</Popover.Title>
             <div className="gg-v05-fields">{children}</div>
           </Popover.Popup>

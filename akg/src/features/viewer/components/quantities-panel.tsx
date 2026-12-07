@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  compareLocalizedStrings,
+  formatLocalizedDecimal,
+  getLocale,
+  LOCALE_META,
+} from "../../../lib/akg/i18n/index";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import { componentIdentifiers, componentLabel } from "../../../lib/geogen/domain/component-identity.ts";
 import { useDeferredValue, useMemo, useState } from "react";
 import { ListTree } from "lucide-react";
@@ -37,7 +44,7 @@ const methodLabels: Record<string, string> = {
   "area-cad": "CAD", "area-authored": "Autorada", "area-mesh": "Malha informada", "area-triangles": "Triângulos",
   "volume-cad": "CAD", "volume-authored": "Autorado", "volume-mesh": "Malha informada", "volume-closed-mesh": "Malha fechada",
 };
-const percent = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format;
+const percent = (value: number) => formatLocalizedDecimal(value, getLocale(), 1);
 const defaultConfig: AnalysisConfig = { settings: defaultFabrication, scope: "all", grouping: "category", scopeValue: "", property: "" };
 type Coverage = ReturnType<typeof coverage>;
 type QuantitySummary = ReturnType<typeof summarizeQuantities>;
@@ -271,13 +278,15 @@ export function QuantitiesPanel({ configs, onConfig, base, comparison, analysis,
   layout: QuantitiesLayout; onLayout: (layout: QuantitiesLayout) => void; scopes: { visible: string[]; filtered: string[] };
   selected: readonly string[]; onSelect: (ids: string[], multi: boolean) => void;
 }) {
+  const { locale } = useI18n();
+  const bcp47 = LOCALE_META[locale].bcp47;
   const revision = side === "comparison" && comparison ? comparison : base;
   const config = configs[revision.key] ?? defaultConfig;
   function patch(value: Partial<AnalysisConfig>) {
     onConfig(revision.key, { ...config, ...value });
   }
   const [query, setQuery] = useState("");
-  const search = useDeferredValue(query).trim().toLocaleLowerCase("pt-BR");
+  const search = useDeferredValue(query).trim().toLocaleLowerCase(bcp47);
   const [order, setOrder] = useState<keyof typeof orderLabels>("component");
   const [descending, setDescending] = useState(false);
   const [error, setError] = useState("");
@@ -298,17 +307,17 @@ export function QuantitiesPanel({ configs, onConfig, base, comparison, analysis,
       return allowed.has(row.occurrence.id);
     });
     const result = search ? scoped.filter((row) => [...componentIdentifiers(row.occurrence.record), row.material, row.category, row.layer, row.part, row.type, row.block]
-      .join(" ").toLocaleLowerCase("pt-BR").includes(search)) : scoped;
+      .join(" ").toLocaleLowerCase(bcp47).includes(search)) : scoped;
     const value = (row: QuantityRow) => order === "area" || order === "volume" ? row[order]?.value ?? null :
       order === "component" ? componentLabel(row.occurrence.record) : row[order];
     return [...result].sort((a, b) => {
       const first = value(a), second = value(b);
       if (first === null || second === null) return Number(first === null) - Number(second === null);
       const difference = typeof first === "number" && typeof second === "number" ?
-        first - second : String(first).localeCompare(String(second), "pt-BR", { numeric: true });
+        first - second : compareLocalizedStrings(String(first), String(second), locale);
       return descending ? -difference : difference;
     });
-  }, [all, config.scope, visible, filtered, selected, analysis.diffs, side, scopeValue, search, order, descending]);
+  }, [all, bcp47, config.scope, visible, filtered, selected, analysis.diffs, side, scopeValue, search, order, descending, locale]);
   const grouped = useMemo(() => groupQuantities(rows, config.grouping), [rows, config.grouping]);
   const analyzed = useMemo(() => analyzeFabrication(revision, rows, config.settings), [revision, rows, config.settings]);
   const summary = useMemo(() => summarizeQuantities(rows), [rows]);

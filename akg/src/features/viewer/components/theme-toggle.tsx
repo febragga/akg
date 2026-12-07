@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useLocale } from "../../../lib/akg/i18n/provider";
 import { copy } from "../copy";
 import { MoonIcon, SunIcon } from "./icons";
 
@@ -33,6 +34,7 @@ export function toggleColorScheme() {
 }
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
+  useLocale();
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
       if (event.key !== THEME_KEY) return;

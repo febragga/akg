@@ -150,14 +150,14 @@ try {
         const csvText = await readFile(await (await csv).path(), "utf8");
         assert.match(csvText, /"NetVolume";"1.3";"m³"/);
         await workspace.selectOption("inspect");
-        const inspect = page.locator(".gg-v05-tools button").filter({ hasText: "Inspeção espacial" });
-        await inspect.click();
-        await page.getByRole("button", { name: "Cortes", exact: true }).click();
+        const inspect = page.getByRole("group", { name: "Inspeção espacial", exact: true });
+        await inspect.getByRole("button", { name: "Cortes", exact: true }).click();
         const cut = page.getByRole("checkbox", { name: "Ativar corte Z", exact: true });
         await cut.check();
         await cut.uncheck();
-        await page.getByRole("button", { name: "Medir", exact: true }).click();
-        await inspect.click();
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Escolher modo de medição", exact: true }).click();
+        await page.getByRole("button", { name: "Distância", exact: true }).click();
         await page.getByTestId("viewport-panel").getByText("Toque ou clique no primeiro ponto.", { exact: true }).waitFor();
         const coordinates = await page.evaluate(() => {
           const canvas = document.querySelector(".gg-viewport canvas");
@@ -173,8 +173,14 @@ try {
         await page.getByTestId("viewport-panel").getByText("Confirme o segundo ponto.", { exact: true }).waitFor({ timeout: 6000 });
         await page.mouse.click(...coordinates[1]);
         await page.keyboard.up("Shift");
-        await inspect.click();
-        await page.locator(".gg-inspection-record").first().waitFor();
+        await page.keyboard.press("Escape");
+        const inspectorToggle = page.getByRole("button", { name: "Alternar painel de propriedades" });
+        if (await inspectorToggle.getAttribute("aria-pressed") !== "true") await inspectorToggle.click();
+        await page.getByRole("tab", { name: /^Medições/ }).click();
+        const measurements = page.getByRole("region", { name: "Registros de medição" });
+        await measurements.getByText(/Medições convencionais/).waitFor();
+        const value = await measurements.locator(".akg-measure-card__value").first().innerText();
+        assert.match(value, /\d/);
         await page.keyboard.press("Escape");
         result.measurement = true;
         await workspace.selectOption("explore");

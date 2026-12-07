@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { getLocale, getMessages } from "../../../lib/akg/i18n/index";
 import { sameSpatialScope, type SpatialReference, type SpatialScope } from "../../../lib/akg/spatial-reference";
 import {
   editableLimits, emptyProject, parseEditableProject, type AdvancedMeasurement, type EditableProject, type Markup, type MarkupType,
@@ -55,10 +56,10 @@ export const useEditable = create<EditableState>((set, get) => {
           }
         } catch {
           protect = true;
-          issue = "O trabalho salvo não pôde ser lido. Exporte as novas edições ou importe um JSON válido para recuperar o armazenamento.";
+          issue = getMessages(getLocale()).errors.editable.unreadableSaved;
         }
       } else if (scope) {
-        issue = "Identidade da fonte indisponível. Exporte o trabalho antes de fechar.";
+        issue = getMessages(getLocale()).errors.editable.missingSourceIdentity;
       }
       set({ project, previous: previous.slice(0, editableLimits.markups), issue, draft: null, selected: null,
         persisted: !protect && Boolean(scope?.fingerprint) });
@@ -72,14 +73,14 @@ export const useEditable = create<EditableState>((set, get) => {
       try {
         parseEditableProject(text);
       } catch (error) {
-        set({ issue: error instanceof Error ? error.message : "Edição inválida." });
+        set({ issue: error instanceof Error ? error.message : getMessages(getLocale()).errors.editable.invalidEdit });
         return false;
       }
       if (project.scope.fingerprint && !protect) {
         try {
           const key = editableKey(project.scope);
           if (localStorage.getItem(key) !== persistedRaw) {
-            set({ project: next, persisted: false, issue: "Outra aba alterou o estado salvo. Exporte estas edições para conciliar os arquivos." });
+            set({ project: next, persisted: false, issue: getMessages(getLocale()).errors.editable.otherTabConflict });
             return true;
           }
           localStorage.setItem(key, text);
@@ -87,7 +88,7 @@ export const useEditable = create<EditableState>((set, get) => {
           set({ project: next, issue: "", persisted: true });
           return true;
         } catch {
-          set({ issue: "O navegador não salvou esta edição. Exporte o JSON antes de fechar.", persisted: false, project: next });
+          set({ issue: getMessages(getLocale()).errors.editable.saveFailed, persisted: false, project: next });
           return true;
         }
       }
@@ -98,7 +99,7 @@ export const useEditable = create<EditableState>((set, get) => {
       const incoming = parseEditableProject(text);
       const current = get().project;
       if (!current || !sameSpatialScope(current.scope, incoming.scope)) {
-        throw new Error("O arquivo pertence a outro modelo ou revisão. Abra a revisão de origem para reimportar.");
+        throw new Error(getMessages(getLocale()).errors.editable.wrongModel);
       }
       const merge = <T,>(local: T[], imported: T[], id: (record: T) => string) => {
         const result = new Map(local.map((item) => [id(item), item]));
@@ -116,7 +117,7 @@ export const useEditable = create<EditableState>((set, get) => {
       }));
       if (!changed) {
         protect = wasProtected;
-        throw new Error(get().issue || "O arquivo não pôde ser importado.");
+        throw new Error(get().issue || getMessages(getLocale()).errors.editable.importFailed);
       }
     },
     place(anchor) {

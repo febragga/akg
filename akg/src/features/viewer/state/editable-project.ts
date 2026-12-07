@@ -1,3 +1,4 @@
+import { getLocale, getMessages } from "../../../lib/akg/i18n/index.ts";
 import type { PrecisionResult, PrecisionUnit } from "../../../lib/akg/interaction/precision.ts";
 import { sameSpatialScope, type SpatialReference, type SpatialScope } from "../../../lib/akg/spatial-reference.ts";
 import type { SectionConfiguration } from "../../../lib/geogen/inspection/sections.ts";
@@ -159,22 +160,23 @@ function scene(v: unknown) {
 function unique(records: readonly string[]) { return new Set(records).size === records.length; }
 
 export function parseEditableProject(text: string): EditableProject {
+  const err = getMessages(getLocale()).errors.editable;
   if (text.length > editableLimits.bytes || new TextEncoder().encode(text).byteLength > editableLimits.bytes) {
-    throw new Error("Estado editável acima de 3 MiB.");
+    throw new Error(err.aboveLimit);
   }
   const v: unknown = JSON.parse(text);
   if (!object(v) || v.schema !== "akg-editable-project" || v.version !== 1 || !validScope(v.scope)) {
-    throw new Error("Formato ou versão do estado editável incompatível.");
+    throw new Error(err.incompatibleFormat);
   }
   const scope = v.scope;
   if (!list(v.markups, editableLimits.markups, (item) => markup(item, scope)) ||
       !list(v.measurements, editableLimits.measurements, (item) => measurement(item, scope)) ||
       !list(v.presentation, editableLimits.presentation, scene) || !id(v.presentationTitle) || !within(v.presentationTitle, 120) ||
       !object(v.preferences) || !boolean(v.preferences.captureMarkups)) {
-    throw new Error("Há registros inválidos no estado editável.");
+    throw new Error(err.invalidRecords);
   }
   const project = v as unknown as EditableProject;
   if (!unique(project.markups.map((m) => m.id)) || !unique(project.measurements.map((m) => m.result.id)) ||
-      !unique(project.presentation.map((s) => s.id))) throw new Error("Há identificadores duplicados no estado editável.");
+      !unique(project.presentation.map((s) => s.id))) throw new Error(err.duplicateIds);
   return project;
 }

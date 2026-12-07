@@ -10,6 +10,7 @@ import {
   Maximize2,
   RefreshCw,
 } from "lucide-react";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
 import type { PresentationScene, SceneState } from "../state/editable-project";
 import { useEditable } from "../state/editable-store";
@@ -75,22 +76,25 @@ function SceneEditorForm({
   index: number;
   total: number;
 }) {
+  const { messages, t } = useI18n();
+  const pr = messages.navigation.presentation;
+  const views = messages.navigation.views;
   const clean = usePresentationUi((s) => s.clean);
   const setSelectedId = usePresentationUi((s) => s.setSelectedId);
-  const sceneProj = scene.state.pose.projection === "orthographic" ? "Ortográfica" : "Perspectiva";
+  const sceneProj = scene.state.pose.projection === "orthographic" ? views.orthographic : views.perspective;
   const activeCuts = scene.state.sections.views[0]?.planes.filter((p) => p.enabled).length ?? 0;
 
   return (
-    <section className="akg-scene-detail" aria-label={`Propriedades da cena ${index + 1}`}>
+    <section className="akg-scene-detail" aria-label={t("navigation.presentation.scenePropsAria", { index: index + 1 })}>
       <div className="akg-scene-detail__head">
         <span className="akg-scene-index gg-mono gg-tabular">
           #{String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </span>
         <div className="akg-scene-detail__chips">
           <span className="akg-prov-chip">{sceneProj}</span>
-          {activeCuts > 0 && <span className="akg-prov-chip">{activeCuts} corte(s)</span>}
+          {activeCuts > 0 && <span className="akg-prov-chip">{t("navigation.presentation.cutsCount", { count: activeCuts })}</span>}
           {scene.state.markupIds.length > 0 && (
-            <span className="akg-prov-chip">{scene.state.markupIds.length} anot.</span>
+            <span className="akg-prov-chip">{t("navigation.presentation.markupsCount", { count: scene.state.markupIds.length })}</span>
           )}
         </div>
       </div>
@@ -113,24 +117,24 @@ function SceneEditorForm({
         }}
       >
         <label className="akg-field">
-          <span>Título da cena</span>
+          <span>{pr.sceneTitle}</span>
           <input name="title" required maxLength={120} defaultValue={scene.title} />
         </label>
 
         <label className="akg-field">
-          <span>Descrição</span>
+          <span>{pr.sceneDescription}</span>
           <textarea
             name="description"
             rows={2}
             maxLength={4000}
             defaultValue={scene.description}
-            placeholder="Nota ou legenda exibida durante a apresentação…"
+            placeholder={pr.sceneDescriptionPlaceholder}
           />
         </label>
 
         <div className="akg-scene-form__row">
           <label className="akg-field">
-            <span>Duração (s)</span>
+            <span>{pr.durationSec}</span>
             <input
               type="number"
               name="duration"
@@ -142,16 +146,16 @@ function SceneEditorForm({
             />
           </label>
           <label className="akg-field">
-            <span>Transição</span>
-            <select aria-label="Transição" name="transition" defaultValue={scene.transition}>
-              <option value="cut">Instantânea</option>
-              <option value="smooth">Suave</option>
+            <span>{pr.transition}</span>
+            <select aria-label={pr.transition} name="transition" defaultValue={scene.transition}>
+              <option value="cut">{pr.transitionCut}</option>
+              <option value="smooth">{pr.transitionSmooth}</option>
             </select>
           </label>
         </div>
 
         <button type="submit" className="gg-btn gg-btn--primary gg-btn--xs">
-          Salvar cena
+          {pr.saveScene}
         </button>
       </form>
 
@@ -162,7 +166,7 @@ function SceneEditorForm({
           onClick={() => startSceneShow(scene, false, clean)}
         >
           <EyeIcon size={12} strokeWidth={1.8} aria-hidden="true" />
-          <span>Visualizar cena</span>
+          <span>{pr.previewScene}</span>
         </button>
         <button
           type="button"
@@ -173,7 +177,7 @@ function SceneEditorForm({
           }}
         >
           <RefreshCw size={12} strokeWidth={1.8} aria-hidden="true" />
-          <span>Atualizar da vista atual</span>
+          <span>{pr.updateFromView}</span>
         </button>
         <button
           type="button"
@@ -182,7 +186,7 @@ function SceneEditorForm({
             const duplicate: PresentationScene = {
               ...scene,
               id: crypto.randomUUID(),
-              title: scene.title.slice(0, 110) + " · Cópia",
+              title: scene.title.slice(0, 110) + pr.copySuffix,
             };
             if (updateScenes((list) => [...list, duplicate])) {
               setSelectedId(duplicate.id);
@@ -190,7 +194,7 @@ function SceneEditorForm({
           }}
         >
           <Copy size={12} strokeWidth={1.8} aria-hidden="true" />
-          <span>Duplicar</span>
+          <span>{pr.duplicateScene}</span>
         </button>
         <button
           type="button"
@@ -201,7 +205,7 @@ function SceneEditorForm({
           }}
         >
           <TrashIcon size={12} strokeWidth={1.8} aria-hidden="true" />
-          <span>Excluir cena</span>
+          <span>{pr.deleteScene}</span>
         </button>
       </div>
     </section>
@@ -209,6 +213,8 @@ function SceneEditorForm({
 }
 
 export function PresentationSceneInspector() {
+  const { messages, t } = useI18n();
+  const pr = messages.navigation.presentation;
   const scenes = useEditable((state) => state.project?.presentation ?? emptyScenes);
   const title = useEditable((state) => state.project?.presentationTitle ?? "");
   const issue = useEditable((state) => state.issue);
@@ -219,11 +225,11 @@ export function PresentationSceneInspector() {
   const active = activeIndex >= 0 ? scenes[activeIndex] : undefined;
 
   return (
-    <section className="akg-inspector-pane akg-toolkit-panel" aria-label="Editor da apresentação">
+    <section className="akg-inspector-pane akg-toolkit-panel" aria-label={pr.editorAria}>
       <div className="akg-inspector-section">
         <div className="akg-inspector-head">
-          <h2>Apresentar</h2>
-          <span className="akg-meta-mono gg-mono gg-tabular">{scenes.length} cena(s)</span>
+          <h2>{pr.title}</h2>
+          <span className="akg-meta-mono gg-mono gg-tabular">{t("navigation.presentation.sceneCount", { count: scenes.length })}</span>
         </div>
 
         <form
@@ -238,13 +244,13 @@ export function PresentationSceneInspector() {
         >
           <input
             name="name"
-            aria-label="Nome da apresentação"
+            aria-label={pr.nameLabel}
             defaultValue={title}
             required
             maxLength={120}
           />
           <button type="submit" className="gg-btn gg-btn--secondary gg-btn--xs">
-            Salvar nome
+            {pr.saveName}
           </button>
         </form>
         {issue && <p className="akg-inline-alert" role="status">{issue}</p>}
@@ -261,7 +267,7 @@ export function PresentationSceneInspector() {
         ) : (
           <p className="akg-empty-hint">
             <Film size={13} strokeWidth={1.75} aria-hidden="true" />{" "}
-            Crie uma cena da vista atual ou escolha uma vista salva ou importada no storyboard abaixo.
+            {pr.emptyHint}
           </p>
         )}
       </div>
@@ -274,6 +280,9 @@ export function PresentationSceneInspector() {
 }
 
 export function PresentationStoryboard({ model }: { model: ImportedScene }) {
+  const { messages, t } = useI18n();
+  const pr = messages.navigation.presentation;
+  const viewsMsg = messages.navigation.views;
   const scenes = useEditable((state) => state.project?.presentation ?? emptyScenes);
   const selectedId = usePresentationUi((s) => s.selectedId);
   const setSelectedId = usePresentationUi((s) => s.setSelectedId);
@@ -300,32 +309,32 @@ export function PresentationStoryboard({ model }: { model: ImportedScene }) {
   }
 
   return (
-    <section className="akg-storyboard akg-toolkit-panel" aria-label="Storyboard da apresentação">
+    <section className="akg-storyboard akg-toolkit-panel" aria-label={pr.storyboardAria}>
       <div className="akg-storyboard__bar">
         <div className="akg-storyboard__controls">
           <button
             type="button"
             className="gg-btn gg-btn--secondary gg-btn--xs"
-            onClick={() => addScene(captureScene(), "Cena " + (scenes.length + 1))}
+            onClick={() => addScene(captureScene(), t("navigation.presentation.defaultSceneName", { index: scenes.length + 1 }))}
           >
             <PlusIcon size={13} strokeWidth={1.85} aria-hidden="true" />
-            <span>Criar cena da vista atual</span>
+            <span>{pr.createFromView}</span>
           </button>
 
           <label className="akg-storyboard__view-add">
-            <span className="visually-hidden">Adicionar vista</span>
+            <span className="visually-hidden">{pr.addView}</span>
             <select
-              aria-label="Adicionar vista"
+              aria-label={pr.addView}
               value=""
               onChange={(event) => {
                 const view = views.find((item) => item.id === event.currentTarget.value);
                 if (view) addScene(sceneFromView(model, view), view.name);
               }}
             >
-              <option value="">Adicionar vista…</option>
+              <option value="">{pr.addViewPlaceholder}</option>
               {views.map((view) => (
                 <option key={view.id} value={view.id}>
-                  {view.name}{view.imported ? " · Importada" : ""}
+                  {view.name}{view.imported ? pr.importedSuffix : ""}
                 </option>
               ))}
             </select>
@@ -334,7 +343,7 @@ export function PresentationStoryboard({ model }: { model: ImportedScene }) {
 
         <div className="akg-storyboard__play">
           {active && scenes.length > 1 && (
-            <div className="akg-storyboard__reorder" role="group" aria-label="Reordenar cena selecionada">
+            <div className="akg-storyboard__reorder" role="group" aria-label={pr.reorderAria}>
               <button
                 type="button"
                 className="gg-btn gg-btn--ghost gg-btn--xs"
@@ -342,7 +351,7 @@ export function PresentationStoryboard({ model }: { model: ImportedScene }) {
                 onClick={() => moveScene(active, -1)}
               >
                 <ChevronLeft size={13} strokeWidth={1.9} aria-hidden="true" />
-                <span>Mover antes</span>
+                <span>{pr.moveBefore}</span>
               </button>
               <button
                 type="button"
@@ -350,7 +359,7 @@ export function PresentationStoryboard({ model }: { model: ImportedScene }) {
                 disabled={activeIndex < 0 || activeIndex >= scenes.length - 1}
                 onClick={() => moveScene(active, 1)}
               >
-                <span>Mover depois</span>
+                <span>{pr.moveAfter}</span>
                 <ChevronRight size={13} strokeWidth={1.9} aria-hidden="true" />
               </button>
             </div>
@@ -362,7 +371,7 @@ export function PresentationStoryboard({ model }: { model: ImportedScene }) {
               checked={clean}
               onChange={(event) => setClean(event.currentTarget.checked)}
             />
-            <span>Apresentação limpa</span>
+            <span>{pr.cleanMode}</span>
           </label>
 
           <button
@@ -372,17 +381,17 @@ export function PresentationStoryboard({ model }: { model: ImportedScene }) {
             onClick={() => scenes[0] && startSceneShow(scenes[0], true, clean)}
           >
             <PlayIcon size={13} strokeWidth={1.9} aria-hidden="true" />
-            <span>Reproduzir apresentação</span>
+            <span>{pr.play}</span>
           </button>
         </div>
       </div>
 
       {scenes.length > 0 && (
-        <ol className="akg-storyboard__list" aria-label="Sequência de cenas">
+        <ol className="akg-storyboard__list" aria-label={pr.sequenceAria}>
           {scenes.map((scene, index) => {
             const isSelected = scene.id === active?.id;
-            const projTag = scene.state.pose.projection === "orthographic" ? "Orto" : "Persp";
-            const transTag = scene.transition === "smooth" ? "Suave" : "Corte";
+            const projTag = scene.state.pose.projection === "orthographic" ? viewsMsg.orthoShort : viewsMsg.perspShort;
+            const transTag = scene.transition === "smooth" ? pr.transitionSmooth : pr.transitionCutShort;
             return (
               <li key={scene.id} className={`akg-scene-card ${isSelected ? "akg-scene-card--active" : ""}`}>
                 <button
@@ -409,6 +418,8 @@ export function PresentationStoryboard({ model }: { model: ImportedScene }) {
 }
 
 export function PresentationPlaybackHud() {
+  const { messages } = useI18n();
+  const pr = messages.navigation.presentation;
   const playback = useToolkit((state) => state.playback);
   const scenes = useEditable((state) => state.project?.presentation ?? emptyScenes);
   const playing = usePresentationUi((s) => s.playing);
@@ -503,7 +514,7 @@ export function PresentationPlaybackHud() {
     <section
       ref={panel}
       className="akg-playback-hud akg-toolkit-panel"
-      aria-label="Reprodução da apresentação"
+      aria-label={pr.playbackAria}
       data-idle={isIdle || undefined}
       onPointerEnter={() => setIdle(false)}
     >
@@ -529,7 +540,7 @@ export function PresentationPlaybackHud() {
           onClick={() => show(scenes[index - 1], playing)}
         >
           <ChevronLeft size={14} strokeWidth={2} aria-hidden="true" />
-          <span>Anterior</span>
+          <span>{pr.previous}</span>
         </button>
 
         <button
@@ -540,12 +551,12 @@ export function PresentationPlaybackHud() {
           {playing ? (
             <>
               <PauseIcon size={13} strokeWidth={2} aria-hidden="true" />
-              <span>Pausar</span>
+              <span>{pr.pause}</span>
             </>
           ) : (
             <>
               <PlayIcon size={13} strokeWidth={2} aria-hidden="true" />
-              <span>Reproduzir</span>
+              <span>{pr.resume}</span>
             </>
           )}
         </button>
@@ -556,14 +567,14 @@ export function PresentationPlaybackHud() {
           disabled={index < 0 || index >= scenes.length - 1}
           onClick={() => show(scenes[index + 1], playing)}
         >
-          <span>Próxima</span>
+          <span>{pr.next}</span>
           <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
         </button>
 
         {scenes.length > 1 && (
           <select
             className="akg-playback-hud__select"
-            aria-label="Cena em reprodução"
+            aria-label={pr.playingScene}
             value={playback.scene.id}
             onChange={(event) => {
               const next = scenes.find((scene) => scene.id === event.currentTarget.value);
@@ -582,7 +593,7 @@ export function PresentationPlaybackHud() {
           type="button"
           className="gg-btn gg-btn--ghost gg-btn--xs"
           aria-pressed={playback.clean}
-          title="Alternar apresentação limpa"
+          title={pr.cleanToggleTitle}
           onClick={() => {
             const nextClean = !playback.clean;
             setClean(nextClean);
@@ -590,7 +601,7 @@ export function PresentationPlaybackHud() {
           }}
         >
           <Maximize2 size={13} strokeWidth={1.85} aria-hidden="true" />
-          <span className="gg-hide-sm">Limpa</span>
+          <span className="gg-hide-sm">{pr.cleanShort}</span>
         </button>
 
         <button
@@ -602,7 +613,7 @@ export function PresentationPlaybackHud() {
           }}
         >
           <CloseIcon size={13} strokeWidth={1.9} aria-hidden="true" />
-          <span>Encerrar apresentação</span>
+          <span>{pr.exitPlayback}</span>
         </button>
       </div>
     </section>

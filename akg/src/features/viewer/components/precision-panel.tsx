@@ -11,6 +11,7 @@ import {
   Magnet,
   SlidersHorizontal,
 } from "lucide-react";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
 import type {
   PrecisionUnit,
@@ -54,25 +55,14 @@ const TRACKING_SNAPS: readonly SnapType[] = ["axis-alignment", "parallel"];
 
 const PRECISION_UNITS: readonly PrecisionUnit[] = ["mm", "cm", "m", "in", "ft"];
 
-const SHORT_SNAP_LABELS: Record<SnapType, string> = {
-  intersection: "Int. 3D",
-  perpendicular: "Perp.",
-  endpoint: "Extremo",
-  vertex: "Vértice",
-  center: "Centro",
-  midpoint: "Médio",
-  "axis-alignment": "Eixos",
-  parallel: "Paralela",
-  nearest: "Próximo",
-  face: "Face",
-};
-
 export function PrecisionPanel({
   loaded,
 }: {
   loaded: ImportedScene;
   onFit?: (ids?: string[]) => void;
 }) {
+  const { messages, t } = useI18n();
+  const pr = messages.geometry.precision;
   const requestedOpen = usePrecisionPanel((state) => state.open);
   const setOpen = usePrecisionPanel((state) => state.setOpen);
   const toggle = usePrecisionPanel((state) => state.toggle);
@@ -147,10 +137,10 @@ export function PrecisionPanel({
     : isConventionalActive
       ? v06[conventionalKind]
       : settings.ortho
-        ? "Orto"
+        ? pr.orthoShort
         : settings.enabled
-          ? `OSNAP ${activeGeometricCount}`
-          : "OSNAP off";
+          ? `${pr.osnapOn} ${activeGeometricCount}`
+          : pr.osnapOff;
 
   const collapsedSummary = isMeasuring ? osnapSummary : `${osnapSummary} · ${unit}`;
 
@@ -158,10 +148,10 @@ export function PrecisionPanel({
     <aside
       className={`akg-precision-tray ${open ? "akg-precision-tray--open" : ""}`}
       data-measuring={isMeasuring || undefined}
-      aria-label="Barra de precisão e snaps"
+      aria-label={pr.trayAria}
     >
       {!open ? (
-        <ActionTooltip label={`Precisão · ${collapsedSummary}`} side="top">
+        <ActionTooltip label={`${pr.tabLabel} · ${collapsedSummary}`} side="top">
           <button
             type="button"
             className="akg-precision-tab"
@@ -171,7 +161,7 @@ export function PrecisionPanel({
             onClick={handleToggle}
           >
             <Crosshair size={14} strokeWidth={1.85} aria-hidden="true" />
-            <span className="akg-precision-tab__label">Precisão</span>
+            <span className="akg-precision-tab__label">{pr.tabLabel}</span>
             <span
               className="akg-precision-tab__dot"
               data-state={indicatorState}
@@ -203,16 +193,16 @@ export function PrecisionPanel({
         <section
           id="akg-precision-drawer"
           className="akg-precision-bar"
-          aria-label="Controles de precisão e OSNAP"
+          aria-label={pr.barAria}
         >
           <div className="akg-precision-inline">
-            <ActionTooltip label="Recolher barra de precisão" side="top">
+            <ActionTooltip label={messages.common.actions.collapse} side="top">
               <button
                 type="button"
                 className="akg-precision-tab akg-precision-tab--expanded"
                 aria-expanded={true}
                 aria-controls="akg-precision-drawer"
-                aria-label="Recolher Precisão"
+                aria-label={`${messages.common.actions.collapse} ${pr.tabLabel}`}
                 data-active={isMeasuring || settings.ortho || undefined}
                 onClick={handleToggle}
               >
@@ -236,12 +226,9 @@ export function PrecisionPanel({
             <div
               className="akg-precision-inline__scroll"
               role="toolbar"
-              aria-label="Snaps geométricos, rastreamento e restrições"
+              aria-label={pr.snapsAndGuidesAria}
             >
-              <ActionTooltip
-                label={settings.enabled ? "Desativar OSNAP global" : "Ativar OSNAP global"}
-                side="top"
-              >
+              <ActionTooltip label={pr.osnapTitle} side="top">
                 <button
                   type="button"
                   className="akg-osnap-btn akg-osnap-btn--master"
@@ -249,7 +236,7 @@ export function PrecisionPanel({
                   onClick={() => setSettings({ enabled: !settings.enabled })}
                 >
                   <Magnet size={13} strokeWidth={1.85} aria-hidden="true" />
-                  <span>{settings.enabled ? "OSNAP" : "OSNAP off"}</span>
+                  <span>{settings.enabled ? pr.osnapOn : pr.osnapOff}</span>
                 </button>
               </ActionTooltip>
 
@@ -258,7 +245,7 @@ export function PrecisionPanel({
               <div
                 className="akg-precision-inline__group"
                 role="group"
-                aria-label="Snaps geométricos"
+                aria-label={pr.geometricSnapsAria}
               >
                 {GEOMETRIC_SNAPS.map((type) => {
                   const unavailable =
@@ -278,7 +265,7 @@ export function PrecisionPanel({
                         onClick={() => toggleSnap(type)}
                       >
                         <SnapGlyph type={type} size={13} />
-                        <span className="akg-osnap-btn__label">{SHORT_SNAP_LABELS[type]}</span>
+                        <span className="akg-osnap-btn__label">{pr.shortSnaps[type]}</span>
                       </button>
                     </ActionTooltip>
                   );
@@ -290,7 +277,7 @@ export function PrecisionPanel({
               <div
                 className="akg-precision-inline__group"
                 role="group"
-                aria-label="Rastreamento"
+                aria-label={pr.trackingOrthoAria}
               >
                 {TRACKING_SNAPS.map((type) => {
                   const unavailable =
@@ -308,7 +295,7 @@ export function PrecisionPanel({
                         onClick={() => toggleSnap(type)}
                       >
                         <SnapGlyph type={type} size={13} />
-                        <span className="akg-osnap-btn__label">{SHORT_SNAP_LABELS[type]}</span>
+                        <span className="akg-osnap-btn__label">{pr.shortSnaps[type]}</span>
                       </button>
                     </ActionTooltip>
                   );
@@ -320,13 +307,13 @@ export function PrecisionPanel({
               <div
                 className="akg-precision-inline__group"
                 role="group"
-                aria-label="Restrições"
+                aria-label={pr.orthoShort}
               >
                 <label
                   className="akg-ortho-toggle"
                   data-checked={settings.ortho ? "true" : "false"}
                   data-disabled={!enablesTracking ? "true" : "false"}
-                  title={enablesTracking ? copy.ortho : "Orto disponível em Ponto a ponto"}
+                  title={enablesTracking ? copy.ortho : pr.orthoOnlyPointPoint}
                 >
                   <input
                     type="checkbox"
@@ -338,16 +325,16 @@ export function PrecisionPanel({
                     }
                   />
                   <SnapGlyph type="ortho" size={12} />
-                  <span>Orto</span>
+                  <span>{pr.orthoShort}</span>
                 </label>
               </div>
             </div>
 
             <div className="akg-precision-inline__pinned">
-              <label className="akg-unit-select" title="Unidade de precisão">
-                <span className="visually-hidden">Unidade de precisão</span>
+              <label className="akg-unit-select" title={pr.unitAria}>
+                <span className="visually-hidden">{pr.unitAria}</span>
                 <select
-                  aria-label="Unidade de precisão"
+                  aria-label={pr.unitAria}
                   value={unit}
                   onChange={(event) =>
                     useInteraction.setState({
@@ -366,8 +353,8 @@ export function PrecisionPanel({
               <Popover.Root>
                 <Popover.Trigger
                   className="akg-osnap-btn akg-osnap-btn--icon"
-                  aria-label="Configurações de precisão"
-                  title="Configurações de precisão"
+                  aria-label={pr.settingsAria}
+                  title={pr.settingsTitle}
                 >
                   <SlidersHorizontal size={13} strokeWidth={1.8} aria-hidden="true" />
                 </Popover.Trigger>
@@ -380,14 +367,14 @@ export function PrecisionPanel({
                   >
                     <Popover.Popup className="akg-precision-popover">
                       <div className="akg-precision-popover__head">
-                        <h3>Configurações de precisão</h3>
+                        <h3>{pr.settingsAria}</h3>
                         <span className="gg-mono">{unit}</span>
                       </div>
                       <div className="akg-precision-popover__grid">
                         <label className="akg-field">
-                          <span>Casas decimais</span>
+                          <span>{pr.decimalsLabel}</span>
                           <select
-                            aria-label="Casas decimais"
+                            aria-label={pr.decimalsLabel}
                             value={decimals}
                             onChange={(event) =>
                               useInteraction.setState({
@@ -403,12 +390,12 @@ export function PrecisionPanel({
                           </select>
                         </label>
                         <label className="akg-field">
-                          <span>Tolerância ({settings.pixels} px)</span>
+                          <span>{t("geometry.precision.toleranceLabel", { px: settings.pixels })}</span>
                           <input
                             type="range"
                             min={4}
                             max={32}
-                            aria-label="Tolerância do snap em pixels"
+                            aria-label={pr.toleranceAria}
                             value={settings.pixels}
                             onChange={(event) =>
                               setSettings({ pixels: Number(event.currentTarget.value) })
@@ -422,16 +409,14 @@ export function PrecisionPanel({
                         onClick={() => useInspector.getState().setTab("measurements", true)}
                       >
                         <ListChecks size={13} strokeWidth={1.8} aria-hidden="true" />
-                        <span>Abrir painel de medições</span>
+                        <span>{pr.recordsBtnTitle}</span>
                         {totalMeasurements > 0 && (
                           <span className="akg-inspector-tab__count gg-mono gg-tabular">
                             {totalMeasurements}
                           </span>
                         )}
                       </button>
-                      <p className="akg-precision-limitation">
-                        Snaps operam na representação carregada. Centro requer arcos/círculos nativos 3DM.
-                      </p>
+                      <p className="akg-precision-limitation">{pr.limitationNote}</p>
                     </Popover.Popup>
                   </Popover.Positioner>
                 </Popover.Portal>

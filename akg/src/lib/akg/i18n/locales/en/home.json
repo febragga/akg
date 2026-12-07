@@ -1,0 +1,147 @@
+{
+  "seo": {
+    "homeTitle": "AKG — Architecture, Knowledge & Geometry",
+    "viewerTitle": "Viewer · AKG",
+    "description": "The generalist toolkit for architecture. One project. Every format. Any device. Local CAD, BIM, and 3D mesh inspection in the browser."
+  },
+  "skipToContent": "Skip to content",
+  "homeAria": "{product}, home",
+  "navAria": "Primary navigation",
+  "nav": {
+    "demos": "Demos",
+    "docs": "Documentation",
+    "viewer": "Viewer"
+  },
+  "hero": {
+    "titleLine1": "From geometry",
+    "titleLine2": "to project.",
+    "lead": "Inspect CAD, BIM, and 3D mesh models locally, from precision measurement to digital assembly.",
+    "openModel": "Open model",
+    "exploreDemos": "Explore demos",
+    "formatsAria": "Supported formats",
+    "mottoLocalized": "One project. Every format. Any device."
+  },
+  "plate": {
+    "title": "Demountable pavilion",
+    "fallback": "Static preview unavailable. Open the study directly in the viewer.",
+    "scale": "18 parts · Axonometric",
+    "ref": "Fig. 01",
+    "viewsAria": "Pavilion view",
+    "views": {
+      "assembled": {
+        "name": "Assembled",
+        "alt": "Pavilion with bases, columns, beams, and roof assembled."
+      },
+      "exploded": {
+        "name": "Exploded",
+        "alt": "Exploded axonometric view of the pavilion showing slabs, beams, connectors, columns, and bases separated."
+      },
+      "knolling": {
+        "name": "Knolled",
+        "alt": "Pavilion components laid out side by side on a flat plane."
+      }
+    }
+  },
+  "triad": {
+    "aria": "Dimensions of the AKG platform",
+    "architecture": "Spatial context, coordinated views, sections, and technical communication in a single continuous interface.",
+    "knowledge": "IFC semantics, native properties, spatial relationships, explicit provenance, and traceable quantity takeoffs.",
+    "geometry": "CAD Window and Crossing selection, spatial snapping, precision measurements, and digital fabrication workflows."
+  },
+  "recents": {
+    "heading": "Recent projects",
+    "clearHistory": "Clear history",
+    "confirmClear": "Clear the recent projects list from this browser?",
+    "openDemo": "Open demo",
+    "selectLocal": "Select local file",
+    "piecesCount": {
+      "one": "{count} part",
+      "other": "{count} parts"
+    }
+  },
+  "studies": {
+    "heading": "Geometry studies",
+    "subtitle": "Six public models to explore assembly, inspection, and technical documentation.",
+    "items": {
+      "pavilion": {
+        "title": "Demountable pavilion",
+        "technique": "Exploded view · Assembly",
+        "description": "Follow the assembly of 18 components, from footings to slabs, across six steps.",
+        "alt": "Axonometric view with footings, columns, connectors, beams, and slabs separated vertically."
+      },
+      "catalog": {
+        "title": "Catalog & knolling",
+        "technique": "Planar layout · Sheets",
+        "description": "Arrange occurrences on a flat board and consult technical sheets by component type.",
+        "alt": "Parts aligned in top view with callout leaders linked to components."
+      },
+      "inspection": {
+        "title": "Inspection laboratory",
+        "technique": "Sections · Measurements",
+        "description": "Explore section planes and compare measurements against a 100 mm reference cube.",
+        "alt": "Axonometric parts with a horizontal section cut and 100 mm reference measurement."
+      },
+      "revision": {
+        "title": "Revision comparison",
+        "technique": "Base revision ↔ Compared revision",
+        "description": "Compare two prototypes side by side and locate modified, added, and removed components.",
+        "alt": "Prototypes side by side with change categories highlighted by revision comparison."
+      },
+      "contract": {
+        "title": "CAD contract",
+        "technique": "Manifest · Provenance",
+        "description": "Inspect CAD metadata for a 100 mm reference cube and accompanying components.",
+        "alt": "Reference cube and components from the CAD exchange contract example."
+      },
+      "basic": {
+        "title": "Basic structure",
+        "technique": "GLB without manifest",
+        "description": "Inspect eight structural components and organize user layers and groups in the browser.",
+        "alt": "Axonometric view of the basic structure with a roof supported by columns."
+      }
+    }
+  },
+  "manual": {
+    "heading": "Documentation",
+    "navAria": "Documentation index",
+    "topics": {
+      "guia": "Quick start",
+      "formatos": "Supported formats",
+      "contrato": "Data contract",
+      "exportador": "GeoGenExporter",
+      "privacidade": "Privacy",
+      "limitacoes": "Limitations",
+      "changelog": "Changelog"
+    },
+    "guide": {
+      "step1": "Open a local file (GLB, glTF, 3DM, IFC, SKP, or .akg package) or choose a public study.",
+      "step2": "Select parts individually or via CAD box selection (Window and Crossing). Use the workspace selector to switch between AKG Viewer, AKG BIM, and GeoGen tools.",
+      "step3": "Drag to orbit and use the cube to orient the view. Press F to frame, R to reset, V for quad view, J for focus mode, and Ctrl + K or ⌘ + K for the command palette."
+    },
+    "formats": {
+      "p1": "Local support for self-contained .glb and .gltf (with or without manifest.json), Rhino .3dm, OpenBIM .ifc (IFC2x3 and IFC4), SketchUp .skp (experimental), and portable experimental .akg packages. Source file limit is 100 MiB.",
+      "p2": "Tool availability adapts to the real capabilities of the loaded model without reorganizing the workspace across formats."
+    },
+    "contract": {
+      "p1": "CAD manifest v{version} describes layers, groups, materials, dimensions with provenance, and assembly steps. The viewer validates the JSON and can verify the associated GLB SHA-256 hash."
+    },
+    "exporter": {
+      "p1": "The Rhino 8 exporter in development uses RhinoCommon and maps occurrences via extras.geogenElementId. Rhino 8 homologation is pending. The viewer accepts GLB files from any source."
+    },
+    "privacy": {
+      "p1": "Files are processed 100% in the browser. Project history stores only local metadata. Demos use public synthetic models."
+    },
+    "limits": {
+      "p1": "Measurements on GLB meshes are approximate with explicit provenance. NURBS editing, structural analysis, and physical fit validation are out of scope. Physical tablet, Rhino 8, and authorized Casa Gerassi file checks remain pending."
+    },
+    "changelog": {
+      "latest": "AKG identity (Architecture, Knowledge & Geometry), CAD Window/Crossing selection, precision bar with spatial snapping, Markup, Walk (free and grounded with collision), Presentation, and full internationalization (PT-BR, EN, FR).",
+      "v010_014": "Interoperable foundation for Rhino 3DM, OpenBIM IFC, SketchUp SKP, processed local project library, and experimental .akg package.",
+      "v0912_0914": "Editorial interface, Mono, Blueprint, Dither, and Clay graphic modes, and 3D navigation cube."
+    }
+  },
+  "footer": {
+    "note": "GeoGen specialty and FAU-USP research on the demountable Casa Gerassi architectural model.",
+    "openViewer": "Open viewer"
+  }
+}

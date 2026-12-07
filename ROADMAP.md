@@ -2,7 +2,7 @@
 
 **Revisão** V0.15.0 · 04/12/2026
 
-**Estado** V0.15.0 em `feat/v0.15-interaction-precision-engine`, a partir da V0.14 consolidada em `main`. Seleção retangular e precisão estão integradas à viewport. Portabilidade, partições e variante Tablet seguem experimentais.
+**Estado** V0.15.1 no pacote. IFC Knowledge Engine e Clash Detection Engine 2.0 estão no conjunto local de `feat/clash-detection-engine`. V0.15.2 e V0.15.3 são os marcos sugeridos para homologação em sequência.
 
 ## Roadmap AKG
 
@@ -14,8 +14,9 @@
 | Núcleo e interoperabilidade | V0.13 | SketchUp SKP, grupos/componentes, instâncias, tags, materiais, texturas, cenas e diagnóstico |
 | Núcleo e interoperabilidade | V0.14 | Cache e representações processadas, persistência, carregamento progressivo e avaliação de pacote de projeto |
 | Experiência arquitetônica | V0.15.0 | Interaction & Precision Foundation, seleção, snapping, medição e integração funcional |
-| Experiência arquitetônica | V0.15.1 | Architectural Toolkit, Markup, Walk e Presentation |
-| BIM e conhecimento | V0.15.2 | BIM & Quantitative Intelligence, propriedades e quantitativos personalizados |
+| Experiência arquitetônica | V0.15.1 | Architectural Toolkit, Markup, Walk (livre e no piso com colisão), Presentation e Internacionalização (PT-BR, EN, FR) |
+| BIM e conhecimento | V0.15.2 | IFC Knowledge Engine e base de propriedades e quantitativos personalizados |
+| Coordenação geométrica e IFC | V0.15.3 | Clash Detection Engine 2.0, testes geométricos e regras por grupo |
 | Experiência arquitetônica | V0.16 | AKG Design System & Tablet Experience, interação por toque e caneta |
 | Experiência arquitetônica | V0.17 | Android Alpha, PWA, arquivos e compartilhamento nativos, offline e atualização |
 | Projetos conectados | V0.18 | AKG Connected, biblioteca e sincronização opcionais, autorização, revisões |
@@ -65,6 +66,13 @@ A [validação técnica](docs/v0151/TECHNICAL_REPORT.md) registra a matriz de te
 - Manter colisão e dados editáveis independentes do pacote processado.
 
 A [matriz de colisão](docs/v0151/WALK_COLLISION_TEST_REPORT.md) registra o alcance dos testes. NavMesh, trajetórias livres de obstáculos, portas interativas, suavização avançada e homologação física seguem no backlog.
+
+### V0.15.1 — Internationalization & Localization (PT-BR, EN, FR)
+
+- Disponibilizar integralmente landing page, viewer 3D, BIM/IFC, GeoGen, Markup, Walk, Presentation, Configurações e diagnósticos em Português brasileiro (`pt-BR`), Inglês (`en`) e Francês (`fr`).
+- Trocar idioma instantaneamente sem recarregar a página nem reiniciar o contexto WebGL/Three.js, preservando modelo carregado, câmera, seleção, filtros, visibilidade, montagem e tema.
+- Preservar integralmente dados nativos de BIM/CAD (GUIDs, classes `Ifc*` canônicas, Property Sets, nomes de arquivos e elementos, exportações) e manter unidades de medida independentes do idioma.
+- Preparar glossário técnico centralizado (arquitetura, BIM, fabricação e base estrutural para o futuro AKS), formatação via `Intl`, persistência em `akg:locale`, detecção automática do navegador com fallback para `en` e testes automatizados de paridade. Ver [INTERNATIONALIZATION.md](INTERNATIONALIZATION.md).
 
 ### v0.0 — Fundação
 - [x] Inspecionar projeto existente; inicializar Next.js/TS apenas se necessário.
@@ -188,3 +196,12 @@ Codex começa com v0.0 e fatia v0.1. Antigravity prepara UI responsiva depois qu
 - **Integração e linhas de referência:** seleção, raycasting, hover, ocultação, isolamento, enquadramento (`Fit` considerando pose explodida), propriedades (diferenciando AABB original vs. visual temporária) e linhas de referência tracejadas em lote único.
 - **Demonstração independente:** `pavilhao-explosao.glb` + `pavilhao-explosao.manifest.json` (18 componentes com fundação, pilares, vigas longitudinais, viga composta, lajes, escada composta, conectores instanciados e grupos sobrepostos).
 - **Fora de escopo respeitado:** timeline construtiva (`v0.5`), corte/medição (`v0.6`), colisão/física, edição CAD e alteração do contrato externo v1.0.0 não foram introduzidos.
+
+
+## V0.15.2 · IFC Knowledge Engine
+
+As consultas e os índices de relações atendem o workspace BIM. A entrega inclui propriedades efetivas, materiais compostos, quantidades com origem, resultados selecionáveis, tabela BIM, cores semânticas e diagnósticos. Os testes de compatibilidade, a cobertura dos schemas e as lacunas para federação, IDS, Clash Detection 2.0 e AKS constam na [documentação da etapa](docs/IFC_KNOWLEDGE_ENGINE.md).
+
+## V0.15.3 · Clash Detection Engine 2.0
+
+Coordenação no visor com Worker, índice espacial, evidências de triângulos, testes de sólidos, regras IFC, sessão local e exportação. BCF, matriz multidisciplinar e validação com projetos profissionais permanecem previstos. A publicação depende da homologação das etapas IFC Knowledge e Clash. [Relatório técnico](docs/CLASH_DETECTION_ENGINE.md)

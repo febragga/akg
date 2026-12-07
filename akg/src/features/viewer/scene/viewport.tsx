@@ -1,5 +1,6 @@
 "use client";
 
+import { ClashEvidenceOverlay } from "./clash-evidence";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -1127,6 +1128,7 @@ export default function Viewport({
         <DocumentationRenderer attach={onDocumentationRenderer} />
         {comparison ? <ComparisonScene {...comparison} command={command} acceptCommand={acceptCommand} mode={mode} onContextLost={onContextLost} /> : <>
         <ViewportLighting target={lightTarget} sphere={sphere} span={span} />
+        {revision && !knolling && explode.factor === 0 && <ClashEvidenceOverlay revision={revision.key} size={span * 0.006} />}
         <primitive object={lightTarget} />
         <primitive object={scenePackage.model.scene} />
         <primitive

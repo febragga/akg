@@ -17,6 +17,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
+import { getLocale, getMessages } from "../../../lib/akg/i18n/index";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import { walkPose, type WalkSettings } from "../../../lib/akg/interaction/walk";
 import { useInspection } from "../state/inspection-store";
 import { usePresentation } from "../state/presentation-store";
@@ -48,11 +50,13 @@ export function startWalk(model: ImportedScene) {
 }
 
 export function WalkControls({ model }: { model: ImportedScene }) {
+  const { messages, t, format } = useI18n();
+  const wk = messages.navigation.walk;
   const session = useToolkit((state) => state.walk);
   const controls = useRef<HTMLElement>(null);
   const held = useRef(new Set<string>());
   const touch = useRef(new Set<string>());
-  const [name, setName] = useState("Vista Walk");
+  const [name, setName] = useState(() => getMessages(getLocale()).navigation.walk.defaultViewName);
   const [message, setMessage] = useState("");
   const [locked, setLocked] = useState(false);
   const [touchDevice, setTouchDevice] = useState(false);
@@ -61,8 +65,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
   const contact = useSyncExternalStore(collision.subscribe, collision.snapshot, collision.snapshot);
   const grounded = contact.mode === "grounded";
   const [scaleFactor, setScaleFactor] = useState("1");
-  const contactText = { supported: "Piso OK", falling: "Em queda", blocked: "Obstáculo",
-    invalid: "Posição inválida", unknown: "Piso desconhecido" };
+  const contactText = wk.contact;
 
 
   useEffect(() => {
@@ -194,7 +197,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
     function onLockChange() {
       setLocked(document.pointerLockElement === root);
     }
-    function onLockError() { setMessage("Captura do cursor indisponível. Continue arrastando para olhar."); }
+    function onLockError() { setMessage(getMessages(getLocale()).errors.walk.pointerLockUnavailable); }
 
     const stop = useToolkit.subscribe((state, prior) => {
       const walk = state.walk;
@@ -309,18 +312,18 @@ export function WalkControls({ model }: { model: ImportedScene }) {
     controls.current?.dispatchEvent(new CustomEvent("akg-walk-key-step", { detail: direction }));
   }
 
-  const modes = (location: string) => <div className="akg-walk-mode" role="group" aria-label={"Modo de navegação · " + location}>
-    <button type="button" aria-pressed={contact.mode === "free"} onClick={collision.free}>Livre</button>
+  const modes = (location: string) => <div className="akg-walk-mode" role="group" aria-label={t("navigation.walk.modeAria", { location })}>
+    <button type="button" aria-pressed={contact.mode === "free"} onClick={collision.free}>{wk.modeFree}</button>
     <button type="button" aria-pressed={grounded} disabled={!contact.scale || contact.mode === "preparing" || grounded}
-      title={!contact.scale ? "Confirme a escala em Posição e ajustes" : undefined}
-      onClick={() => void collision.prepare()}>No piso</button>
+      title={!contact.scale ? wk.confirmScaleTooltip : undefined}
+      onClick={() => void collision.prepare()}>{wk.modeGrounded}</button>
   </div>;
 
   return (
     <section
       ref={controls}
       className="akg-walk-hud akg-walk-panel akg-toolkit-panel"
-      aria-label={grounded ? "Walk no piso" : "Walk livre"}
+      aria-label={grounded ? wk.groundedTitle : wk.freeTitle}
       data-picking={session.placing || undefined}
       data-locked={locked || undefined}
     >
@@ -335,25 +338,25 @@ export function WalkControls({ model }: { model: ImportedScene }) {
       <div className="akg-walk-hud__top-left">
         <div className="akg-walk-badge">
           <Footprints size={14} strokeWidth={1.85} aria-hidden="true" />
-          <h2 className="akg-walk-badge__title">{grounded ? "Walk no piso" : "Walk livre"}</h2>
-          {modes("HUD")}
+          <h2 className="akg-walk-badge__title">{grounded ? wk.groundedTitle : wk.freeTitle}</h2>
+          {modes(wk.modeHud)}
           {contact.contact && <span role="status" className="akg-walk-badge__contact" data-contact={contact.contact}>
             {contactText[contact.contact]}
           </span>}
           <span className="akg-walk-badge__sep" aria-hidden="true" />
           <span
             className="akg-walk-badge__readout gg-mono gg-tabular"
-            title="Altura do olhar · Velocidade · Campo de visão"
+            title={wk.readoutTitle}
           >
-            H {Number(settings.eyeHeight.toPrecision(3))} {unitSuffix} ·{" "}
-            {Number(settings.speed.toPrecision(3))} {speedSuffix} · {Math.round(settings.fov)}°
+            H {format.decimal(Number(settings.eyeHeight.toPrecision(3)), 3)} {unitSuffix} ·{" "}
+            {format.decimal(Number(settings.speed.toPrecision(3)), 3)} {speedSuffix} · {Math.round(settings.fov)}°
           </span>
           {partial && (
             <span
               className="akg-walk-badge__warn"
-              title="Modelo parcial. A geometria ausente é desconhecida."
+              title={wk.partialTooltip}
             >
-              Parcial
+              {wk.partialBadge}
             </span>
           )}
         </div>
@@ -361,27 +364,27 @@ export function WalkControls({ model }: { model: ImportedScene }) {
         {session.placing && (
           <div className="akg-walk-prompt" role="status">
             <Crosshair size={13} strokeWidth={1.85} aria-hidden="true" />
-            <span>{grounded ? "Indique uma superfície de piso." : "Toque ou clique na geometria para posicionar a câmera à altura configurada."}</span>
+            <span>{grounded ? wk.pickFloorPrompt : wk.pickGeometryPrompt}</span>
             <button
               type="button"
               className="gg-btn gg-btn--ghost gg-btn--xs"
               onClick={() => useToolkit.setState({ walk: { ...session, placing: false } })}
             >
-              Cancelar
+              {messages.common.actions.cancel}
             </button>
           </div>
         )}
 
         {partial && (
           <p className="akg-walk-notice" role="status">
-            Modelo parcial. A geometria ausente é desconhecida. Use Restaurar vista anterior para retornar.
+            {wk.partialNotice}
           </p>
         )}
 
-        {contact.mode === "preparing" && <p className="akg-walk-notice" role="status">Preparando colisões…</p>}
-        {grounded && <p className="akg-walk-notice">Os cortes visuais mantêm as barreiras físicas.</p>}
+        {contact.mode === "preparing" && <p className="akg-walk-notice" role="status">{wk.preparingCollisions}</p>}
+        {grounded && <p className="akg-walk-notice">{wk.sectionWallNote}</p>}
         {grounded && (contact.contact === "invalid" || contact.contact === "unknown") &&
-          <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs" onClick={collision.recover}>Recuperar posição</button>}
+          <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs" onClick={collision.recover}>{wk.recoverPosition}</button>}
         {contact.message && <p role="status" className="akg-walk-notice">{contact.message}</p>}
 
         {message && (
@@ -390,7 +393,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
             <button
               type="button"
               className="gg-btn gg-btn--ghost gg-btn--icon-sm"
-              aria-label="Dispensar aviso"
+              aria-label={messages.common.actions.dismiss}
               onClick={() => setMessage("")}
             >
               <CloseIcon size={12} strokeWidth={1.8} aria-hidden="true" />
@@ -405,15 +408,15 @@ export function WalkControls({ model }: { model: ImportedScene }) {
           <details className="akg-walk-settings">
             <summary className="akg-walk-settings__trigger">
               <SlidersHorizontal size={13} strokeWidth={1.8} aria-hidden="true" />
-              <span>Posição e ajustes</span>
+              <span>{wk.settingsSummary}</span>
             </summary>
             <div className="akg-walk-settings__popover">
-              {modes("Configurações")}
+              {modes(wk.modeSettings)}
               <div className="akg-walk-settings__group">
                 <label className="akg-field">
-                  <span>Vista inicial</span>
+                  <span>{wk.startView}</span>
                   <select
-                    aria-label="Vista inicial"
+                    aria-label={wk.startView}
                     value=""
                     onChange={(event) => {
                       const selected = toolkitViews(model).find((view) => view.id === event.currentTarget.value);
@@ -427,7 +430,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
                       }
                     }}
                   >
-                    <option value="">Escolher vista</option>
+                    <option value="">{wk.chooseView}</option>
                     {toolkitViews(model).map((view) => (
                       <option key={view.id} value={view.id}>
                         {view.name}
@@ -444,7 +447,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
                     onClick={() => useToolkit.setState({ walk: { ...session, placing: !session.placing } })}
                   >
                     <Crosshair size={13} strokeWidth={1.8} aria-hidden="true" />
-                    <span>{session.placing ? "Cancelar ponto inicial" : "Escolher ponto inicial"}</span>
+                    <span>{session.placing ? wk.cancelPickStart : wk.pickStart}</span>
                   </button>
                   <button
                     type="button"
@@ -457,38 +460,38 @@ export function WalkControls({ model }: { model: ImportedScene }) {
                         if (document.pointerLockElement === canvas) document.exitPointerLock();
                         else await canvas.requestPointerLock();
                       } catch {
-                        setMessage("Captura do cursor indisponível. Continue arrastando para olhar.");
+                        setMessage(messages.errors.walk.pointerLockUnavailable);
                       }
                     }}
                   >
                     <MousePointerClick size={13} strokeWidth={1.8} aria-hidden="true" />
-                    <span>{locked ? "Liberar cursor" : "Capturar cursor"}</span>
+                    <span>{locked ? wk.releaseCursor : wk.captureCursor}</span>
                   </button>
                 </div>
 
                 {contact.mode === "free" && <>
                   {hasKnownUnit && <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs"
-                    onClick={() => collision.scale(1)}>Usar escala arquitetônica 1:1 (1,65 m · 1,5 m/s)</button>}
+                    onClick={() => collision.scale(1)}>{wk.useScale11}</button>}
                   <div className="akg-walk-settings__btns">
-                    <label className="akg-field">Fator da escala de navegação
+                    <label className="akg-field">{wk.scaleFactor}
                       <input type="number" min={0.01} max={2.5} step="any" value={scaleFactor}
                         onChange={(event) => setScaleFactor(event.currentTarget.value)} />
                     </label>
                     <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs" onClick={() => collision.scale(Number(scaleFactor))}>
-                      Confirmar escala do modelo
+                      {wk.confirmModelScale}
                     </button>
                   </div>
-                  {contact.scale !== null && <span role="status">Escala de navegação confirmada × {contact.scale}</span>}
+                  {contact.scale !== null && <span role="status">{t("navigation.walk.scaleConfirmed", { scale: contact.scale })}</span>}
                 </>}
               </div>
 
               <div className="akg-walk-sliders">
                 {(
                   [
-                    ["speed", hasKnownUnit ? "Velocidade (m/s)" : "Velocidade (unidades/s)"],
-                    ["eyeHeight", hasKnownUnit ? "Altura no ponto inicial (m)" : "Altura no ponto inicial (unidades)"],
-                    ["sensitivity", "Sensibilidade"],
-                    ["fov", "Campo de visão (°)"],
+                    ["speed", hasKnownUnit ? wk.speedMeters : wk.speedUnits],
+                    ["eyeHeight", hasKnownUnit ? wk.eyeHeightMeters : wk.eyeHeightUnits],
+                    ["sensitivity", wk.sensitivity],
+                    ["fov", wk.fov],
                   ] as const
                 ).map(([field, label]) => (
                   <label key={field} className="akg-field">
@@ -509,21 +512,21 @@ export function WalkControls({ model }: { model: ImportedScene }) {
                 ))}
               </div>
               {grounded && <fieldset className="akg-walk-body">
-                <legend>Corpo e piso</legend>
+                <legend>{wk.bodyFieldset}</legend>
                 <div className="akg-walk-sliders">
-                  {([["height", "Altura total (m)"], ["radius", "Raio do corpo (m)"], ["stepHeight", "Degrau máximo (m)"],
-                    ["maxSlope", "Rampa máxima (°)"], ["skin", "Margem de contato (m)"], ["gravity", "Gravidade (m/s²)"]] as const)
+                  {([["height", wk.bodyHeight], ["radius", wk.bodyRadius], ["stepHeight", wk.stepHeight],
+                    ["maxSlope", wk.maxSlope], ["skin", wk.skinMargin], ["gravity", wk.gravity]] as const)
                     .map(([key, label]) => <label className="akg-field" key={key}>{label}
                       <input type="number" min={0} step="any" value={Number(contact.body[key].toPrecision(4))}
                         onChange={(event) => collision.setBody({ [key]: event.currentTarget.valueAsNumber })} />
                     </label>)}
                 </div>
                 <label><input type="checkbox" checked={contact.body.gravityEnabled}
-                  onChange={(event) => collision.setBody({ gravityEnabled: event.currentTarget.checked })} /> Gravidade ativa</label>
-                <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs" onClick={collision.recover}>Voltar ao ponto inicial</button>
+                  onChange={(event) => collision.setBody({ gravityEnabled: event.currentTarget.checked })} /> {wk.gravityEnabled}</label>
+                <button type="button" className="gg-btn gg-btn--secondary gg-btn--xs" onClick={collision.recover}>{wk.backToStart}</button>
               </fieldset>}
               <p className="akg-precision-limitation">
-                O modo livre começa com ajustes proporcionais ao modelo. Use 1:1 quando a escala arquitetônica estiver confirmada.
+                {wk.freeScaleHint}
               </p>
             </div>
           </details>
@@ -534,7 +537,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
             onClick={() => endWalk(false)}
           >
             <LogOut size={13} strokeWidth={1.8} aria-hidden="true" />
-            <span>Manter posição e sair</span>
+            <span>{wk.keepAndExit}</span>
           </button>
 
           <button
@@ -543,7 +546,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
             onClick={() => endWalk(true)}
           >
             <RotateCcw size={13} strokeWidth={1.8} aria-hidden="true" />
-            <span>Restaurar vista anterior</span>
+            <span>{wk.restorePrior}</span>
           </button>
         </div>
 
@@ -553,32 +556,32 @@ export function WalkControls({ model }: { model: ImportedScene }) {
             event.preventDefault();
             if (!name.trim()) return;
             if (saveToolkitView(model, name.trim())) endWalk(false);
-            else setMessage("A vista local não pôde ser salva neste navegador.");
+            else setMessage(messages.errors.walk.saveViewFailed);
           }}
         >
           <input
-            aria-label="Nome da vista"
+            aria-label={wk.viewNameLabel}
             required
             maxLength={80}
-            placeholder="Nome da vista…"
+            placeholder={wk.viewNamePlaceholder}
             value={name}
             onChange={(event) => setName(event.currentTarget.value)}
           />
           <button type="submit" className="gg-btn gg-btn--secondary gg-btn--xs">
             <Save size={13} strokeWidth={1.8} aria-hidden="true" />
-            <span>Salvar vista e sair</span>
+            <span>{wk.saveViewAndExit}</span>
           </button>
         </form>
       </div>
 
       {/* Touch / Tablet Virtual D-Pad + Vertical Elevation (coarse pointer only) */}
       {touchDevice && (
-        <div className="akg-walk-touch" role="group" aria-label="Controles táteis de deslocamento">
+        <div className="akg-walk-touch" role="group" aria-label={wk.touchAria}>
           <div className="akg-walk-dpad">
             <button
               type="button"
               className="akg-walk-dpad__btn akg-walk-dpad__btn--up"
-              aria-label="Avançar"
+              aria-label={wk.directions.w}
               onPointerDown={(e) => press("w", e)}
               onPointerUp={() => release("w")}
               onPointerCancel={() => release("w")}
@@ -590,7 +593,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
             <button
               type="button"
               className="akg-walk-dpad__btn akg-walk-dpad__btn--left"
-              aria-label="Esquerda"
+              aria-label={wk.directions.a}
               onPointerDown={(e) => press("a", e)}
               onPointerUp={() => release("a")}
               onPointerCancel={() => release("a")}
@@ -603,7 +606,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
             <button
               type="button"
               className="akg-walk-dpad__btn akg-walk-dpad__btn--right"
-              aria-label="Direita"
+              aria-label={wk.directions.d}
               onPointerDown={(e) => press("d", e)}
               onPointerUp={() => release("d")}
               onPointerCancel={() => release("d")}
@@ -615,7 +618,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
             <button
               type="button"
               className="akg-walk-dpad__btn akg-walk-dpad__btn--down"
-              aria-label="Recuar"
+              aria-label={wk.directions.s}
               onPointerDown={(e) => press("s", e)}
               onPointerUp={() => release("s")}
               onPointerCancel={() => release("s")}
@@ -626,11 +629,11 @@ export function WalkControls({ model }: { model: ImportedScene }) {
             </button>
           </div>
 
-          {!grounded && <div className="akg-walk-elev" role="group" aria-label="Altura no Walk">
+          {!grounded && <div className="akg-walk-elev" role="group" aria-label={wk.elevAria}>
             <button
               type="button"
               className="akg-walk-elev__btn"
-              aria-label="Subir"
+              aria-label={wk.directions.e}
               onPointerDown={(e) => press("e", e)}
               onPointerUp={() => release("e")}
               onPointerCancel={() => release("e")}
@@ -638,12 +641,12 @@ export function WalkControls({ model }: { model: ImportedScene }) {
               onClick={(e) => tap("e", e)}
             >
               <ChevronUp size={17} strokeWidth={2} aria-hidden="true" />
-              <span>Subir</span>
+              <span>{wk.directions.e}</span>
             </button>
             <button
               type="button"
               className="akg-walk-elev__btn"
-              aria-label="Descer"
+              aria-label={wk.directions.q}
               onPointerDown={(e) => press("q", e)}
               onPointerUp={() => release("q")}
               onPointerCancel={() => release("q")}
@@ -651,7 +654,7 @@ export function WalkControls({ model }: { model: ImportedScene }) {
               onClick={(e) => tap("q", e)}
             >
               <ChevronDown size={17} strokeWidth={2} aria-hidden="true" />
-              <span>Descer</span>
+              <span>{wk.directions.q}</span>
             </button>
           </div>}
         </div>
@@ -660,12 +663,12 @@ export function WalkControls({ model }: { model: ImportedScene }) {
       {/* Desktop keyboard hint strip (fine pointer only) */}
       {!touchDevice && (
         <div className="akg-walk-hints gg-mono" aria-hidden="true">
-          <span><kbd>WASD</kbd> Mover</span>
-          {!grounded && <span><kbd>Q</kbd>/<kbd>E</kbd> Altura</span>}
-          <span><kbd>Shift</kbd> Acelerar</span>
-          {contact.scale !== null && <span><kbd>G</kbd> Modo</span>}
-          <span>Arraste Olhar</span>
-          <span><kbd>Esc</kbd> Sair</span>
+          <span><kbd>WASD</kbd> {wk.hints.move}</span>
+          {!grounded && <span><kbd>Q</kbd>/<kbd>E</kbd> {wk.hints.height}</span>}
+          <span><kbd>Shift</kbd> {wk.hints.sprint}</span>
+          {contact.scale !== null && <span><kbd>G</kbd> {wk.hints.mode}</span>}
+          <span>{wk.hints.look}</span>
+          <span><kbd>Esc</kbd> {wk.hints.exit}</span>
         </div>
       )}
     </section>

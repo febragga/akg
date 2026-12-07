@@ -13,6 +13,13 @@ import {
 import { compareRestBounds } from "../../../lib/geogen/inspection/measurements";
 import { USER_ORGANIZATION_PALETTE } from "../../../lib/geogen/organization/model";
 import { resolveOrganizationView } from "../../../lib/geogen/organization/operations";
+import {
+  formatLocalizedBytes,
+  formatLocalizedDecimal,
+  getLocale,
+  getMessages,
+} from "../../../lib/akg/i18n/index";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import { copy } from "../copy";
 import { useViewerStore, type TreeTab } from "../state/viewer-store";
 import { useAssembly } from "../state/assembly-store";
@@ -55,27 +62,16 @@ const virtualThreshold = 100;
 const virtualOverscan = 8;
 
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  if (kb < 1024) {
-    return `${kb.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} KB`;
-  }
-  const mb = kb / 1024;
-  return `${mb.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} MB`;
+  return formatLocalizedBytes(bytes, getLocale());
 }
 
 function formatMillimeters(meters: number): string {
   const mm = meters * 1000;
-  return `${mm.toLocaleString("pt-BR", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 1,
-  })} mm`;
+  return `${formatLocalizedDecimal(mm, getLocale(), 1)} mm`;
 }
 
 function formatNumber(value: number, maxDigits = 3): string {
-  return value.toLocaleString("pt-BR", {
-    maximumFractionDigits: maxDigits,
-  });
+  return formatLocalizedDecimal(value, getLocale(), maxDigits);
 }
 
 function formatVectorMeters(vec: [number, number, number]): string {
@@ -93,6 +89,7 @@ export function StructureContent({
   onFrameIds: (ids: string[]) => void;
   onOpenContextMenu?: (state: ContextMenuState) => void;
 }) {
+  const { messages } = useI18n();
   const searchInputId = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
   const importOrgRef = useRef<HTMLInputElement>(null);
@@ -618,26 +615,26 @@ export function StructureContent({
           </div>
 
           {bim?.ifc ? <IfcExplorer key={bim.data.scope.modelId} model={bim} /> : <label className="gg-browser-grouping">
-            <span className="visually-hidden">Agrupar por</span>
+            <span className="visually-hidden">{messages.documentation.quantities.group}</span>
             <select value={["categories", "materials", "blocks"].includes(treeTab) ? treeTab : ""}
               onChange={(event) => setTreeTab((event.currentTarget.value || "hierarchy") as TreeTab)}>
-              <option value="">Mais agrupamentos</option>
-              <option value="categories">Categorias</option>
-              <option value="materials">Materiais</option>
-              <option value="blocks">Blocos e instâncias</option>
+              <option value="">{messages.viewer.panels.moreGroupings}</option>
+              <option value="categories">{messages.viewer.filters.fields.category}</option>
+              <option value="materials">{messages.viewer.filters.fields.material}</option>
+              <option value="blocks">{messages.viewer.filters.fields.block}</option>
             </select>
           </label>}
 
           {!bim && (treeTab === "layers" || treeTab === "groups") && (
             <div className="gg-org-bar">
-              <div className="gg-org-bar__sources" role="group" aria-label="Origem da organização">
+              <div className="gg-org-bar__sources" role="group" aria-label={messages.viewer.panels.userOrganization}>
                 <button
                   type="button"
                   className="gg-org-source-btn"
                   aria-pressed={orgDoc.activeSource === "cad"}
                   onClick={() => setOrgSource("cad")}
                 >
-                  Importada do CAD
+                  {messages.common.provenance.cad}
                 </button>
                 <button
                   type="button"
@@ -645,7 +642,7 @@ export function StructureContent({
                   aria-pressed={orgDoc.activeSource === "user"}
                   onClick={() => setOrgSource("user")}
                 >
-                  Personalizada
+                  {messages.common.provenance.user}
                 </button>
               </div>
               <div className="gg-org-bar__actions">
@@ -959,9 +956,9 @@ function ProvenanceBadge({
         : source === "bim"
           ? "BIM · IFC"
           : source === "user"
-            ? "Usuário"
+            ? getMessages(getLocale()).common.provenance.user
             : source === "derived"
-              ? "Derivado"
+              ? getMessages(getLocale()).common.provenance.derived
               : copy.provenanceMesh);
   const tone =
     source === "cad"
@@ -993,6 +990,7 @@ function SingleComponentDetails({
   onIsolateSelected: () => void;
   onClearSelection: () => void;
 }) {
+  const { messages } = useI18n();
   const orgDoc = useOrganizationStore((s) => s.doc);
   const assignOccurrencesToLayer = useOrganizationStore((s) => s.assignOccurrencesToLayer);
   const addOccurrencesToGroup = useOrganizationStore((s) => s.addOccurrencesToGroup);
@@ -1124,7 +1122,7 @@ function SingleComponentDetails({
             <dd>{layer ? layer.fullPath : copy.propNotInformed}</dd>
           </div>
           <div className="gg-kv-row">
-            <dt>Camada do usuário</dt>
+            <dt>{messages.viewer.panels.userLayer}</dt>
             <dd className="gg-chip-row">
               {userLayer && (
                 <span
@@ -1135,11 +1133,11 @@ function SingleComponentDetails({
               )}
               <select
                 className="gg-kv-select"
-                aria-label="Camada do usuário do componente"
+                aria-label={messages.viewer.panels.userLayer}
                 value={userLayerId}
                 onChange={(event) => assignOccurrencesToLayer([comp.id], event.currentTarget.value || null)}
               >
-                <option value="">Sem camada atribuída</option>
+                <option value="">{messages.common.values.none}</option>
                 {orgDoc.userLayers.map((ul) => (
                   <option key={ul.id} value={ul.id}>{ul.name}</option>
                 ))}
@@ -1151,7 +1149,7 @@ function SingleComponentDetails({
             <dd>{groupNames.length > 0 ? groupNames.join(", ") : copy.propNotInformed}</dd>
           </div>
           <div className="gg-kv-row gg-kv-row--stacked">
-            <dt>Grupos do usuário</dt>
+            <dt>{messages.viewer.filters.fields.userGroup}</dt>
             <dd className="gg-chip-row">
               {userGroups.length > 0 ? (
                 userGroups.map((ug) => (
@@ -1161,7 +1159,7 @@ function SingleComponentDetails({
                     <button
                       type="button"
                       className="gg-chip-remove"
-                      aria-label={`Remover de ${ug.name}`}
+                      aria-label={`${messages.common.actions.delete}: ${ug.name}`}
                       onClick={() => removeOccurrencesFromGroup(ug.id, [comp.id])}
                     >
                       ×
@@ -1174,7 +1172,7 @@ function SingleComponentDetails({
               {orgDoc.userGroups.some((g) => !g.memberIds.includes(comp.id)) && (
                 <select
                   className="gg-kv-select"
-                  aria-label="Adicionar componente a grupo do usuário"
+                  aria-label={messages.viewer.panels.addUserGroup}
                   value=""
                   onChange={(event) => {
                     if (event.currentTarget.value) {
@@ -1182,7 +1180,7 @@ function SingleComponentDetails({
                     }
                   }}
                 >
-                  <option value="">+ Adicionar a grupo…</option>
+                  <option value="">+ {messages.viewer.panels.chooseGroup}</option>
                   {orgDoc.userGroups
                     .filter((g) => !g.memberIds.includes(comp.id))
                     .map((g) => (
@@ -1221,7 +1219,7 @@ function SingleComponentDetails({
           <span id="prop-mesh-head" className="gg-panel-section__title">
             {copy.propertiesMeshSection}
           </span>
-          <ProvenanceBadge source="mesh" label="Malha · aprox." />
+          <ProvenanceBadge source="mesh" label={messages.common.provenance.meshApprox} />
         </summary>
         <dl className="gg-kv-list">
           <div className="gg-kv-row">
@@ -1250,7 +1248,7 @@ function SingleComponentDetails({
             <span id="prop-cad-head" className="gg-panel-section__title">
               {copy.propertiesCadSection}
             </span>
-            <ProvenanceBadge source={cad.fabrication ? "manifest" : "cad"} label={cad.fabrication ? "Fabricação" : "Nativo CAD"} />
+            <ProvenanceBadge source={cad.fabrication ? "manifest" : "cad"} label={cad.fabrication ? copy.propFabrication : messages.common.provenance.cad} />
           </summary>
           <dl className="gg-kv-list">
             {cad.geometryType && (
@@ -1392,9 +1390,11 @@ export function PropertiesContent({
 }) {
   const sceneGraph = useViewerStore((s) => s.sceneGraph);
   const selectedIds = useViewerStore((s) => s.selectedIds);
+  const { messages, t } = useI18n();
   const explodedBoundsMeters = useViewerStore((s) => s.explodedBoundsMeters);
   const skp = useViewerStore((s) => s.skp);
   const bim = useViewerStore((state) => state.bim);
+  const bimInspectedExpress = useViewerStore((state) => state.bimInspectedExpress);
   const select = useViewerStore((s) => s.select);
   const clearSelection = useViewerStore((s) => s.clearSelection);
   const hideIds = useViewerStore((s) => s.hideIds);
@@ -1415,10 +1415,14 @@ export function PropertiesContent({
     );
   }
 
+  if (bim?.ifc && (bimInspectedExpress !== null || selectedIds.length === 1)) {
+    const express = bimInspectedExpress ?? bim.ifc.componentToExpress.get(selectedIds[0]);
+    if (express !== undefined) return <IfcInspector key={bim.data.scope.modelId} model={bim} expressId={express} onFrameIds={onFrameIds} />;
+  }
+
   if (selectedIds.length === 1) {
     const comp = sceneGraph.components[selectedIds[0]];
     if (comp && skp?.skp) return <SkpInspector model={skp} component={comp.id} onFrameIds={onFrameIds} />;
-    if (comp && bim?.ifc) return <IfcInspector key={bim.data.scope.modelId + comp.id} model={bim} component={comp.id} onFrameIds={onFrameIds} />;
     if (comp) {
       return (
         <SingleComponentDetails
@@ -1445,7 +1449,7 @@ export function PropertiesContent({
     const summarizeField = (values: (string | null | undefined)[]) => {
       const normalized = new Set(values.map((v) => v?.trim() || "—"));
       if (normalized.size === 1) return Array.from(normalized)[0];
-      return `Vários (${normalized.size})`;
+      return t("viewer.panels.various", { count: normalized.size });
     };
     const commonCategory = summarizeField(selectedComponents.map((c) => c.category));
     const commonMaterial = summarizeField(
@@ -1522,7 +1526,7 @@ export function PropertiesContent({
               <dd>{commonCadLayer}</dd>
             </div>
             <div className="gg-kv-row">
-              <dt>Camada do usuário</dt>
+              <dt>{messages.viewer.panels.userLayer}</dt>
               <dd>{commonUserLayer}</dd>
             </div>
             <div className="gg-kv-row">
@@ -1536,20 +1540,20 @@ export function PropertiesContent({
           </dl>
         </section>
 
-        <section className="gg-panel-section gg-panel-section--muted" aria-label="Organizar seleção">
+        <section className="gg-panel-section gg-panel-section--muted" aria-label={messages.viewer.panels.organizeSelectionAria}>
           <div className="gg-panel-section__head">
-            <h2 className="gg-panel-section__title">Organização do usuário</h2>
+            <h2 className="gg-panel-section__title">{messages.viewer.panels.userOrganization}</h2>
             <ProvenanceBadge source="user" />
           </div>
           <div className="gg-v05-fields">
             <label>
-              Atribuir camada do usuário
+              {messages.viewer.panels.assignUserLayer}
               <select
                 value=""
                 onChange={(event) => {
                   const val = event.currentTarget.value;
                   if (val === "__new__") {
-                    createLayer({ name: `Camada (${selectedIds.length})` });
+                    createLayer({ name: `${copy.propLayer} (${selectedIds.length})` });
                     const latest = useOrganizationStore.getState().doc;
                     const created = latest.userLayers[latest.userLayers.length - 1];
                     if (created) assignOccurrencesToLayer(selectedIds, created.id);
@@ -1560,32 +1564,32 @@ export function PropertiesContent({
                   }
                 }}
               >
-                <option value="">Escolher camada…</option>
+                <option value="">{messages.viewer.panels.chooseLayer}</option>
                 {orgDoc.userLayers.map((ul) => (
                   <option key={ul.id} value={ul.id}>{ul.name}</option>
                 ))}
-                <option value="__new__">+ Criar nova camada com seleção</option>
-                <option value="__clear__">Remover atribuição de camada</option>
+                <option value="__new__">{messages.viewer.panels.newLayerFromSelection}</option>
+                <option value="__clear__">{messages.viewer.panels.removeLayerAssignment}</option>
               </select>
             </label>
             <label>
-              Adicionar a grupo do usuário
+              {messages.viewer.panels.addUserGroup}
               <select
                 value=""
                 onChange={(event) => {
                   const val = event.currentTarget.value;
                   if (val === "__new__") {
-                    createGroup({ name: `Grupo (${selectedIds.length})`, memberIds: selectedIds });
+                    createGroup({ name: `${copy.treeTabGroups} (${selectedIds.length})`, memberIds: selectedIds });
                   } else if (val) {
                     addOccurrencesToGroup(val, selectedIds);
                   }
                 }}
               >
-                <option value="">Escolher grupo…</option>
+                <option value="">{messages.viewer.panels.chooseGroup}</option>
                 {orgDoc.userGroups.map((ug) => (
                   <option key={ug.id} value={ug.id}>{ug.name}</option>
                 ))}
-                <option value="__new__">+ Criar novo grupo com seleção</option>
+                <option value="__new__">{messages.viewer.panels.newGroupFromSelection}</option>
               </select>
             </label>
           </div>
@@ -1816,13 +1820,14 @@ export function RightPropertiesPanel({
   onClose: () => void;
   inspector?: RightInspectorContext;
 }) {
+  const { messages } = useI18n();
   const activeTab: InspectorTab = inspector?.activeTab ?? "properties";
   const showTabs = Boolean(inspector && inspector.tabs.length > 1);
   const titleByTab: Record<InspectorTab, string> = {
     properties: copy.panelProperties,
-    markup: "Anotações",
-    measurements: "Medições",
-    scene: "Cena",
+    markup: messages.viewer.panels.markups,
+    measurements: messages.viewer.panels.measurements,
+    scene: messages.viewer.panels.scene,
   };
   return (
     <section
@@ -1835,7 +1840,7 @@ export function RightPropertiesPanel({
         onClose={onClose}
       />
       {showTabs && inspector && (
-        <div className="akg-inspector-tabs" role="tablist" aria-label="Inspetor contextual">
+        <div className="akg-inspector-tabs" role="tablist" aria-label={messages.viewer.panels.inspectorTabsAria}>
           {inspector.tabs.map((tab) => (
             <button
               key={tab.id}
@@ -1881,6 +1886,7 @@ export function MobileBottomSheet({
   onClose: () => void;
   inspector?: RightInspectorContext;
 }) {
+  const { messages } = useI18n();
   const inspectorTab: InspectorTab = inspector?.activeTab ?? "properties";
   const showInspectorSubtabs = activeTab === "properties" && Boolean(inspector && inspector.tabs.length > 1);
   return (
@@ -1902,7 +1908,7 @@ export function MobileBottomSheet({
             <Drawer.Handle className="gg-vaul-handle" />
           </div>
           <div className="gg-bottom-sheet__bar">
-            <div className="gg-tabs" role="tablist" aria-label="Painéis do modelo">
+            <div className="gg-tabs" role="tablist" aria-label={messages.viewer.panels.mobileTabsAria}>
               <button
                 type="button"
                 role="tab"

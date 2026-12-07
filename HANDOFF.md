@@ -1,9 +1,46 @@
 # AKG — handoff
 
-- **Versão** `0.15.1` · Architectural Toolkit (Bottom Toolbar Alignment & Horizontal Precision Dock)
-- **Data** 05/12/2026
-- **Branch** `fix/v0.15.1-bottom-toolbar-dock`, a partir de `main` (`ff85a78`)
+- **Versão** `0.15.1` no pacote · V0.15.3 sugerida após homologação
+- **Data** 07/12/2026
+- **Branch** `feat/clash-detection-engine` · base local IFC Knowledge sobre `d349805`
 - **Responsável pelas decisões** Fernando Braga
+
+## Clash Detection Engine 2.0 · 07/12/2026
+
+- **Branch** `feat/clash-detection-engine`. Parte do conjunto de trabalho local da IFC Knowledge Engine e do commit `d349805`. Versão sugerida V0.15.3 após homologação da V0.15.2.
+- **Núcleo** Índices de dois níveis, validação de arestas, testes de triângulos, contenção, afastamento e identidades escopadas. Um Worker reutiliza índices e é descartado ao cancelar ou trocar de modelo.
+- **Operação** Ferramenta **Colisões** no visor. Configura grupos e regras, interpreta contexto IFC, apresenta resultados e evidências, acompanha estado e exporta CSV/JSON.
+- **Verificação** 179 testes, lint, typecheck, builds padrão e estático e smoke em PT-BR, EN e FR passaram. A regressão específica do Grounded Walk passou em desktop/touch e em GLB, IFC, 3DM e SKP. A matriz geométrica, os benchmarks e os limites estão no [relatório técnico](docs/CLASH_DETECTION_ENGINE.md). A regressão V0.12 passou em quatro viewports com o caminho de corte e medição atualizado.
+- **Limites** Tablet físico, corpus profissional, comparação entre fontes distintas na interface, matriz multidisciplinar e BCF aguardam homologação. Profundidade e volume de penetração permanecem indisponíveis.
+
+## IFC Knowledge Engine · 07/12/2026
+
+- **Branch**. `feat/ifc-knowledge-engine` a partir de `d349805`, que reúne a localização PT-BR, EN e FR. A versão declarada do aplicativo continua V0.15.1. A versão sugerida para a etapa é V0.15.2.
+- **Núcleo**. `ifc-knowledge.ts` e `ifc-query.ts` consultam as tabelas do adaptador web-ifc existente. Entrada/saída de relações, origem do valor, estado nulo/ausente/sem suporte, índices por classe, unidades, agregação e diagnóstico usam identidade escopada.
+- **Viewer**. **Estrutura → Conhecimento IFC** reúne consultas com E/OU/negação, resultados selecionáveis e isoláveis, tabela paginada com CSV/JSON, cores e diagnóstico. O Inspector navega por relações e preserva histórico e contexto, inclusive para entidades sem malha. A área e o volume triangulados ficam em campos próprios no Inspector.
+- **Persistência**. novos detalhes são opcionais nas tabelas IFC processadas. A representação antiga continua legível. A reimportação da fonte recupera informações expandidas.
+- **Evidência**. `npm test` passou 166 testes e `npm run test:ifc-reference` passou nos cinco modelos de certificação. Lint, tipos, build padrão e estático e smoke do novo workspace em desktop e tablet emulado passaram. O roteiro histórico `test:v012` parou no seletor antigo de Inspeção espacial, presente na base. Benchmarks da importação e da consulta constam na [documentação técnica](docs/IFC_KNOWLEDGE_ENGINE.md).
+- **Limitações**. IFC4.3 experimental. A homologação física em tablet, corpus de autoria comercial, validação IDS, cobertura georreferenciada avançada e medição de FPS com arquivos grandes seguem pendentes. Os contratos de geometria, origem e relações estão disponíveis para integração futura com Clash Detection 2.0 e AKS.
+
+## Sistema Completo de Internacionalização e Localização · PT-BR, EN, FR (Antigravity · 07/12/2026)
+
+Implementada a infraestrutura completa de internacionalização (`i18n`) e localização (`l10n`) do AKG em **Português brasileiro (`pt-BR`)**, **Inglês (`en`)** e **Francês (`fr`)**, sem dependências externas adicionais, preparada como módulo Shared-Core reutilizável pelo futuro **AKS**:
+
+- **Núcleo Shared-Core (`akg/src/lib/akg/i18n/`):** `config.ts` (`pt-BR`/`en`/`fr`, códigos compactos `PT`/`EN`/`FR` sem bandeiras, normalização BCP-47 e fallback `en`), `glossary.ts` (glossário técnico centralizado de arquitetura, BIM/IFC, geometria, fabricação digital e engenharia estrutural para o futuro AKS + `localizeIfcClass()` somente na camada de apresentação), `formatters.ts` (`Intl.NumberFormat` / `Intl.DateTimeFormat` em cache sem alterar precisão nem converter unidades/moedas), `engine.ts` (interpolação `{var}`, `Intl.PluralRules`, fallback `locale → en → pt-BR → key` e auditoria `auditLocaleParity()`), `store.ts` (Zustand, persistência `localStorage["akg:locale"]`, sincronização entre abas, `<html lang>` + `document.title`/`meta[name="description"]`) e `provider.tsx` (`<I18nProvider>`, `useLocale()`, `useI18n()` sem hydration mismatch).
+- **30 dicionários modulares (`locales/{pt-BR,en,fr}/*.json`):** 10 namespaces (`common`, `home`, `navigation`, `viewer`, `geometry`, `ifc`, `assembly`, `clash`, `documentation`, `errors`) com 100% de paridade de chaves e placeholders, integrados aos módulos legados (`copy.ts`, `v05-copy.ts`..`v015-copy.ts`) via `createLiveLocaleProxy()` sem duplicação de strings.
+- **Seletor de idioma & UI (`language-switcher.tsx`, `home-launchpad.tsx`, `viewer-topbar.tsx`, `settings-dialog.tsx`, `globals.css`, `home.css`):** controle compacto com ícone `Globe` + código `PT`/`EN`/`FR` (sem bandeiras) posicionado imediatamente à esquerda de `<ThemeToggle />` na landing page e na topbar do viewer, espelhado no menu overflow mobile e em `Configurações → Aparência` (com aviso explícito de independência em relação às unidades de medida).
+- **Cobertura integral e integridade BIM:** traduzidas landing page, topbar, toolbars, painéis Estrutura/Propriedades, BIM Explorer/Inspector/Quantities (exibindo `Viga (IfcBeam)` / `Beam (IfcBeam)` / `Poutre (IfcBeam)` enquanto preserva `Ifc*`, GUIDs, Psets e CSV canônicos intactos), SketchUp, diagnósticos, Biblioteca Local, Markup, Walk (Livre e No piso com colisão), Presentation, Precision/OSNAP, Cubo de Navegação 3D (`SUP/FRT/DIR` · `TOP/FNT/RGT` · `DES/FAC/DRT`), Paleta de Comandos, Menu de Contexto, Controles e formatadores numéricos/datas.
+- **Validação local (07/12/2026 em `akg/`):**
+  - `npm run typecheck`: 0 erros.
+  - `npm run lint`: 0 erros, 0 avisos.
+  - `npm run test`: **159/159** testes aprovados (152 existentes + 7 novos em `tests/i18n.test.mjs`, validando 100% de paridade de chaves/placeholders, detecção de navegador, pluralização, glossário, integridade IFC e formatadores `Intl`).
+  - `npm run build` e `GEOGEN_STATIC_EXPORT=1 npm run build`: ambos aprovados sem erros.
+  - `npm run test:i18n` (`scripts/verify-i18n.mjs`): detecção automática (`en-US → en`, `fr-FR → fr`, `de-DE → en`, `pt-BR → pt-BR`), troca instantânea `PT → EN → FR` com modelo 3D carregado preservando o mesmo elemento `<canvas>` WebGL (0 reload, seleção preservada, unidade de exibição inalterada), persistência após reload, `0 px` de overflow horizontal em Francês em 7 viewports (Desktop `1440×900`, Notebook `1366×768`, Tablet `1024×768`, Mobile `375×812`), `0` violações Axe WCAG 2.2 AA em Home e Viewer FR Escuro e `0` erros de console/página.
+  - Regressões Playwright: `npm run test:v0151`, `npm run test:v0151-collision` e `npm run test:v015` todas aprovadas sem erros.
+- **Documentação:** criado [INTERNATIONALIZATION.md](INTERNATIONALIZATION.md) e atualizado [ROADMAP.md](ROADMAP.md).
+- **Limitações conhecidas:** HTML estático pré-renderizado inicia em `pt-BR` com sincronização imediata pré-paint de `<html lang>` e hidratação client-side; avisos internos de baixo nível dos workers de importação mantêm texto técnico de origem; homologação em tablet físico permanece pendente.
+
+**Próxima etapa:** revisão e homologação por Fernando Braga nos três idiomas (desktop, notebook e tablet físico) e autorização para merge/push da branch `feat/i18n-localization`. Push, merge e deploy permanecem pendentes de autorização.
 
 ## Alinhamento da Barra Inferior & Precision Dock Horizontal · V0.15.1 (Antigravity · 05/12/2026)
 

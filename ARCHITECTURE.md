@@ -23,6 +23,14 @@ O adaptador SketchUp usa OpenSKP em Worker JavaScript descartável. A pré-valid
 
 O adaptador IFC usa web-ifc em Worker descartável, exporta buffers e relações IFC tipadas e compartilha conjuntos de propriedades por referência. A cena existente recebe apenas a projeção geométrica e os identificadores necessários a seleção, clipping e medidas. O acesso às propriedades passa pelo contrato `ModelData.readProperties`. As alternativas de parser, persistência e Fragments, os limites e a precisão estão no [ADR V0.12](docs/v012/IFC_IMPORT.md).
 
+## IFC Knowledge Engine
+
+O adaptador acrescenta relações e detalhes à representação persistida usada pelo viewer. O serviço TypeScript de consulta lê os índices por modelo, compõe predicados tipados e retorna identificadores e proveniência. A conexão com geometria passa pelos vínculos de ModelData. Escolhemos índices sob demanda e execução cooperativa no navegador para aproveitar as tabelas transferidas e fechar o WASM após a importação. Um Worker de consulta separado exigiria medir a duplicação das tabelas, custo de transferência e sincronização. A comparação original de parser, cache e Fragments segue no ADR anterior. [Contrato e API](docs/IFC_KNOWLEDGE_ENGINE.md)
+
+## Clash Detection Engine 2.0
+
+A coordenação usa snapshots geométricos em repouso, com buffers compartilhados, transforms afins e origem normalizada. Um Worker local reutiliza o BVH do Walk para broad phase e percorre pares de subárvores de triângulos na narrow phase. A opção de executar tudo na thread principal foi descartada para listas extensas. A mesma representação suporta os dois consumidores com ciclos de vida separados. Diagnósticos, classificação geométrica, regra IFC e acompanhamento são campos distintos. [ADR e relatório](docs/CLASH_DETECTION_ENGINE.md)
+
 ## Importador Rhino 3DM
 
 O registro roteia arquivos 3DM para o adaptador de importação direta do openNURBS 8.32.1. Um Worker descartável extrai tabelas e transfere buffers ao aplicativo. A normalização entrega entidades, relações e recursos ao AKG Core e uma projeção temporária para as ferramentas geométricas existentes. A análise das alternativas, limites e contratos reutilizáveis para IFC consta na [decisão de arquitetura V0.11](docs/v011/RHINO_IMPORT.md).

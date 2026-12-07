@@ -110,19 +110,22 @@ function buildStationPolygon(vector: Vec3): Vec3[] {
   ]);
 }
 
-export function buildNavCubeStations(axisLabels: CubeAxisLabels): NavCubeStation[] {
+export function buildNavCubeStations(
+  axisLabels: CubeAxisLabels,
+  shortLabels?: Partial<CubeAxisLabels>
+): NavCubeStation[] {
   const axes: [string, string][] = [
     [axisLabels.left, axisLabels.right],
     [axisLabels.bottom, axisLabels.top],
     [axisLabels.back, axisLabels.front],
   ];
   const shortMap: Record<string, string> = {
-    "0,1,0": "SUP",
-    "0,-1,0": "INF",
-    "0,0,1": "FRT",
-    "0,0,-1": "POS",
-    "-1,0,0": "ESQ",
-    "1,0,0": "DIR",
+    "0,1,0": shortLabels?.top ?? "SUP",
+    "0,-1,0": shortLabels?.bottom ?? "INF",
+    "0,0,1": shortLabels?.front ?? "FRT",
+    "0,0,-1": shortLabels?.back ?? "POS",
+    "-1,0,0": shortLabels?.left ?? "ESQ",
+    "1,0,0": shortLabels?.right ?? "DIR",
   };
 
   const stations: NavCubeStation[] = [];

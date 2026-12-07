@@ -1,7 +1,10 @@
 "use client";
 
-import { Camera, Filter, Layers2, Scissors, SlidersHorizontal } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import { Camera, Filter, Layers2, ScanLine, Scissors, SlidersHorizontal } from "lucide-react";
 import type { ComponentProps } from "react";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
 import { sectionAt } from "../../../lib/geogen/inspection/sections";
 import { viewRegions } from "../scene/camera-state";
@@ -21,6 +24,8 @@ import { TechnicalOptionsPanel } from "./technical-options";
 import { ViewOptions, type ViewDocumentation } from "./view-options";
 import { ViewerPopover } from "./viewer-popover";
 
+const ClashPanel = dynamic(() => import("./clash-panel").then(({ ClashPanel }) => ClashPanel));
+
 export function ViewportTools({
   loaded,
   loadTime,
@@ -38,6 +43,8 @@ export function ViewportTools({
   documentation?: ViewDocumentation;
   summary?: ComponentProps<typeof ModelSummary>;
 }) {
+  const { messages, t } = useI18n();
+  const [clashOpened, setClashOpened] = useState(false);
   const layout = usePresentation((state) => state.layout);
   const active = usePresentation((state) => state.active);
   const maximized = usePresentation((state) => state.maximized);
@@ -64,7 +71,7 @@ export function ViewportTools({
   return (
     <>
       {!comparison && layout !== "single" && (
-        <div className="gg-view-regions" aria-label="Viewports">
+        <div className="gg-view-regions" aria-label={messages.navigation.views.viewportsAria}>
           {regions.map(({ slot, x, y, width, height }) => (
             <div
               key={slot}
@@ -80,15 +87,15 @@ export function ViewportTools({
                 onClick={() => usePresentation.getState().setActive(slot)}
                 onDoubleClick={usePresentation.getState().toggleMaximize}
               >
-                Vista {slot + 1}
+                {t("navigation.views.viewSlot", { slot: slot + 1 })}
               </button>
             </div>
           ))}
         </div>
       )}
 
-      <div className="gg-v05-tools" role="toolbar" aria-label="Ferramentas da viewport">
-        <div className="akg-v05-cluster" role="group" aria-label="Cena e exibição">
+      <div className="gg-v05-tools" role="toolbar" aria-label={messages.navigation.views.viewportToolbarAria}>
+        <div className="akg-v05-cluster" role="group" aria-label={messages.viewer.display.title}>
           <ViewerPopover label={v05.views} icon={<Layers2 size={14} strokeWidth={1.75} aria-hidden="true" />}>
             <ViewOptions key={modelKey} loaded={loaded} comparison={comparison} documentation={documentation} />
           </ViewerPopover>
@@ -112,9 +119,15 @@ export function ViewportTools({
             <div
               className="akg-v05-cluster"
               role="group"
-              aria-label="Cortes, captura e resumo"
+              aria-label={messages.geometry.inspection.inspect}
               data-active={activeSectionPlanes > 0 || undefined}
             >
+              {summary && (
+                <ViewerPopover label={messages.clash.coordination.title} icon={<ScanLine size={14} aria-hidden="true" />}
+                  popupClassName="gg-clash-popover" keepMounted onOpenChange={(open) => { if (open) setClashOpened(true); }}>
+                  {clashOpened && <ClashPanel model={loaded} revision={summary.revision} onFrameIds={onFit} />}
+                </ViewerPopover>
+              )}
               {canSections && (
                 <ViewerPopover
                   label={v06.sections}

@@ -27,6 +27,7 @@ export interface ViewerStoreState {
   capabilities: ModelCapabilities | null;
   bim: ImportedScene | null;
   skp: ImportedScene | null;
+  bimInspectedExpress: number | null;
   bimAllowed: ReadonlySet<string> | null;
   bimColors: ReadonlyMap<string, Color> | null;
   bimFilters: IfcFilters | null;
@@ -110,6 +111,7 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
   sceneGraph: null,
   capabilities: null,
   bim: null,
+  bimInspectedExpress: null,
   skp: null, bimAllowed: null, bimColors: null, bimFilters: null, bimTheme: "original",
   selectedIds: [],
   hoveredId: null,
@@ -130,7 +132,7 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
   explodedBoundsMeters: null,
 
   setSceneGraph(graph, model) {
-    const bim = { skp: model?.skp ? model : null, bim: model?.ifc ? model : null, bimAllowed: null, bimColors: null, bimFilters: null, bimTheme: "original" as const };
+    const bim = { bimInspectedExpress: null, skp: model?.skp ? model : null, bim: model?.ifc ? model : null, bimAllowed: null, bimColors: null, bimFilters: null, bimTheme: "original" as const };
     if (!graph) {
       set({
         sceneGraph: null,
@@ -195,6 +197,7 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
     if (mode === "toggle") {
       const exists = selectedIds.includes(id);
       set({
+        bimInspectedExpress: null,
         selectedIds: exists
           ? selectedIds.filter((item) => item !== id)
           : [...selectedIds, id],
@@ -203,25 +206,25 @@ export const useViewerStore = create<ViewerStoreState>((set, get) => ({
     }
     if (mode === "add") {
       if (selectedIds.includes(id)) return;
-      set({ selectedIds: [...selectedIds, id] });
+      set({ bimInspectedExpress: null, selectedIds: [...selectedIds, id] });
       return;
     }
-    set({ selectedIds: [id] });
+    set({ bimInspectedExpress: null, selectedIds: [id] });
   },
 
   selectMany(ids, mode = "replace") {
     const { selectedIds, sceneGraph } = get();
     const valid = ids.filter((id) => !sceneGraph || Boolean(sceneGraph.components[id]));
     if (mode === "add") {
-      set({ selectedIds: uniqueStrings([...selectedIds, ...valid]) });
+      set({ bimInspectedExpress: null, selectedIds: uniqueStrings([...selectedIds, ...valid]) });
       return;
     }
-    set({ selectedIds: uniqueStrings(valid) });
+    set({ bimInspectedExpress: null, selectedIds: uniqueStrings(valid) });
   },
 
   clearSelection() {
-    if (get().selectedIds.length === 0) return;
-    set({ selectedIds: [] });
+    if (get().selectedIds.length === 0 && get().bimInspectedExpress === null) return;
+    set({ bimInspectedExpress: null, selectedIds: [] });
   },
 
   setHoveredId(id) {

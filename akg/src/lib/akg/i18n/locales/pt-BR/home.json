@@ -1,0 +1,147 @@
+{
+  "seo": {
+    "homeTitle": "AKG — Architecture, Knowledge & Geometry",
+    "viewerTitle": "Visualizador · AKG",
+    "description": "The generalist toolkit for architecture. One project. Every format. Any device. Inspeção local de modelos CAD, BIM e malhas 3D no navegador."
+  },
+  "skipToContent": "Ir ao conteúdo",
+  "homeAria": "{product}, início",
+  "navAria": "Navegação principal",
+  "nav": {
+    "demos": "Demonstrações",
+    "docs": "Documentação",
+    "viewer": "Visualizador"
+  },
+  "hero": {
+    "titleLine1": "Da geometria",
+    "titleLine2": "ao projeto.",
+    "lead": "Inspecione modelos CAD, BIM e malhas 3D localmente, da medição de precisão à montagem digital.",
+    "openModel": "Abrir modelo",
+    "exploreDemos": "Explorar demonstrações",
+    "formatsAria": "Formatos suportados",
+    "mottoLocalized": "Um projeto. Todos os formatos. Qualquer dispositivo."
+  },
+  "plate": {
+    "title": "Pavilhão desmontável",
+    "fallback": "Prévia estática indisponível. Abra o estudo diretamente no visualizador.",
+    "scale": "18 peças · Axonometria",
+    "ref": "Fig. 01",
+    "viewsAria": "Vista do pavilhão",
+    "views": {
+      "assembled": {
+        "name": "Montado",
+        "alt": "Pavilhão com bases, pilares, vigas e cobertura montados."
+      },
+      "exploded": {
+        "name": "Explodido",
+        "alt": "Pavilhão em axonometria explodida, com lajes, vigas, conectores, pilares e bases separados."
+      },
+      "knolling": {
+        "name": "Organizado",
+        "alt": "Componentes do pavilhão dispostos lado a lado em um plano."
+      }
+    }
+  },
+  "triad": {
+    "aria": "Dimensões da plataforma AKG",
+    "architecture": "Contexto espacial, vistas coordenadas, cortes e comunicação técnica em uma única interface contínua.",
+    "knowledge": "Semântica IFC, propriedades nativas, relações espaciais, proveniência explícita e quantitativos rastreáveis.",
+    "geometry": "Seleção CAD Janela e Cruzamento, snapping espacial, medições de precisão e fluxos de fabricação digital."
+  },
+  "recents": {
+    "heading": "Projetos recentes",
+    "clearHistory": "Limpar histórico",
+    "confirmClear": "Limpar a lista de projetos recentes deste navegador?",
+    "openDemo": "Abrir demonstração",
+    "selectLocal": "Selecionar arquivo local",
+    "piecesCount": {
+      "one": "{count} peça",
+      "other": "{count} peças"
+    }
+  },
+  "studies": {
+    "heading": "Estudos de geometria",
+    "subtitle": "Seis modelos públicos para explorar montagem, inspeção e documentação.",
+    "items": {
+      "pavilion": {
+        "title": "Pavilhão desmontável",
+        "technique": "Vista explodida · Montagem",
+        "description": "Acompanhe a montagem de 18 peças, das bases às lajes, em seis etapas.",
+        "alt": "Axonometria com bases, pilares, conectores, vigas e lajes separados verticalmente."
+      },
+      "catalog": {
+        "title": "Catálogo e knolling",
+        "technique": "Disposição planar · Pranchas",
+        "description": "Organize as ocorrências em uma prancha e consulte fichas por tipo de peça.",
+        "alt": "Peças alinhadas em vista superior, com chamadas ligadas aos componentes."
+      },
+      "inspection": {
+        "title": "Laboratório de inspeção",
+        "technique": "Cortes · Medições",
+        "description": "Explore os planos de corte e compare medições à referência de 100 mm.",
+        "alt": "Peças em axonometria com corte horizontal e medição de referência de 100 mm."
+      },
+      "revision": {
+        "title": "Comparação de revisões",
+        "technique": "Revisão base ↔ Revisão comparada",
+        "description": "Compare dois protótipos lado a lado e localize peças revistas, incluídas e removidas.",
+        "alt": "Protótipos lado a lado, com as categorias de alteração destacadas pela comparação."
+      },
+      "contract": {
+        "title": "Contrato CAD",
+        "technique": "Manifesto · Proveniência",
+        "description": "Inspecione os dados CAD de um cubo de referência com arestas de 100 mm.",
+        "alt": "Cubo de referência e componentes do exemplo de intercâmbio CAD."
+      },
+      "basic": {
+        "title": "Estrutura básica",
+        "technique": "GLB sem manifesto",
+        "description": "Inspecione oito componentes e organize camadas e grupos no navegador.",
+        "alt": "Axonometria da estrutura, com uma cobertura apoiada por pilares."
+      }
+    }
+  },
+  "manual": {
+    "heading": "Documentação",
+    "navAria": "Índice da documentação",
+    "topics": {
+      "guia": "Guia rápido",
+      "formatos": "Formatos suportados",
+      "contrato": "Contrato de dados",
+      "exportador": "GeoGenExporter",
+      "privacidade": "Privacidade",
+      "limitacoes": "Limitações",
+      "changelog": "Changelog"
+    },
+    "guide": {
+      "step1": "Abra um arquivo local (GLB, glTF, 3DM, IFC, SKP ou pacote .akg) ou escolha um estudo público.",
+      "step2": "Selecione peças individualmente ou por caixa CAD (Janela e Cruzamento). Use o seletor de workspace para alternar entre AKG Viewer, AKG BIM e as ferramentas GeoGen.",
+      "step3": "Arraste para orbitar e use o cubo para orientar a vista. Pressione F para enquadrar, R para redefinir, V para quatro vistas, J para modo limpo e Ctrl + K ou ⌘ + K para a paleta de comandos."
+    },
+    "formats": {
+      "p1": "Suporte local para .glb e .gltf autocontido (com ou sem manifest.json), Rhino .3dm, OpenBIM .ifc (IFC2x3 e IFC4), SketchUp .skp (modo experimental) e pacotes portáteis experimentais .akg. O limite por fonte é de 100 MiB.",
+      "p2": "A disponibilidade de ferramentas depende das capacidades reais do modelo aberto, sem reorganizar o ambiente a cada troca de formato."
+    },
+    "contract": {
+      "p1": "O manifesto CAD v{version} descreve camadas, grupos, materiais, dimensões com proveniência e etapas de montagem. O visualizador valida o JSON e pode verificar o SHA-256 do GLB associado."
+    },
+    "exporter": {
+      "p1": "O exportador em desenvolvimento para Rhino 8 usa RhinoCommon e relaciona ocorrências pelo campo extras.geogenElementId. A homologação no Rhino 8 está pendente. O visualizador aceita GLBs de outras origens."
+    },
+    "privacy": {
+      "p1": "Os arquivos são processados no navegador. O histórico de projetos guarda somente metadados locais. As demonstrações são modelos sintéticos públicos."
+    },
+    "limits": {
+      "p1": "Medições sobre a malha GLB são aproximadas e têm proveniência indicada. Edição NURBS, análise estrutural e validação física de encaixes estão fora do escopo. Faltam verificações com tablet físico, Rhino 8 e o arquivo autorizado da Casa Gerassi."
+    },
+    "changelog": {
+      "latest": "Identidade AKG (Architecture, Knowledge & Geometry), seleção CAD Janela/Cruzamento, barra de precisão com snaps espaciais, Markup, Walk (livre e no piso com colisão), Apresentar e internacionalização completa (PT-BR, EN, FR).",
+      "v010_014": "Fundação interoperável com Rhino 3DM, OpenBIM IFC, SketchUp SKP, biblioteca de projetos processados e pacote experimental .akg.",
+      "v0912_0914": "Direção editorial, modos gráficos Mono, Blueprint, Dither e Clay e cubo de navegação 3D."
+    }
+  },
+  "footer": {
+    "note": "Especialidade GeoGen e pesquisa FAU-USP sobre a maquete desmontável da Casa Gerassi.",
+    "openViewer": "Abrir visualizador"
+  }
+}

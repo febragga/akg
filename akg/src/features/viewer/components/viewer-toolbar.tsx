@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { BoxSelect, ChevronUp, Footprints, MapPin, MousePointer2, Ruler } from "lucide-react";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import type { PrecisionMeasure } from "../../../lib/akg/interaction/precision";
 import type { MeasureKind } from "../../../lib/geogen/inspection/measurements";
 import { copy } from "../copy";
@@ -98,6 +99,8 @@ export function ViewerToolbar({
   onToggleExplode,
   onCommand,
 }: ViewerToolbarProps) {
+  const { messages } = useI18n();
+  const tb = messages.viewer.toolbar;
   const [measureMenuOpen, setMeasureMenuOpen] = useState(false);
   const precisionKind = useInteraction((s) => s.kind);
   const measureKind = useInspection((s) => s.kind);
@@ -122,30 +125,30 @@ export function ViewerToolbar({
         <div
           className="akg-selection-bar"
           role="toolbar"
-          aria-label="Operações da seleção ativa"
+          aria-label={tb.selectionBarAria}
         >
           <span className="akg-selection-bar__count gg-mono gg-tabular" role="status">
             {precisionCopy.selectionCount} {selectedCount}
           </span>
           <span className="akg-selection-bar__sep" role="separator" aria-orientation="vertical" />
-          <div className="akg-selection-bar__group" role="group" aria-label="Modificar seleção">
+          <div className="akg-selection-bar__group" role="group" aria-label={tb.modifySelectionAria}>
             {canBoxSelect && (
               <>
                 <button
                   type="button"
                   className="akg-sel-chip"
-                  title="Adicionar à seleção com retângulo"
+                  title={tb.addBoxTitle}
                   onClick={() => onBoxSelectWithOperation("add")}
                 >
-                  + Adicionar
+                  {tb.addBox}
                 </button>
                 <button
                   type="button"
                   className="akg-sel-chip"
-                  title="Remover da seleção com retângulo"
+                  title={tb.removeBoxTitle}
                   onClick={() => onBoxSelectWithOperation("remove")}
                 >
-                  − Remover
+                  {tb.removeBox}
                 </button>
               </>
             )}
@@ -155,7 +158,7 @@ export function ViewerToolbar({
               title={precisionCopy.invert}
               onClick={onInvertSelection}
             >
-              Inverter
+              {tb.invertShort}
             </button>
             <button
               type="button"
@@ -163,18 +166,18 @@ export function ViewerToolbar({
               title={precisionCopy.all}
               onClick={onSelectAllInView}
             >
-              Na vista
+              {tb.inViewShort}
             </button>
           </div>
           <span className="akg-selection-bar__sep" role="separator" aria-orientation="vertical" />
-          <div className="akg-selection-bar__group" role="group" aria-label="Visibilidade e enquadramento">
+          <div className="akg-selection-bar__group" role="group" aria-label={tb.visibilityFrameAria}>
             <button
               type="button"
               className="akg-sel-chip"
-              title="Enquadrar seleção (F)"
+              title={`${copy.frameSelected} (F)`}
               onClick={() => onCommand({ kind: "fit" })}
             >
-              Enquadrar
+              {copy.fit}
             </button>
             <button
               type="button"
@@ -182,7 +185,7 @@ export function ViewerToolbar({
               title={`${copy.isolateSelected} (I)`}
               onClick={onIsolateSelected}
             >
-              Isolar
+              {copy.isolateSelected}
             </button>
             <button
               type="button"
@@ -190,7 +193,7 @@ export function ViewerToolbar({
               title={`${copy.hideSelected} (H)`}
               onClick={onHideSelected}
             >
-              Ocultar
+              {copy.hideSelected}
             </button>
             <button
               type="button"
@@ -198,7 +201,7 @@ export function ViewerToolbar({
               title={`${copy.clearSelection} (Esc)`}
               onClick={onClearSelection}
             >
-              Limpar
+              {messages.common.actions.clear}
             </button>
           </div>
         </div>
@@ -210,8 +213,8 @@ export function ViewerToolbar({
   ) : undefined;
 
   const mainToolbar = (
-      <div className="gg-toolbar" role="toolbar" aria-label="Navegação e interação CAD 3D">
-        <div className="gg-toolbar__group" role="group" aria-label="Navegação">
+      <div className="gg-toolbar" role="toolbar" aria-label={tb.aria}>
+        <div className="gg-toolbar__group" role="group" aria-label={tb.groupNav}>
           <ActionTooltip label={copy.orbit} side="top">
             <button
               type="button"
@@ -240,10 +243,10 @@ export function ViewerToolbar({
             </button>
           </ActionTooltip>
 
-          {onWalk && <ActionTooltip label="Walk livre" side="top">
-            <button type="button" className="gg-tool-btn" disabled={disabled} aria-label="Walk livre" onClick={onWalk}>
+          {onWalk && <ActionTooltip label={messages.navigation.walk.freeTitle} side="top">
+            <button type="button" className="gg-tool-btn" disabled={disabled} aria-label={messages.navigation.walk.freeTitle} onClick={onWalk}>
               <Footprints size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span className="gg-tool-btn__label gg-hide-md">Walk</span>
+              <span className="gg-tool-btn__label gg-hide-md">{messages.navigation.walk.buttonLabel}</span>
             </button>
           </ActionTooltip>}
           <ActionTooltip label={copy.closer} side="top">
@@ -300,7 +303,7 @@ export function ViewerToolbar({
 
         <span className="gg-toolbar__sep" role="separator" aria-orientation="vertical" />
 
-        <div className="gg-toolbar__group" role="group" aria-label="Seleção">
+        <div className="gg-toolbar__group" role="group" aria-label={tb.groupSelect}>
           <ActionTooltip label={v06.selection} side="top">
             <button
               type="button"
@@ -326,7 +329,7 @@ export function ViewerToolbar({
                 onClick={() => onSelectTool(activeTool === "box" ? "selection" : "box")}
               >
                 <BoxSelect size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span className="gg-tool-btn__label">Retangular</span>
+                <span className="gg-tool-btn__label">{tb.boxShort}</span>
               </button>
             </ActionTooltip>
           )}
@@ -348,7 +351,7 @@ export function ViewerToolbar({
         {(hasSelection || hasVisibilityOverrides) && (
           <>
             <span className="gg-toolbar__sep" role="separator" aria-orientation="vertical" />
-            <div className="gg-toolbar__group" role="group" aria-label="Visibilidade">
+            <div className="gg-toolbar__group" role="group" aria-label={tb.groupVisibility}>
               {hasSelection && (
                 <>
                   <ActionTooltip label={copy.hideSelected} shortcut="H" side="top">
@@ -414,7 +417,7 @@ export function ViewerToolbar({
         {canMeasure && onToggleMeasure && (
           <>
             <span className="gg-toolbar__sep" role="separator" aria-orientation="vertical" />
-            <div className="gg-toolbar__group akg-measure-split" role="group" aria-label="Medição e precisão">
+            <div className="gg-toolbar__group akg-measure-split" role="group" aria-label={tb.groupMeasure}>
               <ActionTooltip label={precisionCopy.measure} side="top">
                 <button
                   type="button"
@@ -432,17 +435,17 @@ export function ViewerToolbar({
                 <Popover.Trigger
                   className="gg-tool-btn gg-tool-btn--caret"
                   disabled={disabled}
-                  aria-label="Escolher modo de medição"
-                  title="Escolher modo de medição"
+                  aria-label={tb.chooseMeasureMode}
+                  title={tb.chooseMeasureMode}
                 >
                   <ChevronUp size={13} strokeWidth={2} aria-hidden="true" />
                 </Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Positioner side="top" align="center" sideOffset={10} className="gg-v05-positioner">
-                    <Popover.Popup className="akg-measure-popover" aria-label="Modos de medição rápida">
+                    <Popover.Popup className="akg-measure-popover" aria-label={tb.quickMeasureAria}>
                       {canPrecisionMeasure && (
                         <div className="akg-measure-popover__group">
-                          <span className="akg-measure-popover__heading">Precisão</span>
+                          <span className="akg-measure-popover__heading">{tb.precisionHeading}</span>
                           {(["point-point", "point-edge", "point-surface", "clearance", "angle"] as PrecisionMeasure[]).map((m) => (
                             <button
                               key={m}
@@ -463,7 +466,7 @@ export function ViewerToolbar({
                       )}
                       {canConventionalMeasure && (
                         <div className="akg-measure-popover__group">
-                          <span className="akg-measure-popover__heading">Convencional</span>
+                          <span className="akg-measure-popover__heading">{tb.conventionalHeading}</span>
                           {(["distance", "delta", "point"] as MeasureKind[]).map((kind) => (
                             <button
                               key={kind}
@@ -489,18 +492,18 @@ export function ViewerToolbar({
           </>
         )}
 
-        {onMarkup && <ActionTooltip label="Anotações" side="top">
-          <button type="button" className="gg-tool-btn" disabled={disabled} aria-label="Anotações"
+        {onMarkup && <ActionTooltip label={tb.markups} side="top">
+          <button type="button" className="gg-tool-btn" disabled={disabled} aria-label={tb.markups}
             aria-expanded={Boolean(markupOpen)} onClick={onMarkup}>
             <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
-            <span className="gg-tool-btn__label gg-hide-md">Anotações</span>
+            <span className="gg-tool-btn__label gg-hide-md">{tb.markups}</span>
           </button>
         </ActionTooltip>}
 
         {onToggleExplode && (
           <>
             <span className="gg-toolbar__sep" role="separator" aria-orientation="vertical" />
-            <div className="gg-toolbar__group" role="group" aria-label="GeoGen · Vista explodida">
+            <div className="gg-toolbar__group" role="group" aria-label={tb.groupGeoGen}>
               <ActionTooltip label={copy.explodeTitle} shortcut="E" side="top">
                 <button
                   type="button"

@@ -11,6 +11,8 @@ import {
   Move,
   Search,
 } from "lucide-react";
+import { LOCALE_META } from "../../../lib/akg/i18n/config";
+import { useI18n } from "../../../lib/akg/i18n/provider";
 import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
 import { resolveSpatialReference } from "../../../lib/akg/spatial-reference";
 import {
@@ -27,33 +29,6 @@ import { useInspection } from "../state/inspection-store";
 import { frameSpatialPoints } from "../state/toolkit-views";
 import { EditableTransfer } from "./editable-transfer";
 import { CloseIcon, EyeIcon, EyeOffIcon, TrashIcon } from "./icons";
-
-const typeLabels: Record<MarkupType, string> = {
-  point: "Ponto",
-  leader: "Linha de chamada",
-  arrow: "Seta",
-  review: "Revisão",
-};
-
-const shortTypeLabels: Record<MarkupType, string> = {
-  point: "Ponto",
-  leader: "Chamada",
-  arrow: "Seta",
-  review: "Revisão",
-};
-
-const statusLabels: Record<ReviewStatus, string> = {
-  open: "Aberto",
-  review: "Em revisão",
-  resolved: "Resolvido",
-};
-
-const colorLabels: Record<MarkupColor, string> = {
-  "#1685c4": "Azul",
-  "#a95612": "Âmbar",
-  "#38785b": "Verde",
-  "#944787": "Violeta",
-};
 
 interface MarkupToolUiState {
   type: MarkupType;
@@ -99,6 +74,8 @@ function TypeIcon({ type, size = 13 }: { type: MarkupType; size?: number }) {
 }
 
 export function MarkupCreationBar({ onClose }: { onClose: () => void }) {
+  const { messages } = useI18n();
+  const mk = messages.viewer.markup;
   const type = useMarkupToolUi((s) => s.type);
   const free = useMarkupToolUi((s) => s.free);
   const setType = useMarkupToolUi((s) => s.setType);
@@ -107,15 +84,15 @@ export function MarkupCreationBar({ onClose }: { onClose: () => void }) {
 
   const placementHint = draft
     ? draft.free
-      ? "Clique no plano do alvo da câmera."
+      ? mk.hintFree
       : draft.anchors.length
-        ? "Clique no 2º ponto para finalizar."
-        : "Clique em uma geometria do modelo (OSNAP ativo)."
+        ? mk.hintSecond
+        : mk.hintGeometry
     : null;
 
   return (
-    <div className="akg-markup-bar" role="toolbar" aria-label="Criação de anotações">
-      <div className="akg-markup-bar__types" role="group" aria-label="Tipo de anotação">
+    <div className="akg-markup-bar" role="toolbar" aria-label={mk.barAria}>
+      <div className="akg-markup-bar__types" role="group" aria-label={mk.typeGroupAria}>
         {markupTypes.map((key) => (
           <button
             key={key}
@@ -128,7 +105,7 @@ export function MarkupCreationBar({ onClose }: { onClose: () => void }) {
             }}
           >
             <TypeIcon type={key} size={13} />
-            <span>{shortTypeLabels[key]}</span>
+            <span>{mk.shortTypes[key]}</span>
           </button>
         ))}
       </div>
@@ -139,21 +116,23 @@ export function MarkupCreationBar({ onClose }: { onClose: () => void }) {
         type="button"
         className="akg-osnap-btn"
         aria-pressed={free}
-        title="Permitir ancorar sem vínculo geométrico estrito"
+        title={mk.freeAnchorTitle}
         onClick={() => {
           const next = !free;
           setFree(next);
           if (draft) useEditable.setState({ draft: { ...draft, free: next } });
         }}
       >
-        <span>Âncora livre</span>
+        <span>{mk.freeAnchor}</span>
       </button>
 
       {draft ? (
         <>
-          <span className="akg-markup-bar__hint" role="status">{placementHint}</span>
+          <span className="akg-markup-bar__hint" role="status">
+            {placementHint}
+          </span>
           <button type="button" className="gg-btn gg-btn--ghost gg-btn--xs" onClick={cancelPlacement}>
-            Cancelar
+            {messages.common.actions.cancel}
           </button>
         </>
       ) : (
@@ -163,14 +142,14 @@ export function MarkupCreationBar({ onClose }: { onClose: () => void }) {
           onClick={() => startPlacement(type, free)}
         >
           <Crosshair size={13} strokeWidth={1.8} aria-hidden="true" />
-          <span>Posicionar</span>
+          <span>{mk.placeShort}</span>
         </button>
       )}
 
       <button
         type="button"
         className="gg-btn gg-btn--ghost gg-btn--icon-sm"
-        aria-label="Sair de anotações"
+        aria-label={mk.exitMarkup}
         onClick={onClose}
       >
         <CloseIcon size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -192,6 +171,9 @@ function MarkupEditor({
   free: boolean;
   onClearSelection: () => void;
 }) {
+  const { messages, t } = useI18n();
+  const mk = messages.viewer.markup;
+  const actions = messages.common.actions;
   const [title, setTitle] = useState(markup.title);
   const [description, setDescription] = useState(markup.description);
   const [status, setStatus] = useState<ReviewStatus>(markup.status);
@@ -207,21 +189,21 @@ function MarkupEditor({
     }));
 
   return (
-    <section className="akg-markup-detail" aria-label={`Detalhes da anotação ${index}`}>
+    <section className="akg-markup-detail" aria-label={t("viewer.markup.detailAria", { index })}>
       <div className="akg-markup-detail__head">
         <div className="akg-markup-detail__title-row">
           <span className="akg-markup-pin-badge gg-mono" style={{ background: color }}>
             {index}
           </span>
-          <span className="akg-markup-detail__kind">{typeLabels[markup.type]}</span>
+          <span className="akg-markup-detail__kind">{mk.types[markup.type]}</span>
           <span className={`akg-review-badge akg-review-badge--${markup.status}`}>
-            {statusLabels[markup.status]}
+            {mk.statuses[markup.status]}
           </span>
         </div>
         <button
           type="button"
           className="gg-btn gg-btn--ghost gg-btn--icon-sm"
-          aria-label="Fechar detalhes da anotação"
+          aria-label={mk.closeDetailAria}
           onClick={onClearSelection}
         >
           <CloseIcon size={13} strokeWidth={1.8} aria-hidden="true" />
@@ -236,7 +218,7 @@ function MarkupEditor({
         }}
       >
         <label className="akg-field">
-          <span>Título da anotação</span>
+          <span>{mk.titleLabel}</span>
           <input
             value={title}
             maxLength={120}
@@ -246,21 +228,21 @@ function MarkupEditor({
         </label>
 
         <label className="akg-field">
-          <span>Descrição</span>
+          <span>{mk.descriptionLabel}</span>
           <textarea
             rows={2}
             value={description}
             maxLength={4000}
-            placeholder="Nota de revisão arquitetônica…"
+            placeholder={mk.descriptionPlaceholder}
             onChange={(event) => setDescription(event.currentTarget.value)}
           />
         </label>
 
         <div className="akg-markup-form__row">
           <label className="akg-field">
-            <span>Estado da revisão</span>
+            <span>{mk.statusLabel}</span>
             <select
-              aria-label="Estado da revisão"
+              aria-label={mk.statusLabel}
               value={status}
               onChange={(event) => {
                 const next = event.currentTarget.value as ReviewStatus;
@@ -269,22 +251,24 @@ function MarkupEditor({
               }}
             >
               {reviewStatuses.map((key) => (
-                <option key={key} value={key}>{statusLabels[key]}</option>
+                <option key={key} value={key}>
+                  {mk.statuses[key]}
+                </option>
               ))}
             </select>
           </label>
 
           <div className="akg-field">
-            <span>Cor</span>
-            <div className="akg-swatch-row" role="group" aria-label="Cor da anotação">
+            <span>{mk.colorLabel}</span>
+            <div className="akg-swatch-row" role="group" aria-label={mk.colorGroupAria}>
               {markupColors.map((hex) => (
                 <button
                   key={hex}
                   type="button"
                   className="akg-swatch"
                   style={{ background: hex }}
-                  aria-label={colorLabels[hex]}
-                  title={colorLabels[hex]}
+                  aria-label={mk.colors[hex]}
+                  title={mk.colors[hex]}
                   aria-pressed={color === hex}
                   onClick={() => {
                     setColor(hex);
@@ -297,7 +281,7 @@ function MarkupEditor({
         </div>
 
         <button type="submit" className="gg-btn gg-btn--primary gg-btn--xs">
-          Salvar anotação
+          {mk.saveBtn}
         </button>
       </form>
 
@@ -308,15 +292,19 @@ function MarkupEditor({
           onClick={() => frameMarkup(markup, model)}
         >
           <Crosshair size={12} strokeWidth={1.8} aria-hidden="true" />
-          <span>Focar</span>
+          <span>{mk.frameShort}</span>
         </button>
         <button
           type="button"
           className="gg-btn gg-btn--secondary gg-btn--xs"
           onClick={() => patch({ visible: !markup.visible })}
         >
-          {markup.visible ? <EyeOffIcon size={12} strokeWidth={1.8} aria-hidden="true" /> : <EyeIcon size={12} strokeWidth={1.8} aria-hidden="true" />}
-          <span>{markup.visible ? "Ocultar" : "Mostrar"}</span>
+          {markup.visible ? (
+            <EyeOffIcon size={12} strokeWidth={1.8} aria-hidden="true" />
+          ) : (
+            <EyeIcon size={12} strokeWidth={1.8} aria-hidden="true" />
+          )}
+          <span>{markup.visible ? actions.hide : actions.show}</span>
         </button>
         <button
           type="button"
@@ -324,18 +312,21 @@ function MarkupEditor({
           onClick={() => startPlacement(markup.type, free, markup)}
         >
           <Move size={12} strokeWidth={1.8} aria-hidden="true" />
-          <span>Reposicionar</span>
+          <span>{mk.reposition}</span>
         </button>
         <button
           type="button"
           className="gg-btn gg-btn--ghost gg-btn--xs akg-btn-danger"
           onClick={() => {
-            change((doc) => ({ ...doc, markups: doc.markups.filter((item) => item.id !== markup.id) }));
+            change((doc) => ({
+              ...doc,
+              markups: doc.markups.filter((item) => item.id !== markup.id),
+            }));
             useEditable.setState({ selected: null });
           }}
         >
           <TrashIcon size={12} strokeWidth={1.8} aria-hidden="true" />
-          <span>Excluir</span>
+          <span>{actions.remove}</span>
         </button>
       </div>
     </section>
@@ -343,6 +334,11 @@ function MarkupEditor({
 }
 
 export function MarkupPanel({ model, close }: { model: ImportedScene; close: () => void }) {
+  const { locale, messages, t } = useI18n();
+  const mk = messages.viewer.markup;
+  const actions = messages.common.actions;
+  const bcp47 = LOCALE_META[locale].bcp47;
+
   const markups = useEditable((state) => state.project?.markups ?? noMarkups);
   const previous = useEditable((state) => state.previous);
   const selected = useEditable((state) => state.selected);
@@ -363,9 +359,9 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
     if (filter === "hidden" && item.visible) return false;
     if (filter !== "all" && filter !== "hidden" && item.status !== filter) return false;
     if (query.trim()) {
-      const q = query.trim().toLocaleLowerCase("pt-BR");
-      return (item.title + " " + item.description + " " + statusLabels[item.status])
-        .toLocaleLowerCase("pt-BR")
+      const q = query.trim().toLocaleLowerCase(bcp47);
+      return (item.title + " " + item.description + " " + mk.statuses[item.status])
+        .toLocaleLowerCase(bcp47)
         .includes(q);
     }
     return true;
@@ -374,25 +370,27 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
   const change = useEditable((state) => state.change);
 
   return (
-    <section className="akg-inspector-pane akg-toolkit-panel" aria-label="Anotações no modelo">
+    <section className="akg-inspector-pane akg-toolkit-panel" aria-label={mk.regionAria}>
       <div className="akg-inspector-section akg-inspector-section--create">
         <div className="akg-inspector-head">
-          <h2>Nova anotação</h2>
+          <h2>{mk.newHeading}</h2>
           <button type="button" className="gg-btn gg-btn--ghost gg-btn--xs" onClick={close}>
-            Fechar
+            {actions.close}
           </button>
         </div>
 
         <div className="akg-markup-create-grid">
           <label className="akg-field">
-            <span>Tipo</span>
+            <span>{mk.typeLabel}</span>
             <select
-              aria-label="Tipo"
+              aria-label={mk.typeLabel}
               value={type}
               onChange={(event) => setType(event.currentTarget.value as MarkupType)}
             >
               {markupTypes.map((key) => (
-                <option key={key} value={key}>{typeLabels[key]}</option>
+                <option key={key} value={key}>
+                  {mk.types[key]}
+                </option>
               ))}
             </select>
           </label>
@@ -406,7 +404,7 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
                 if (draft) useEditable.setState({ draft: { ...draft, free: value } });
               }}
             />
-            <span>Âncora livre</span>
+            <span>{mk.freeAnchor}</span>
           </label>
         </div>
 
@@ -418,11 +416,11 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
             onClick={() => startPlacement(type, free)}
           >
             <Crosshair size={13} strokeWidth={1.8} aria-hidden="true" />
-            <span>Posicionar anotação</span>
+            <span>{mk.placeBtn}</span>
           </button>
           {draft && (
             <button type="button" className="gg-btn gg-btn--ghost gg-btn--xs" onClick={cancelPlacement}>
-              Cancelar posicionamento
+              {mk.cancelPlacement}
             </button>
           )}
         </div>
@@ -430,18 +428,22 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
         {draft && (
           <p className="akg-inline-hint" role="status">
             {draft.free
-              ? "Indique um ponto no plano do alvo da câmera."
+              ? mk.panelHintFree
               : draft.anchors.length
-                ? "Indique o segundo ponto."
-                : "Indique o ponto na geometria."}
+                ? mk.panelHintSecond
+                : mk.panelHintGeometry}
           </p>
         )}
-        {issue && <p className="akg-inline-alert" role="status">{issue}</p>}
+        {issue && (
+          <p className="akg-inline-alert" role="status">
+            {issue}
+          </p>
+        )}
       </div>
 
       <div className="akg-inspector-section">
         <div className="akg-inspector-head">
-          <h3>Registros ({markups.length})</h3>
+          <h3>{t("viewer.markup.recordsHeading", { count: markups.length })}</h3>
         </div>
 
         {markups.length > 0 && (
@@ -450,21 +452,21 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
               <Search size={13} strokeWidth={1.75} className="akg-search-box__icon" aria-hidden="true" />
               <input
                 type="search"
-                aria-label="Filtrar anotações"
-                placeholder="Buscar título ou nota…"
+                aria-label={mk.searchAria}
+                placeholder={mk.searchPlaceholder}
                 value={query}
                 onChange={(event) => setQuery(event.currentTarget.value)}
               />
             </div>
 
-            <div className="akg-filter-pills" role="group" aria-label="Filtrar por estado">
+            <div className="akg-filter-pills" role="group" aria-label={mk.statusFilterAria}>
               {(
                 [
-                  ["all", "Todas"],
-                  ["open", "Aberto"],
-                  ["review", "Revisão"],
-                  ["resolved", "Resolvido"],
-                  ["hidden", "Ocultas"],
+                  ["all", mk.filterAll],
+                  ["open", mk.statuses.open],
+                  ["review", mk.filterReviewShort],
+                  ["resolved", mk.statuses.resolved],
+                  ["hidden", mk.filterHidden],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -482,18 +484,19 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
         )}
 
         {markups.length === 0 ? (
-          <p className="akg-empty-hint">
-            Nenhuma anotação criada. Escolha um tipo acima e clique em <strong>Posicionar anotação</strong>.
-          </p>
+          <p className="akg-empty-hint">{mk.emptyHint}</p>
         ) : filtered.length === 0 ? (
-          <p className="akg-empty-hint">Nenhuma anotação corresponde ao filtro.</p>
+          <p className="akg-empty-hint">{mk.noMatch}</p>
         ) : (
           <ul className="akg-markup-list">
             {filtered.map((item) => {
               const displayIdx = markups.indexOf(item) + 1;
               const isSelected = item.id === selected;
               return (
-                <li key={item.id} className={`akg-markup-item ${isSelected ? "akg-markup-item--selected" : ""}`}>
+                <li
+                  key={item.id}
+                  className={`akg-markup-item ${isSelected ? "akg-markup-item--selected" : ""}`}
+                >
                   <button
                     type="button"
                     className="akg-markup-item__main"
@@ -513,11 +516,11 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
                       <span className="akg-markup-item__title">{item.title}</span>
                       <span className="akg-markup-item__meta">
                         <TypeIcon type={item.type} size={11} />
-                        <span>{shortTypeLabels[item.type]}</span>
+                        <span>{mk.shortTypes[item.type]}</span>
                         <span className={`akg-review-badge akg-review-badge--${item.status}`}>
-                          {statusLabels[item.status]}
+                          {mk.statuses[item.status]}
                         </span>
-                        {!item.visible && <span className="akg-muted-tag">Oculta</span>}
+                        {!item.visible && <span className="akg-muted-tag">{mk.hiddenTag}</span>}
                       </span>
                     </span>
                   </button>
@@ -525,8 +528,8 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
                     <button
                       type="button"
                       className="gg-btn gg-btn--ghost gg-btn--icon-sm"
-                      aria-label={`Focar #${displayIdx}`}
-                      title="Focar no modelo"
+                      aria-label={`${mk.frameShort} #${displayIdx}`}
+                      title={mk.frameTooltip}
                       onClick={() => {
                         useEditable.setState({ selected: item.id });
                         frameMarkup(item, model);
@@ -537,18 +540,24 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
                     <button
                       type="button"
                       className="gg-btn gg-btn--ghost gg-btn--icon-sm"
-                      aria-label={item.visible ? `Ocultar #${displayIdx}` : `Mostrar #${displayIdx}`}
-                      title={item.visible ? "Ocultar" : "Mostrar"}
+                      aria-label={`${item.visible ? actions.hide : actions.show} #${displayIdx}`}
+                      title={item.visible ? actions.hide : actions.show}
                       onClick={() =>
                         change((doc) => ({
                           ...doc,
                           markups: doc.markups.map((m) =>
-                            m.id === item.id ? { ...m, visible: !m.visible, updatedAt: new Date().toISOString() } : m
+                            m.id === item.id
+                              ? { ...m, visible: !m.visible, updatedAt: new Date().toISOString() }
+                              : m
                           ),
                         }))
                       }
                     >
-                      {item.visible ? <EyeIcon size={13} strokeWidth={1.75} aria-hidden="true" /> : <EyeOffIcon size={13} strokeWidth={1.75} aria-hidden="true" />}
+                      {item.visible ? (
+                        <EyeIcon size={13} strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <EyeOffIcon size={13} strokeWidth={1.75} aria-hidden="true" />
+                      )}
                     </button>
                   </div>
                 </li>
@@ -571,7 +580,7 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
 
       {previous.length > 0 && (
         <details className="akg-inspector-disclosure">
-          <summary>Revisão anterior ({previous.length})</summary>
+          <summary>{t("viewer.markup.previousRevision", { count: previous.length })}</summary>
           <ul className="akg-markup-list">
             {previous.map((item) => (
               <li key={item.id} className="akg-markup-item">
@@ -581,7 +590,7 @@ export function MarkupPanel({ model, close }: { model: ImportedScene; close: () 
                   onClick={() => startPlacement(item.type, free, item)}
                 >
                   <span className="akg-markup-item__title">{item.title}</span>
-                  <span className="akg-markup-item__meta">Reassociar nesta revisão</span>
+                  <span className="akg-markup-item__meta">{mk.reassociate}</span>
                 </button>
               </li>
             ))}

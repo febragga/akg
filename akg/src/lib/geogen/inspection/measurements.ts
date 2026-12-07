@@ -1,4 +1,5 @@
 import { Matrix4, Vector3, type InstancedMesh, type Mesh, type Object3D } from "three";
+import { formatLocalizedDecimal, getLocale } from "../../akg/i18n/index.ts";
 import type { ComponentRecord, ManifestV1 } from "../domain/model.ts";
 import { toCad, type Point3 } from "./sections.ts";
 
@@ -122,7 +123,8 @@ export function compareRestBounds(component: ComponentRecord) {
 export const unitsPerMeter = { mm: 1000, cm: 100, m: 1 };
 
 export function formatMeasurement(valueM: number | Point3, unit: keyof typeof unitsPerMeter) {
-  const formatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: unit === "m" ? 4 : 2 });
-  const scalar = (value: number) => formatter.format(value * unitsPerMeter[unit]);
+  const locale = getLocale();
+  const maxDigits = unit === "m" ? 4 : 2;
+  const scalar = (value: number) => formatLocalizedDecimal(value * unitsPerMeter[unit], locale, maxDigits);
   return (Array.isArray(valueM) ? valueM.map(scalar).join(" / ") : scalar(valueM)) + " " + unit;
 }

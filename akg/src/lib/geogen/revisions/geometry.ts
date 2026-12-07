@@ -103,7 +103,8 @@ export function compareShape(a: Occurrence, b: Occurrence, toleranceM: number): 
   return "mesh-different";
 }
 
-const metricCache = new WeakMap<Occurrence, ReturnType<typeof calculateMeshMetrics>>();
+type MeshMeasurement = Pick<Occurrence, "parts" | "rest">;
+const metricCache = new WeakMap<MeshMeasurement, ReturnType<typeof calculateMeshMetrics>>();
 function measurePart(geometry: BufferGeometry, matrix: Matrix4) {
   const list = faces(geometry);
   const origin = list[0]?.[0].clone().applyMatrix4(matrix) ?? new Vector3();
@@ -134,7 +135,7 @@ function measurePart(geometry: BufferGeometry, matrix: Matrix4) {
 
 const partMetrics = new WeakMap<BufferGeometry, Map<string, ReturnType<typeof measurePart>>>();
 
-function calculateMeshMetrics(item: Occurrence) {
+function calculateMeshMetrics(item: MeshMeasurement) {
   let areaM2 = 0, volumeM3 = 0, closed = item.parts.length > 0;
   for (const part of item.parts) {
     // Translation does not affect area or volume.
@@ -155,7 +156,7 @@ function calculateMeshMetrics(item: Occurrence) {
     volumeExclusion: item.parts.length ? "open-or-invalid-mesh" : "missing-geometry" };
 }
 
-export function meshMetrics(item: Occurrence) {
+export function meshMetrics(item: MeshMeasurement) {
   let metrics = metricCache.get(item);
   if (!metrics) {
     metrics = calculateMeshMetrics(item);

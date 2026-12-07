@@ -58,3 +58,8 @@ Web-ifc monta placements e devolve transformações em metros, com eixo Y para c
 O limite de fonte é 100 MiB. A extração verifica até 600 mil linhas STEP, 150 mil entidades, 360 mil relações, 180 mil propriedades ou ocorrências gráficas e os limites compartilhados de buffers e triângulos. Distribuição encerra Worker em erro, deadline ou cancelamento. O kernel pode alocar antes dessas verificações. Cada Worker recebe a fonte transferida, abre uma vez e libera o modelo no fim. As estimativas de geometria e metadados excluem memória interna do navegador, driver e picos do kernel.
 
 Os seis schemas internos de documentos GeoGen são compilados com Ajv standalone antes do build. A validação de manifesto usa os mesmos schemas e opções. A organização versionada dos assets prepara cache de shell e de Workers. A aplicação pode ser servida por uma origem local e o novo Worker ainda depende de conseguir carregar o seu runtime. Recarga fria offline e Android WebView aguardam a etapa de plataforma. [Ajv standalone](https://ajv.js.org/standalone.html)
+
+
+## Evolução da camada semântica
+
+A [IFC Knowledge Engine](../IFC_KNOWLEDGE_ENGINE.md) amplia as relações, a proveniência e o consumo de ModelData pelo workspace BIM. Os limites e os resultados históricos deste documento se referem à V0.12.

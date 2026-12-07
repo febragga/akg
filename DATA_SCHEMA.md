@@ -18,6 +18,14 @@ O contrato de intercâmbio GeoGen v1.0.0 permanece aplicável à dupla GLB + man
 
 `SourceAsset` registra formato, schema, unidades, origem, eixo, hash e, quando conhecido, transformação reversível fonte → espaço do modelo. O renderer já recebe GLB/glTF em metros, com Y para cima. Dados de fabricação e inspeção continuam usando as regras dos contratos existentes. A projeção em memória não introduz um formato persistente de importação ou uma migração de arquivo. [Arquitetura e decisões](docs/v010/ADR.md)
 
+### Extensões semânticas IFC
+
+As tabelas IFC da representação processada preservam relações direcionadas com Express ID e classe de origem. Podem incluir diagnósticos de relações incompletas, estado do valor declarado, referência STEP de unidade, fator SI, offset e origem da unidade. A leitura aceita caches anteriores sem esses campos. O formato GeoGen v1.0.0 segue com seu contrato de intercâmbio. A exportação JSON da tabela BIM usa a versão 1, com escopo, schema, identidade, campos canônicos, valores e proveniência. [IFC Knowledge Engine](docs/IFC_KNOWLEDGE_ENGINE.md)
+
+### Sessão de coordenação
+
+O JSON local de colisões usa a versão 2. Preserva escopo, revisão, referencial em metros, regra, pares não ordenados, evidências, diagnósticos, tempos e histórico de acompanhamento. Campos ausentes representam métricas indisponíveis. A caixa candidata não é uma representação do volume de interseção. CSV usa códigos canônicos e distância em metros. [Clash Detection Engine](docs/CLASH_DETECTION_ENGINE.md)
+
 ## 1. Objetivo e transporte
 
 Usar GLB (glTF 2.0) para malhas, materiais e transforms de repouso; JSON UTF-8 para informações semânticas e ações de apresentação. O GLB é uma representação tessellada, não o sólido NURBS original. No MVP o usuário seleciona os dois arquivos localmente; GLB sem JSON é aceito em modo básico, com propriedades e montagem avançada desabilitadas. Não adivinhar dados ausentes.

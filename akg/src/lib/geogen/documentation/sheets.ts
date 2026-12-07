@@ -1,3 +1,4 @@
+import { formatLocalizedNumber, getLocale } from "../../akg/i18n/index.ts";
 import { componentLabel } from "../domain/component-identity.ts";
 import type { AssemblyTimeline } from "../assembly/timeline.ts";
 import type { Measurement } from "../inspection/measurements.ts";
@@ -8,7 +9,7 @@ import type { CatalogEntry, CatalogItem } from "./catalog.ts";
 import { calloutText, type Callout } from "./callouts.ts";
 import type { SheetSettings } from "./document.ts";
 
-const number = new Intl.NumberFormat("pt-BR", { maximumSignificantDigits: 7 }).format;
+const number = (value: number) => formatLocalizedNumber(value, getLocale(), { maximumSignificantDigits: 7 });
 export interface SheetLine { label: string; value: string; provenance?: string }
 export interface SheetPage {
   title: string; subtitle: string; project: string; prototype: string | null; revision: string | null;
