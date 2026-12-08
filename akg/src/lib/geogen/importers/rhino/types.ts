@@ -6,7 +6,7 @@ export interface RhinoLayer {
   color: string; visible: boolean; locked: boolean; material: number;
 }
 export interface RhinoGroup { id: string; index: number; name: string }
-export interface RhinoDefinition { id: string; name: string; members: string[] }
+export interface RhinoDefinition { id: string; name: string; members: string[]; description?: string; visualArq?: boolean }
 export interface RhinoTexture { name: string; bytes: Uint8Array<ArrayBuffer>; width: number; height: number; mime: string }
 export interface RhinoTextureSlot {
   asset: number;
@@ -16,6 +16,7 @@ export interface RhinoTextureSlot {
   offset: [number, number];
   rotationRad: number;
   invertAlpha?: boolean;
+  projection?: "uv" | "wcs" | "wcs-box";
 }
 export interface RhinoMaterial {
   id: string; index: number; name: string; color: string; opacity: number; roughness: number;
@@ -44,7 +45,7 @@ export interface RhinoObject {
   objectColor: string; colorSource: "layer" | "object" | "material" | "parent";
   materialIndex: number; materialSource: "layer" | "object" | "parent";
   userText: [string, string][]; geometryText: [string, string][];
-  pieces: number[]; issue?: RhinoIssueCode;
+  pieces: number[]; issue?: RhinoIssueCode; visualArq?: boolean;
   instance?: { definition: string; matrix: Matrix4 };
 }
 export interface RhinoView {

@@ -29,39 +29,359 @@ const parametricType: Record<string, CadGeometryType> = {
   Mesh: "mesh", Brep: "brep", Extrusion: "extrusion", SubD: "subd", InstanceReference: "blockInstance",
 };
 
-function hasUsableUv(uv: Float32Array | undefined): boolean {
-  if (!uv || uv.length < 4) return false;
-  const u0 = uv[0], v0 = uv[1];
-  for (let i = 2; i + 1 < uv.length; i += 2) {
-    if (Math.abs(uv[i] - u0) > 1e-5 || Math.abs(uv[i + 1] - v0) > 1e-5) return true;
-  }
-  return false;
+const IDENTITY_MATRIX = new ThreeMatrix();
+
+function isIdentityMatrix(m: ThreeMatrix): boolean {
+  const e = m.elements;
+  return e[0] === 1 && e[1] === 0 && e[2] === 0 && e[3] === 0 &&
+    e[4] === 0 && e[5] === 1 && e[6] === 0 && e[7] === 0 &&
+    e[8] === 0 && e[9] === 0 && e[10] === 1 && e[11] === 0 &&
+    e[12] === 0 && e[13] === 0 && e[14] === 0 && e[15] === 1;
 }
 
-function buildBoxUv(resource: RhinoResource, normal: BufferAttribute | undefined, scale: number): Float32Array {
+function matrixNonUniformScaleRatio(m: ThreeMatrix): number {
+  const e = m.elements;
+  const sx = Math.hypot(e[0], e[1], e[2]);
+  const sy = Math.hypot(e[4], e[5], e[6]);
+  const sz = Math.hypot(e[8], e[9], e[10]);
+  const min = Math.min(sx, sy, sz);
+  const max = Math.max(sx, sy, sz);
+  return min > 1e-9 ? max / min : 1;
+}
+
+function materialTextureMode(material: RhinoMaterial | undefined): "none" | "uv" | "wcs" {
+  if (!material) return "none";
+  const slots = [material.map, material.bumpMap, material.roughnessMap, material.metalnessMap, material.alphaMap, material.emissiveMap];
+  let hasAny = Boolean(material.texture);
+  for (const slot of slots) {
+    if (!slot) continue;
+    hasAny = true;
+    if (slot.projection === "wcs" || slot.projection === "wcs-box") return "wcs";
+  }
+  return hasAny ? "uv" : "none";
+}
+
+interface UvMetrics {
+  missingOrDegenerate: boolean;
+  totalArea3d: number;
+  degenerateArea3d: number;
+  vaDistortedArea3d: number;
+  scaleDistortedArea3d: number;
+  extremeDistortedArea3d: number;
+  severeDistortedArea3d: number;
+  densities: { area: number; value: number }[];
+}
+
+function measurePieceUv(resource: RhinoResource, nativeWorld: ThreeMatrix): UvMetrics {
+  const result: UvMetrics = {
+    missingOrDegenerate: false,
+    totalArea3d: 0,
+    degenerateArea3d: 0,
+    vaDistortedArea3d: 0,
+    scaleDistortedArea3d: 0,
+    extremeDistortedArea3d: 0,
+    severeDistortedArea3d: 0,
+    densities: [],
+  };
+  const uv = resource.uv;
+  if (!uv || uv.length < 6) { result.missingOrDegenerate = true; return result; }
+  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+  for (let i = 0; i + 1 < uv.length; i += 2) {
+    const u = uv[i], v = uv[i + 1];
+    if (!Number.isFinite(u) || !Number.isFinite(v)) { result.missingOrDegenerate = true; return result; }
+    if (u < minU) minU = u;
+    if (u > maxU) maxU = u;
+    if (v < minV) minV = v;
+    if (v > maxV) maxV = v;
+  }
+  if (maxU - minU < 1e-5 || maxV - minV < 1e-5) { result.missingOrDegenerate = true; return result; }
+
+  const index = resource.index;
   const pos = resource.position;
+  if (!index || index.length < 3) return result;
   const [px, py, pz] = resource.pivot;
-  const count = pos.length / 3;
-  const uv = new Float32Array(count * 2);
-  for (let i = 0; i < count; i++) {
-    const x = (pos[i * 3] + px) * scale;
-    const y = (pos[i * 3 + 1] + py) * scale;
-    const z = (pos[i * 3 + 2] + pz) * scale;
-    const nx = normal ? Math.abs(normal.getX(i)) : 0;
-    const ny = normal ? Math.abs(normal.getY(i)) : 0;
-    const nz = normal ? Math.abs(normal.getZ(i)) : 1;
-    if (nz >= nx && nz >= ny) {
-      uv[i * 2] = x;
-      uv[i * 2 + 1] = y;
-    } else if (nx >= ny) {
-      uv[i * 2] = y;
-      uv[i * 2 + 1] = z;
-    } else {
-      uv[i * 2] = x;
-      uv[i * 2 + 1] = z;
+  const identity = isIdentityMatrix(nativeWorld);
+  const pa = new Vector3(), pb = new Vector3(), pc = new Vector3();
+  const e1 = new Vector3(), e2 = new Vector3(), cross = new Vector3();
+  const tu = new Vector3(), tv = new Vector3(), tCross = new Vector3();
+
+  for (let i = 0; i + 2 < index.length; i += 3) {
+    const ia = index[i], ib = index[i + 1], ic = index[i + 2];
+    pa.set(pos[ia * 3] + px, pos[ia * 3 + 1] + py, pos[ia * 3 + 2] + pz);
+    pb.set(pos[ib * 3] + px, pos[ib * 3 + 1] + py, pos[ib * 3 + 2] + pz);
+    pc.set(pos[ic * 3] + px, pos[ic * 3 + 1] + py, pos[ic * 3 + 2] + pz);
+    if (!identity) {
+      pa.applyMatrix4(nativeWorld);
+      pb.applyMatrix4(nativeWorld);
+      pc.applyMatrix4(nativeWorld);
+    }
+    e1.subVectors(pb, pa);
+    e2.subVectors(pc, pa);
+    const area3d = 0.5 * cross.crossVectors(e1, e2).length();
+    if (!(area3d > 1e-12)) continue;
+    result.totalArea3d += area3d;
+
+    const ua = uv[ia * 2], va = uv[ia * 2 + 1];
+    const du1 = uv[ib * 2] - ua, dv1 = uv[ib * 2 + 1] - va;
+    const du2 = uv[ic * 2] - ua, dv2 = uv[ic * 2 + 1] - va;
+    const det = du1 * dv2 - du2 * dv1;
+    if (!(Math.abs(det) > 1e-10)) {
+      result.degenerateArea3d += area3d;
+      continue;
+    }
+    const invDet = 1 / det;
+    tu.set(
+      (dv2 * e1.x - dv1 * e2.x) * invDet,
+      (dv2 * e1.y - dv1 * e2.y) * invDet,
+      (dv2 * e1.z - dv1 * e2.z) * invDet,
+    );
+    tv.set(
+      (-du2 * e1.x + du1 * e2.x) * invDet,
+      (-du2 * e1.y + du1 * e2.y) * invDet,
+      (-du2 * e1.z + du1 * e2.z) * invDet,
+    );
+    const lu = tu.length();
+    const lv = tv.length();
+    if (!(lu > 1e-12) || !(lv > 1e-12)) {
+      result.degenerateArea3d += area3d;
+      continue;
+    }
+    const stretch = lu > lv ? lu / lv : lv / lu;
+    const sinTheta = tCross.crossVectors(tu, tv).length() / (lu * lv);
+    if (stretch >= 1.95 || sinTheta < 0.45) result.vaDistortedArea3d += area3d;
+    if (stretch > 2.5 || sinTheta < 0.4) result.scaleDistortedArea3d += area3d;
+    if (stretch > 6.0 || sinTheta < 0.25) result.extremeDistortedArea3d += area3d;
+    if (stretch > 8.0 || sinTheta < 0.2) result.severeDistortedArea3d += area3d;
+    result.densities.push({ area: area3d, value: Math.sqrt(lu * lv) });
+  }
+
+  if (result.totalArea3d > 0 && result.degenerateArea3d / result.totalArea3d > 0.08) {
+    result.missingOrDegenerate = true;
+  }
+  return result;
+}
+
+function shouldFallbackObjectUv(
+  pieces: readonly RhinoResource[],
+  nativeWorld: ThreeMatrix,
+  isVisualArq: boolean,
+  isBlockMember: boolean,
+): { objectFallback: boolean; pieceFallback: boolean[] } {
+  const pieceFallback = pieces.map(() => false);
+  const scaleRatio = isIdentityMatrix(nativeWorld) ? 1 : matrixNonUniformScaleRatio(nativeWorld);
+  let totalArea3d = 0;
+  let degenerateArea3d = 0;
+  let vaDistortedArea3d = 0;
+  let scaleDistortedArea3d = 0;
+  let extremeDistortedArea3d = 0;
+  let severeDistortedArea3d = 0;
+  const densities: { area: number; value: number }[] = [];
+
+  for (let i = 0; i < pieces.length; i++) {
+    const piece = pieces[i];
+    if (piece.kind !== "mesh") continue;
+    const m = measurePieceUv(piece, nativeWorld);
+    if (m.missingOrDegenerate || (isVisualArq && m.totalArea3d > 0 && m.degenerateArea3d / m.totalArea3d > 0.02)) {
+      pieceFallback[i] = true;
+    }
+    totalArea3d += m.totalArea3d;
+    degenerateArea3d += m.degenerateArea3d;
+    vaDistortedArea3d += m.vaDistortedArea3d;
+    scaleDistortedArea3d += m.scaleDistortedArea3d;
+    extremeDistortedArea3d += m.extremeDistortedArea3d;
+    severeDistortedArea3d += m.severeDistortedArea3d;
+    for (const d of m.densities) densities.push(d);
+  }
+
+  if (!(totalArea3d > 0)) return { objectFallback: false, pieceFallback };
+
+  let densitySpread = 1;
+  if (densities.length >= 2) {
+    let minD = Infinity, maxD = 0;
+    const significant = totalArea3d * 0.005;
+    for (const item of densities) {
+      if (item.area < significant) continue;
+      if (item.value < minD) minD = item.value;
+      if (item.value > maxD) maxD = item.value;
+    }
+    if (minD > 0 && Number.isFinite(minD) && maxD > 0) densitySpread = maxD / minD;
+  }
+
+  let objectFallback = false;
+  if (degenerateArea3d / totalArea3d > (isVisualArq ? 0.02 : 0.08)) objectFallback = true;
+  else if (severeDistortedArea3d / totalArea3d > 0.25) objectFallback = true;
+  else if (isVisualArq && (vaDistortedArea3d / totalArea3d > 0.25 || densitySpread > 2.5)) objectFallback = true;
+  else if (isBlockMember && (
+    extremeDistortedArea3d / totalArea3d > 0.25 ||
+    densitySpread > 5.0 ||
+    (scaleRatio > 1.8 && scaleDistortedArea3d / totalArea3d > 0.25)
+  )) {
+    objectFallback = true;
+  }
+  return { objectFallback, pieceFallback };
+}
+
+function chooseFaceBasis(
+  nx: number, ny: number, nz: number,
+  outU: Vector3,
+  outV: Vector3,
+): void {
+  const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+  if (az > 0.70710678) {
+    outU.set(1, 0, 0);
+    outV.set(0, 1, 0);
+    return;
+  }
+  // Tangent frame in the face plane with V aligned upward along Z:
+  // exact 1:1 physical scale at any angle (0°, 30°, 45°, 90°, etc.) and continuous across coplanar faces.
+  outV.set(-nz * nx, -nz * ny, 1 - nz * nz);
+  const vLen = outV.length();
+  if (vLen > 1e-6) {
+    outV.divideScalar(vLen);
+    outU.set(
+      outV.y * nz - outV.z * ny,
+      outV.z * nx - outV.x * nz,
+      outV.x * ny - outV.y * nx,
+    );
+    const uLen = outU.length();
+    if (uLen > 1e-6) {
+      outU.divideScalar(uLen);
+      return;
     }
   }
-  return uv;
+  if (ax >= ay) {
+    outU.set(0, 1, 0);
+    outV.set(0, 0, 1);
+  } else {
+    outU.set(1, 0, 0);
+    outV.set(0, 0, 1);
+  }
+}
+
+function buildPlanarBoxGeometry(
+  resource: RhinoResource,
+  nativeWorld: ThreeMatrix,
+  origin: Vector3,
+  uvUnitScale: number,
+): BufferGeometry {
+  const pos = resource.position;
+  const index = resource.index;
+  if (!index || index.length < 3) {
+    const fallback = new BufferGeometry().setAttribute("position", new BufferAttribute(pos, 3));
+    if (resource.normal) fallback.setAttribute("normal", new BufferAttribute(resource.normal, 3));
+    else fallback.computeVertexNormals();
+    if (resource.color) fallback.setAttribute("color", new BufferAttribute(resource.color, 3));
+    fallback.computeBoundingBox();
+    return fallback;
+  }
+
+  const [px, py, pz] = resource.pivot;
+  const [ox, oy, oz] = [origin.x, origin.y, origin.z];
+  const identity = isIdentityMatrix(nativeWorld);
+  const srcNormal = resource.normal;
+  const triCount = Math.floor(index.length / 3);
+
+  const pa = new Vector3(), pb = new Vector3(), pc = new Vector3();
+  const e1 = new Vector3(), e2 = new Vector3(), faceN = new Vector3();
+  const uAxis = new Vector3(), vAxis = new Vector3();
+  const firstU = new Vector3(), firstV = new Vector3();
+  let uniformBasis = true;
+  let hasFirstBasis = false;
+
+  const basisU = new Float32Array(triCount * 3);
+  const basisV = new Float32Array(triCount * 3);
+
+  for (let t = 0; t < triCount; t++) {
+    const ia = index[t * 3], ib = index[t * 3 + 1], ic = index[t * 3 + 2];
+    pa.set(pos[ia * 3] + px, pos[ia * 3 + 1] + py, pos[ia * 3 + 2] + pz);
+    pb.set(pos[ib * 3] + px, pos[ib * 3 + 1] + py, pos[ib * 3 + 2] + pz);
+    pc.set(pos[ic * 3] + px, pos[ic * 3 + 1] + py, pos[ic * 3 + 2] + pz);
+    if (!identity) {
+      pa.applyMatrix4(nativeWorld);
+      pb.applyMatrix4(nativeWorld);
+      pc.applyMatrix4(nativeWorld);
+    }
+    e1.subVectors(pb, pa);
+    e2.subVectors(pc, pa);
+    faceN.crossVectors(e1, e2);
+    const nLen = faceN.length();
+    if (nLen > 1e-12) faceN.divideScalar(nLen);
+    else faceN.set(0, 0, 1);
+
+    chooseFaceBasis(faceN.x, faceN.y, faceN.z, uAxis, vAxis);
+    basisU[t * 3] = uAxis.x; basisU[t * 3 + 1] = uAxis.y; basisU[t * 3 + 2] = uAxis.z;
+    basisV[t * 3] = vAxis.x; basisV[t * 3 + 1] = vAxis.y; basisV[t * 3 + 2] = vAxis.z;
+
+    if (!hasFirstBasis) {
+      firstU.copy(uAxis);
+      firstV.copy(vAxis);
+      hasFirstBasis = true;
+    } else if (uniformBasis && (firstU.dot(uAxis) < 0.999 || firstV.dot(vAxis) < 0.999)) {
+      uniformBasis = false;
+    }
+  }
+
+  // Fast indexed path when every triangle shares the same projection plane (e.g. a single BrepFace).
+  if (uniformBasis && hasFirstBasis) {
+    const vertexCount = pos.length / 3;
+    const uv = new Float32Array(vertexCount * 2);
+    for (let i = 0; i < vertexCount; i++) {
+      pa.set(pos[i * 3] + px, pos[i * 3 + 1] + py, pos[i * 3 + 2] + pz);
+      if (!identity) pa.applyMatrix4(nativeWorld);
+      const wx = pa.x - ox, wy = pa.y - oy, wz = pa.z - oz;
+      uv[i * 2] = (wx * firstU.x + wy * firstU.y + wz * firstU.z) * uvUnitScale;
+      uv[i * 2 + 1] = (wx * firstV.x + wy * firstV.y + wz * firstV.z) * uvUnitScale;
+    }
+    const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(pos, 3));
+    geometry.setIndex(new BufferAttribute(index, 1));
+    if (srcNormal) geometry.setAttribute("normal", new BufferAttribute(srcNormal, 3));
+    else geometry.computeVertexNormals();
+    geometry.setAttribute("uv", new BufferAttribute(uv, 2));
+    if (resource.color) geometry.setAttribute("color", new BufferAttribute(resource.color, 3));
+    geometry.computeBoundingBox();
+    return geometry;
+  }
+
+  // Non-indexed per-face projection prevents corner UV distortion across perpendicular faces.
+  const outCount = triCount * 3;
+  const outPos = new Float32Array(outCount * 3);
+  const outUv = new Float32Array(outCount * 2);
+  const outNormal = srcNormal ? new Float32Array(outCount * 3) : null;
+  const outColor = resource.color ? new Float32Array(outCount * 3) : null;
+
+  for (let t = 0; t < triCount; t++) {
+    const ux = basisU[t * 3], uy = basisU[t * 3 + 1], uz = basisU[t * 3 + 2];
+    const vx = basisV[t * 3], vy = basisV[t * 3 + 1], vz = basisV[t * 3 + 2];
+    for (let k = 0; k < 3; k++) {
+      const dst = t * 3 + k;
+      const src = index[dst];
+      const lx = pos[src * 3], ly = pos[src * 3 + 1], lz = pos[src * 3 + 2];
+      outPos[dst * 3] = lx; outPos[dst * 3 + 1] = ly; outPos[dst * 3 + 2] = lz;
+      if (outNormal && srcNormal) {
+        outNormal[dst * 3] = srcNormal[src * 3];
+        outNormal[dst * 3 + 1] = srcNormal[src * 3 + 1];
+        outNormal[dst * 3 + 2] = srcNormal[src * 3 + 2];
+      }
+      if (outColor && resource.color) {
+        outColor[dst * 3] = resource.color[src * 3];
+        outColor[dst * 3 + 1] = resource.color[src * 3 + 1];
+        outColor[dst * 3 + 2] = resource.color[src * 3 + 2];
+      }
+      pa.set(lx + px, ly + py, lz + pz);
+      if (!identity) pa.applyMatrix4(nativeWorld);
+      const wx = pa.x - ox, wy = pa.y - oy, wz = pa.z - oz;
+      outUv[dst * 2] = (wx * ux + wy * uy + wz * uz) * uvUnitScale;
+      outUv[dst * 2 + 1] = (wx * vx + wy * vy + wz * vz) * uvUnitScale;
+    }
+  }
+
+  const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(outPos, 3));
+  if (outNormal) geometry.setAttribute("normal", new BufferAttribute(outNormal, 3));
+  else geometry.computeVertexNormals();
+  geometry.setAttribute("uv", new BufferAttribute(outUv, 2));
+  if (outColor) geometry.setAttribute("color", new BufferAttribute(outColor, 3));
+  geometry.computeBoundingBox();
+  return geometry;
 }
 
 async function invertImageBitmap(source: ImageBitmap): Promise<ImageBitmap | null> {
@@ -97,21 +417,15 @@ async function invertImageBitmap(source: ImageBitmap): Promise<ImageBitmap | nul
   }
 }
 
-function geometryOf(resource: RhinoResource, uvScale: number) {
+function geometryOf(resource: RhinoResource, origin: Vector3, uvScale: number) {
+  if (resource.kind === "mesh" && !resource.uv) {
+    return buildPlanarBoxGeometry(resource, IDENTITY_MATRIX, origin, uvScale);
+  }
   const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(resource.position, 3));
   if (resource.index) geometry.setIndex(new BufferAttribute(resource.index, 1));
   if (resource.normal) geometry.setAttribute("normal", new BufferAttribute(resource.normal, 3));
   else if (resource.kind === "mesh") geometry.computeVertexNormals();
-  if (resource.kind === "mesh") {
-    if (hasUsableUv(resource.uv)) {
-      geometry.setAttribute("uv", new BufferAttribute(resource.uv!, 2));
-    } else {
-      const normal = geometry.getAttribute("normal") as BufferAttribute | undefined;
-      geometry.setAttribute("uv", new BufferAttribute(buildBoxUv(resource, normal, uvScale), 2));
-    }
-  } else if (resource.uv) {
-    geometry.setAttribute("uv", new BufferAttribute(resource.uv, 2));
-  }
+  if (resource.uv) geometry.setAttribute("uv", new BufferAttribute(resource.uv, 2));
   if (resource.color) geometry.setAttribute("color", new BufferAttribute(resource.color, 3));
   geometry.computeBoundingBox();
   return geometry;
@@ -133,6 +447,7 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
   const startedAt = performance.now();
   const scene = new Group();
   const geometry = new Map<number, BufferGeometry>();
+  const projectedGeometries: BufferGeometry[] = [];
   const ownedMaterials = new Map<string, Material>();
   const bitmaps = new Map<RhinoTexture, ImageBitmap>();
   const invertedBitmaps = new Map<RhinoTexture, ImageBitmap>();
@@ -143,12 +458,14 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
     if (disposed) return;
     disposed = true;
     for (const resource of geometry.values()) resource.dispose();
+    for (const resource of projectedGeometries) resource.dispose();
     for (const material of ownedMaterials.values()) material.dispose();
     for (const texture of textures.values()) texture.dispose();
     for (const bitmap of bitmaps.values()) bitmap.close();
     for (const bitmap of invertedBitmaps.values()) bitmap.close();
     scene.clear();
     geometry.clear();
+    projectedGeometries.length = 0;
     ownedMaterials.clear();
     textures.clear();
     bitmaps.clear();
@@ -361,7 +678,8 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
     }
 
     function attach(object: RhinoObject, parent: Group, parentId: string | null, parentWorld: ThreeMatrix,
-      ancestorLook?: { material?: RhinoMaterial; color: string; visible: boolean }, active = new Set<string>()): Box3 {
+      parentNativeWorld: ThreeMatrix,
+      ancestorLook?: { material?: RhinoMaterial; color: string; visible: boolean; visualArq?: boolean }, active = new Set<string>()): Box3 {
       const id = parentId ? parentId + "/" + object.guid : object.guid;
       if (components[id]) return new Box3();
       used.add(object.guid);
@@ -409,16 +727,39 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
       const node = new Group();
       node.name = object.name;
       const world = parentWorld.clone();
+      const nativeWorld = parentNativeWorld.clone();
       if (object.instance) {
         node.matrixAutoUpdate = false;
         node.matrix.fromArray(object.instance.matrix);
         world.multiply(node.matrix);
+        nativeWorld.multiply(node.matrix);
       }
+      const instanceDef = object.instance ? definitions.get(object.instance.definition) : undefined;
+      const isVisualArq = Boolean(ancestorLook?.visualArq || object.visualArq || instanceDef?.visualArq);
+      const isBlockMember = Boolean(parentId);
+      const texMode = materialTextureMode(material);
       const own = new Box3();
-      for (const key of object.pieces) {
-        const resource = document.resources[key];
-        let buffer = geometry.get(key);
-        if (!buffer) { buffer = geometryOf(resource, scale); geometry.set(key, buffer); }
+      const pieceResources = object.pieces.map((pieceKey) => document.resources[pieceKey]);
+      const uvCheck = texMode === "uv" && pieceResources.some((r) => r.kind === "mesh")
+        ? shouldFallbackObjectUv(pieceResources, nativeWorld, isVisualArq, isBlockMember)
+        : null;
+      for (let pieceIdx = 0; pieceIdx < object.pieces.length; pieceIdx++) {
+        const key = object.pieces[pieceIdx];
+        const resource = pieceResources[pieceIdx];
+        let buffer: BufferGeometry;
+        const needsProjectedUv = resource.kind === "mesh" && (
+          texMode === "wcs" ||
+          Boolean(uvCheck && (uvCheck.objectFallback || uvCheck.pieceFallback[pieceIdx]))
+        );
+        if (needsProjectedUv) {
+          const uvUnitScale = texMode === "wcs" ? 1 : scale;
+          buffer = buildPlanarBoxGeometry(resource, nativeWorld, origin, uvUnitScale);
+          projectedGeometries.push(buffer);
+        } else {
+          let cached = geometry.get(key);
+          if (!cached) { cached = geometryOf(resource, origin, scale); geometry.set(key, cached); }
+          buffer = cached;
+        }
         const displayColor = resource.kind === "mesh" ? material?.color ?? color : color;
         const surface = visualMaterial(resource.kind, material, displayColor, Boolean(resource.color));
         const item = resource.kind === "curve" ? new Line(buffer, surface)
@@ -447,7 +788,7 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
           active.add(instance.definition);
           for (const member of definitions.get(instance.definition)?.members ?? []) {
             const entry = byGuid.get(member);
-            if (entry) own.union(attach(entry, node, id, world, { material, color, visible }, active));
+            if (entry) own.union(attach(entry, node, id, world, nativeWorld, { material, color, visible, visualArq: isVisualArq }, active));
           }
           active.delete(instance.definition);
         }
@@ -476,7 +817,7 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
     }
 
     for (const object of topLevel) {
-      const bounds = attach(object, scene, null, worldFrame);
+      const bounds = attach(object, scene, null, worldFrame, IDENTITY_MATRIX);
       if (bounds.isEmpty()) continue;
       if (bounding) bounding.union(bounds); else bounding = bounds;
     }

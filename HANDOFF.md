@@ -1,9 +1,18 @@
 # AKG — handoff
 
-- **Versão** `0.15.1` no pacote · Texturas 3DM/PBR/RDK, filtragem anisotrópica e modo Materiais
+- **Versão** `0.15.1` no pacote · Texturas 3DM/PBR/RDK, filtragem anisotrópica, modo Materiais e small fix de UV para VisualARQ
 - **Data** 08/12/2026
 - **Branch** `main`
 - **Responsável pelas decisões** Fernando Braga
+
+## Small fix: mapeamento de texturas em objetos VisualARQ (`vaWall`, `vaSlab`, `vaColumn`) · 08/12/2026
+
+- **Causa raiz:** objetos paramétricos VisualARQ são armazenados no `.3dm` como blocos (`InstanceReference` + `Brep`/`Mesh`) cujas render meshes frequentemente chegam sem UV, com faces laterais/topo degeneradas em 1D (`det = 0`), com UVs de domínio NURBS `[0, 1] × [0, 1]` severamente alongadas entre faces de proporções distintas ou dependendo de projeção `WCS` / `WCS Box` do Rhino RDK. Além disso, o fallback anterior calculava UV por vértice em espaço local (ignorando transformações de bloco/instância, cantos com vértices compartilhados e paredes oblíquas).
+- **Solução (`rhino/types.ts`, `rhino/extract.ts`, `rhino/scene.ts`):**
+  - Preserva UVs de `mesh.textureCoordinates()` quando `toThreejsBuffers()` não as inclui, detecta `projection-mode` RDK (`wcs` / `wcs-box`) e identifica blocos/objetos VisualARQ (`vaWall`, `vaSlab`, `vaColumn`, etc.) por nome/descrição/UserText.
+  - Valida a qualidade geométrica das UVs no espaço mundo nativo (respeitando transformações de bloco/instância e avaliando todas as faces de um `Brep` em conjunto), preservando integralmente UVs válidas de objetos convencionais.
+  - Quando UVs estão ausentes, degeneradas, severamente distorcidas ou em modo WCS, aplica projeção planar/box por face com base ortonormal tangente no plano da face (V alinhado ao eixo Z, escala física 1:1 em qualquer ângulo — 0°, 45°, etc. — e continuidade exata entre faces coplanares em instâncias distintas, respeitando escala física em metros ou em unidades nativas para WCS).
+- **Verificação:** regressão adicionada em `tests/v011-rhino.test.mjs` cobrindo `vaWall` (coplanares e 45°), `vaSlab`, `vaColumn`, preservação de UVs válidas e escala WCS em milímetros; `typecheck`, `lint`, `test` e `build` aprovados.
 
 ## Correção de texturas 3DM, qualidade de filtragem e renomeação "Materiais" · 08/12/2026
 

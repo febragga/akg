@@ -91,6 +91,59 @@ function looksLikeAuxiliaryTexture(path: string): boolean {
   const base = (pathSegments(path).at(-1) ?? "").replace(/\.[^.]+$/, "");
   return /(?:^|[-_\s.])(bump|normal|nrm|norm|rough|roughness|metal|metallic|metalness|ao|occlusion|disp|displacement|height|alpha|opacity|mask|spec|specular|gloss|glossiness|emissive|emission)$/.test(base);
 }
+const visualArqPattern = /(?:visualarq|\bva(?:wall|slab|column|beam|roof|stair|railing|door|window|opening|curtainwall|furniture|element|section|space)\b)/i;
+function isVisualArqText(value: string): boolean {
+  return Boolean(value) && visualArqPattern.test(value);
+}
+function hasVisualArqMetadata(entries: readonly [string, string][]): boolean {
+  return entries.some(([k, v]) => isVisualArqText(k) || isVisualArqText(v));
+}
+function parseProjectionMode(raw: unknown): "uv" | "wcs" | "wcs-box" | undefined {
+  if (typeof raw === "number") {
+    if (raw === 4) return "wcs";
+    if (raw === 5) return "wcs-box";
+    if (raw === 0) return "uv";
+    return undefined;
+  }
+  if (typeof raw !== "string") return undefined;
+  const s = raw.trim().toLowerCase();
+  if (!s) return undefined;
+  if (s === "5" || s === "wcs-box" || s === "wcsbox" || s === "wcs_box" || s === "box-wcs") return "wcs-box";
+  if (s === "4" || s === "wcs") return "wcs";
+  if (s === "0" || s === "mapping-channel" || s === "uv") return "uv";
+  return undefined;
+}
+function detectRdkProjection(node: RenderContent, own: HandleUse, depth = 0): "uv" | "wcs" | "wcs-box" | undefined {
+  if (depth > 5) return undefined;
+  if (typeof node.getParameter === "function") {
+    for (const key of ["projection-mode", "rdk-texture-projection-mode", "mapping-channel-mode"]) {
+      try {
+        const parsed = parseProjectionMode(node.getParameter(key));
+        if (parsed) return parsed;
+      } catch { /* ignore */ }
+    }
+  }
+  if (typeof node.getXML === "function") {
+    try {
+      const xml = node.getXML(false);
+      if (xml && xml.length < 65_536) {
+        const match = /<(?:rdk-texture-)?projection-mode\b[^>]*>([^<]{1,64})<\/(?:rdk-texture-)?projection-mode>/i.exec(xml);
+        const parsed = parseProjectionMode(match?.[1]);
+        if (parsed) return parsed;
+      }
+    } catch { /* ignore */ }
+  }
+  if (typeof node.getFirstChild === "function") {
+    let child = own(node.getFirstChild());
+    let guard = 0;
+    while (child && guard++ < 16) {
+      const parsed = detectRdkProjection(child, own, depth + 1);
+      if (parsed) return parsed;
+      child = typeof child.getNextSibling === "function" ? own(child.getNextSibling()) : null as unknown as RenderContent;
+    }
+  }
+  return undefined;
+}
 function text(value: unknown, cap = 4096): string {
   return typeof value === "string" ? value.slice(0, cap).replace(/[\u0000-\u001f\u007f]/g, " ").trim() : "";
 }
@@ -245,8 +298,25 @@ export function extractRhino(rhino: Rhino, bytes: ArrayBuffer, limits: ImportLim
     function attribute(array: RawMesh["normal"], tupleSize: number) {
       return array?.length === vertices.count * tupleSize && array.every(Number.isFinite) ? array : undefined;
     }
+    let uv = attribute(raw.uv, 2);
+    if (!uv && typeof mesh.textureCoordinates === "function") {
+      try {
+        const tc = take(mesh.textureCoordinates());
+        if (tc && tc.count === vertices.count) {
+          const copied = new Float32Array(vertices.count * 2);
+          let ok = true;
+          for (let i = 0; i < vertices.count; i++) {
+            const pair = tc.get(i);
+            if (!Array.isArray(pair) || !Number.isFinite(pair[0]) || !Number.isFinite(pair[1])) { ok = false; break; }
+            copied[i * 2] = pair[0];
+            copied[i * 2 + 1] = pair[1];
+          }
+          if (ok) uv = copied;
+        }
+      } catch { /* ignore */ }
+    }
     const key = add({ kind: "mesh", pivot, position, index: index.subarray(0, valid), normal: attribute(raw.normal, 3),
-      uv: attribute(raw.uv, 2), color: attribute(raw.color, 3) });
+      uv, color: attribute(raw.color, 3) });
     return { key, damaged: valid !== index.length };
   }
 
@@ -467,12 +537,13 @@ export function extractRhino(rhino: Rhino, bytes: ArrayBuffer, limits: ImportLim
 
   function extractRenderTextureSlot(node: RenderContent, own: HandleUse, primary: boolean, invertAlpha: boolean, depth = 0): RhinoTextureSlot | undefined {
     if (depth > 5) return undefined;
+    const projection = detectRdkProjection(node, own, depth);
     const maybeTex = node as Partial<RenderTexture>;
     if (typeof maybeTex.toTexture === "function") {
       try {
         const tex = own(maybeTex.toTexture());
         const slot = textureSlotFromRhino(tex, own, primary, invertAlpha);
-        if (slot) return slot;
+        if (slot) return projection ? { ...slot, projection } : slot;
       } catch { /* ignore */ }
     }
     const candidates: (string | null | undefined)[] = [maybeTex.fileName];
@@ -498,14 +569,18 @@ export function extractRhino(rhino: Rhino, bytes: ArrayBuffer, limits: ImportLim
           if (Number.isFinite(deg) && deg) rotationRad = -(deg * Math.PI) / 180;
         } catch { /* ignore */ }
       }
-      return { asset, wrapU: "repeat", wrapV: "repeat", repeat, offset, rotationRad, ...(invertAlpha ? { invertAlpha: true } : {}) };
+      return {
+        asset, wrapU: "repeat", wrapV: "repeat", repeat, offset, rotationRad,
+        ...(invertAlpha ? { invertAlpha: true } : {}),
+        ...(projection ? { projection } : {}),
+      };
     }
     if (typeof node.getFirstChild === "function") {
       let child = own(node.getFirstChild());
       let guard = 0;
       while (child && guard++ < 16) {
         const found = extractRenderTextureSlot(child, own, primary, invertAlpha, depth + 1);
-        if (found) return found;
+        if (found) return !found.projection && projection ? { ...found, projection } : found;
         child = typeof child.getNextSibling === "function" ? own(child.getNextSibling()) : null as unknown as RenderContent;
       }
     }
@@ -552,9 +627,18 @@ export function extractRhino(rhino: Rhino, bytes: ArrayBuffer, limits: ImportLim
         color: rgb(layer.color), visible: layer.visible, locked: layer.locked, material: layer.renderMaterialIndex,
       }));
       const groupRecords = readTable(groups, (group) => ({ id: group.id, index: group.index, name: text(group.name, 256) }));
-      const definitions = readTable(defs, (def): RhinoDefinition => ({
-        id: def.id, name: text(def.name, 256), members: Array.from(def.getObjectIds() as string[]),
-      }));
+      const definitions = readTable(defs, (def): RhinoDefinition => {
+        const defName = text(def.name, 256);
+        const defDesc = text(def.description, 512);
+        const defStrings = typeof (def as { getUserStrings?: () => unknown }).getUserStrings === "function"
+          ? pairs((def as { getUserStrings: () => unknown }).getUserStrings()) : [];
+        const visualArq = isVisualArqText(defName) || isVisualArqText(defDesc) || hasVisualArqMetadata(defStrings);
+        return {
+          id: def.id, name: defName, members: Array.from(def.getObjectIds() as string[]),
+          ...(defDesc ? { description: defDesc } : {}),
+          ...(visualArq ? { visualArq: true } : {}),
+        };
+      });
       const materials = readTable(mats, (material, own, index): RhinoMaterial => {
         const pbr = own(material.physicallyBased());
         let hasPbr = Boolean(pbr?.supported);
@@ -601,9 +685,14 @@ export function extractRhino(rhino: Rhino, bytes: ArrayBuffer, limits: ImportLim
                 const slotName = typeof child.childSlotName === "string" ? child.childSlotName : "";
                 const targetSlot = classifyRdkSlot(slotName);
                 const enabled = !slotName || typeof rc.childSlotOn !== "function" || rc.childSlotOn(slotName) !== false;
-                if (targetSlot && enabled && !slots[targetSlot]) {
-                  const invertAlpha = targetSlot === "alphaMap" && !hasPbr && slotName.toLowerCase().includes("transparency");
-                  slots[targetSlot] = extractRenderTextureSlot(child, own, targetSlot === "map", invertAlpha);
+                if (targetSlot && enabled) {
+                  if (!slots[targetSlot]) {
+                    const invertAlpha = targetSlot === "alphaMap" && !hasPbr && slotName.toLowerCase().includes("transparency");
+                    slots[targetSlot] = extractRenderTextureSlot(child, own, targetSlot === "map", invertAlpha);
+                  } else if (!slots[targetSlot]!.projection) {
+                    const projection = detectRdkProjection(child, own);
+                    if (projection) slots[targetSlot] = { ...slots[targetSlot]!, projection };
+                  }
                 }
                 child = typeof child.getNextSibling === "function" ? own(child.getNextSibling()) : null as unknown as RenderContent;
               }
@@ -631,8 +720,12 @@ export function extractRhino(rhino: Rhino, bytes: ArrayBuffer, limits: ImportLim
         const materialSource = enumNumber(attributes.materialSource);
         const colorSource = enumNumber(attributes.colorSource);
         const mode = enumNumber(attributes.mode);
+        const objectName = text(attributes.name, 256) || className;
+        const objUserText = metadata(attributes.getUserStrings());
+        const objGeometryText = geom ? metadata(geom.getUserStrings()) : [];
+        const objVisualArq = isVisualArqText(objectName) || hasVisualArqMetadata(objUserText) || hasVisualArqMetadata(objGeometryText);
         const record: RhinoObject = {
-          guid: attributes.id, name: text(attributes.name, 256) || className,
+          guid: attributes.id, name: objectName,
           className, layer: attributes.layerIndex, groups: attributes.getGroupList() ?? [],
           visible: attributes.visible && mode !== enumNumber(rhino.ObjectMode.Hidden),
           locked: mode === enumNumber(rhino.ObjectMode.Locked), mode: String(mode),
@@ -643,7 +736,8 @@ export function extractRhino(rhino: Rhino, bytes: ArrayBuffer, limits: ImportLim
           materialIndex: attributes.materialIndex,
           materialSource: materialSource === enumNumber(rhino.ObjectMaterialSource.MaterialFromObject) ? "object"
             : materialSource === enumNumber(rhino.ObjectMaterialSource.MaterialFromParent) ? "parent" : "layer",
-          userText: metadata(attributes.getUserStrings()), geometryText: geom ? metadata(geom.getUserStrings()) : [], pieces: [],
+          userText: objUserText, geometryText: objGeometryText, pieces: [],
+          ...(objVisualArq ? { visualArq: true } : {}),
         };
         const meshPart = (mesh: Mesh | null, inside: HandleUse) => {
           const part = mesh && readMesh(mesh, inside);
