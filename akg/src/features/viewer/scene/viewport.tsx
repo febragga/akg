@@ -12,11 +12,13 @@ import {
   type Intersection,
   LineDashedMaterial,
   LineSegments,
+  type Material,
   Object3D,
   PCFShadowMap,
   Raycaster,
   Plane,
   Sphere,
+  type Texture,
   Vector2,
   Vector3,
   Vector4,
@@ -258,6 +260,30 @@ function SceneController({
   useEffect(() => {
     explodeRef.current = explode;
   }, [explode]);
+
+  useEffect(() => {
+    const maxAnisotropy = gl.capabilities?.getMaxAnisotropy?.() ?? 1;
+    const targetAnisotropy = Math.max(1, Math.min(display.quality === "performance" ? 4 : 16, maxAnisotropy));
+    const seen = new Set<Texture>();
+    let changed = false;
+    scenePackage.model.scene.traverse((object) => {
+      const mat = (object as { material?: Material | Material[] }).material;
+      if (!mat) return;
+      for (const material of Array.isArray(mat) ? mat : [mat]) {
+        for (const value of Object.values(material)) {
+          const tex = value as Texture | null | undefined;
+          if (!tex || !(tex as { isTexture?: boolean }).isTexture || seen.has(tex)) continue;
+          seen.add(tex);
+          if (tex.anisotropy !== targetAnisotropy) {
+            tex.anisotropy = targetAnisotropy;
+            tex.needsUpdate = true;
+            changed = true;
+          }
+        }
+      }
+    });
+    if (changed) invalidate();
+  }, [display.quality, gl, invalidate, scenePackage]);
 
   // Batched GPU LineSegments stored in ref (allocated & disposed inside useEffect)
   const refLinesRef = useRef<{

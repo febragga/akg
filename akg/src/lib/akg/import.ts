@@ -7,7 +7,7 @@ export const defaultImportLimits = {
   totalAccessorElements: 32_000_000,
   expandedTriangles: 24_000_000,
   declaredBufferBytes: 320 * 1024 ** 2,
-  texturePixels: 64 * 1024 ** 2,
+  texturePixels: 192 * 1024 ** 2,
   textureEdge: 8192,
 };
 export type ImportLimits = Readonly<typeof defaultImportLimits>;

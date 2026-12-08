@@ -436,7 +436,7 @@ export function DocumentationPanel({ docs, peer, knolling, renderer, counterpart
         <dl className="gg-v07-metrics">
           {(["category", "layer", "material", "dimensions", "volume", "mass", "status"] as CatalogColumn[]).filter((column) => cell(selected, column) !== "—")
             .map((column) => <div key={column}><dt>{catalogColumns[column]}</dt><dd>{cell(selected, column)}</dd></div>)}
-          {selected.occurrence.record.materialNames.length > 0 && <div><dt>Materiais GLB</dt><dd>{selected.occurrence.record.materialNames.join(" / ")}</dd></div>}
+          {selected.occurrence.record.materialNames.length > 0 && <div><dt>Materiais</dt><dd>{selected.occurrence.record.materialNames.join(" / ")}</dd></div>}
           {selected.stepLabel && <div><dt>{v08.step}</dt><dd>{selected.stepLabel}</dd></div>}
           {selected.occurrence.record.cad?.fabrication?.toleranceMm != null && <div><dt>Tolerância autorada</dt>
             <dd>{formatNumber(selected.occurrence.record.cad.fabrication.toleranceMm)} mm</dd></div>}

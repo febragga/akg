@@ -1,5 +1,6 @@
-import { Box3, BufferAttribute, BufferGeometry, Color, Group, Line, LineBasicMaterial, Matrix4 as ThreeMatrix,
-  Mesh, MeshStandardMaterial, Points, PointsMaterial, SRGBColorSpace, Texture, Vector3, type Material, type Object3D } from "three";
+import { Box3, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, DoubleSide, Group, Line, LineBasicMaterial,
+  LinearFilter, LinearMipmapLinearFilter, Matrix4 as ThreeMatrix, Mesh, MeshStandardMaterial, NoColorSpace, Points, PointsMaterial,
+  RepeatWrapping, SRGBColorSpace, Texture, Vector3, type Material, type Object3D } from "three";
 import { scopedIds, sourceFrameToModel, type GeometryRepresentation, type ModelData,
   type ModelScope, type NamedModelView, type PropertySet, type SemanticEntity, type SemanticRelationship } from "../../../akg/model.ts";
 import type { ImportContext } from "../../../akg/import.ts";
@@ -7,7 +8,7 @@ import { normalizeGltf, type ImportedScene } from "../akg-gltf.ts";
 import { importedComponentIdentity } from "../../domain/component-identity.ts";
 import type { CadGeometryType, ComponentRecord, GroupRecord, LayerRecord, MaterialRecord, ViewerSceneGraph } from "../../domain/model.ts";
 import type { LoadedScenePackage } from "../package.ts";
-import type { RhinoDocument, RhinoIssue, RhinoMaterial, RhinoObject, RhinoResource, RhinoTiming } from "./types.ts";
+import type { RhinoDocument, RhinoIssue, RhinoMaterial, RhinoObject, RhinoResource, RhinoTexture, RhinoTextureSlot, RhinoTiming } from "./types.ts";
 
 export interface RhinoImportDetails {
   version: number;
@@ -28,12 +29,89 @@ const parametricType: Record<string, CadGeometryType> = {
   Mesh: "mesh", Brep: "brep", Extrusion: "extrusion", SubD: "subd", InstanceReference: "blockInstance",
 };
 
-function geometryOf(resource: RhinoResource) {
+function hasUsableUv(uv: Float32Array | undefined): boolean {
+  if (!uv || uv.length < 4) return false;
+  const u0 = uv[0], v0 = uv[1];
+  for (let i = 2; i + 1 < uv.length; i += 2) {
+    if (Math.abs(uv[i] - u0) > 1e-5 || Math.abs(uv[i + 1] - v0) > 1e-5) return true;
+  }
+  return false;
+}
+
+function buildBoxUv(resource: RhinoResource, normal: BufferAttribute | undefined, scale: number): Float32Array {
+  const pos = resource.position;
+  const [px, py, pz] = resource.pivot;
+  const count = pos.length / 3;
+  const uv = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const x = (pos[i * 3] + px) * scale;
+    const y = (pos[i * 3 + 1] + py) * scale;
+    const z = (pos[i * 3 + 2] + pz) * scale;
+    const nx = normal ? Math.abs(normal.getX(i)) : 0;
+    const ny = normal ? Math.abs(normal.getY(i)) : 0;
+    const nz = normal ? Math.abs(normal.getZ(i)) : 1;
+    if (nz >= nx && nz >= ny) {
+      uv[i * 2] = x;
+      uv[i * 2 + 1] = y;
+    } else if (nx >= ny) {
+      uv[i * 2] = y;
+      uv[i * 2 + 1] = z;
+    } else {
+      uv[i * 2] = x;
+      uv[i * 2 + 1] = z;
+    }
+  }
+  return uv;
+}
+
+async function invertImageBitmap(source: ImageBitmap): Promise<ImageBitmap | null> {
+  if (typeof createImageBitmap !== "function") return null;
+  let canvas: OffscreenCanvas | HTMLCanvasElement | null = null;
+  let ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null = null;
+  if (typeof OffscreenCanvas !== "undefined") {
+    canvas = new OffscreenCanvas(source.width, source.height);
+    ctx = canvas.getContext("2d");
+  } else if (typeof document !== "undefined") {
+    const el = document.createElement("canvas");
+    el.width = source.width;
+    el.height = source.height;
+    canvas = el;
+    ctx = el.getContext("2d");
+  }
+  if (!canvas || !ctx) return null;
+  try {
+    ctx.drawImage(source, 0, 0);
+    const data = ctx.getImageData(0, 0, source.width, source.height);
+    const pixels = data.data;
+    for (let i = 0; i < pixels.length; i += 4) {
+      pixels[i] = 255 - pixels[i];
+      pixels[i + 1] = 255 - pixels[i + 1];
+      pixels[i + 2] = 255 - pixels[i + 2];
+    }
+    ctx.putImageData(data, 0, 0);
+    return await createImageBitmap(canvas);
+  } catch {
+    return null;
+  } finally {
+    if ("width" in canvas) { canvas.width = 0; canvas.height = 0; }
+  }
+}
+
+function geometryOf(resource: RhinoResource, uvScale: number) {
   const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(resource.position, 3));
   if (resource.index) geometry.setIndex(new BufferAttribute(resource.index, 1));
   if (resource.normal) geometry.setAttribute("normal", new BufferAttribute(resource.normal, 3));
   else if (resource.kind === "mesh") geometry.computeVertexNormals();
-  if (resource.uv) geometry.setAttribute("uv", new BufferAttribute(resource.uv, 2));
+  if (resource.kind === "mesh") {
+    if (hasUsableUv(resource.uv)) {
+      geometry.setAttribute("uv", new BufferAttribute(resource.uv!, 2));
+    } else {
+      const normal = geometry.getAttribute("normal") as BufferAttribute | undefined;
+      geometry.setAttribute("uv", new BufferAttribute(buildBoxUv(resource, normal, uvScale), 2));
+    }
+  } else if (resource.uv) {
+    geometry.setAttribute("uv", new BufferAttribute(resource.uv, 2));
+  }
   if (resource.color) geometry.setAttribute("color", new BufferAttribute(resource.color, 3));
   geometry.computeBoundingBox();
   return geometry;
@@ -56,7 +134,9 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
   const scene = new Group();
   const geometry = new Map<number, BufferGeometry>();
   const ownedMaterials = new Map<string, Material>();
-  const textures = new Map<NonNullable<RhinoMaterial["texture"]>, Texture>();
+  const bitmaps = new Map<RhinoTexture, ImageBitmap>();
+  const invertedBitmaps = new Map<RhinoTexture, ImageBitmap>();
+  const textures = new Map<string, Texture>();
   const warnings = new Set(document.warnings);
   let disposed = false;
   function dispose() {
@@ -64,28 +144,38 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
     disposed = true;
     for (const resource of geometry.values()) resource.dispose();
     for (const material of ownedMaterials.values()) material.dispose();
-    for (const texture of textures.values()) {
-      texture.dispose();
-      (texture.image as ImageBitmap).close();
-    }
+    for (const texture of textures.values()) texture.dispose();
+    for (const bitmap of bitmaps.values()) bitmap.close();
+    for (const bitmap of invertedBitmaps.values()) bitmap.close();
     scene.clear();
     geometry.clear();
     ownedMaterials.clear();
     textures.clear();
+    bitmaps.clear();
+    invertedBitmaps.clear();
   }
   try {
-    for (const { texture } of document.materials) {
+    const allAssets = new Set<RhinoTexture>(document.textures ?? []);
+    for (const mat of document.materials) if (mat.texture) allAssets.add(mat.texture);
+    const invertNeeded = new Set<RhinoTexture>();
+    for (const mat of document.materials) {
+      if (mat.alphaMap?.invertAlpha) {
+        const asset = document.textures?.[mat.alphaMap.asset];
+        if (asset) invertNeeded.add(asset);
+      }
+    }
+    for (const asset of allAssets) {
       context.signal?.throwIfAborted();
-      if (!texture || textures.has(texture)) continue;
+      if (bitmaps.has(asset)) continue;
       try {
-        const image = await createImageBitmap(new Blob([texture.bytes], { type: texture.mime }), { imageOrientation: "flipY" });
-        const map = new Texture(image);
-        map.name = texture.name;
-        map.colorSpace = SRGBColorSpace;
-        map.needsUpdate = true;
-        textures.set(texture, map);
+        const image = await createImageBitmap(new Blob([asset.bytes], { type: asset.mime }), { imageOrientation: "flipY" });
+        bitmaps.set(asset, image);
+        if (invertNeeded.has(asset)) {
+          const inverted = await invertImageBitmap(image);
+          if (inverted) invertedBitmaps.set(asset, inverted);
+        }
       } catch {
-        warnings.add("A textura embutida não pôde ser decodificada: " + texture.name);
+        warnings.add("A textura embutida não pôde ser decodificada: " + asset.name);
       }
     }
     context.signal?.throwIfAborted();
@@ -183,17 +273,88 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
     };
     const index = scopedIds(scope);
 
+    const assetIds = new Map<RhinoTexture, number>();
+    let nextAssetId = 0;
+    const assetKey = (asset: RhinoTexture) => {
+      let id = assetIds.get(asset);
+      if (id === undefined) { id = nextAssetId++; assetIds.set(asset, id); }
+      return id;
+    };
+
+    function resolveTexture(slot: RhinoTextureSlot | undefined, legacy: RhinoTexture | undefined, isColor: boolean): Texture | null {
+      const asset = slot ? document.textures?.[slot.asset] ?? legacy : legacy;
+      if (!asset) return null;
+      const bitmap = slot?.invertAlpha ? invertedBitmaps.get(asset) : bitmaps.get(asset);
+      if (!bitmap) return null;
+      const wrapU = slot?.wrapU ?? "repeat";
+      const wrapV = slot?.wrapV ?? "repeat";
+      const repeat = slot?.repeat ?? [1, 1];
+      const offset = slot?.offset ?? [0, 0];
+      const rotationRad = slot?.rotationRad ?? 0;
+      const key = JSON.stringify([assetKey(asset), isColor ? "srgb" : "lin", Boolean(slot?.invertAlpha), wrapU, wrapV, repeat, offset, rotationRad]);
+      let map = textures.get(key);
+      if (map) return map;
+      map = new Texture(bitmap);
+      map.name = asset.name;
+      map.colorSpace = isColor ? SRGBColorSpace : NoColorSpace;
+      map.wrapS = wrapU === "clamp" ? ClampToEdgeWrapping : RepeatWrapping;
+      map.wrapT = wrapV === "clamp" ? ClampToEdgeWrapping : RepeatWrapping;
+      map.repeat.set(repeat[0], repeat[1]);
+      map.offset.set(offset[0], offset[1]);
+      map.rotation = rotationRad;
+      map.minFilter = LinearMipmapLinearFilter;
+      map.magFilter = LinearFilter;
+      map.generateMipmaps = true;
+      map.anisotropy = 8;
+      map.flipY = false;
+      map.needsUpdate = true;
+      textures.set(key, map);
+      return map;
+    }
+
     function visualMaterial(kind: RhinoResource["kind"], material: RhinoMaterial | undefined, objectColor: string, vertexColors: boolean) {
       const key = JSON.stringify([kind, material?.id, objectColor, vertexColors]);
       let cached = ownedMaterials.get(key);
       if (cached) return cached;
-      const options = { color: new Color(objectColor), vertexColors,
-        opacity: material?.opacity ?? 1, transparent: (material?.opacity ?? 1) < 1 };
-      cached = kind === "curve" ? new LineBasicMaterial(options)
-        : kind === "points" ? new PointsMaterial({ ...options, size: 4, sizeAttenuation: false })
-          : new MeshStandardMaterial({ ...options,
-            roughness: material?.roughness ?? 0.75, metalness: material?.metalness ?? 0,
-            map: material?.texture ? textures.get(material.texture) ?? null : null });
+      const opacity = material?.opacity ?? 1;
+      if (kind === "curve") {
+        cached = new LineBasicMaterial({ color: new Color(objectColor), vertexColors, opacity, transparent: opacity < 0.999 });
+      } else if (kind === "points") {
+        cached = new PointsMaterial({ color: new Color(objectColor), vertexColors, opacity, transparent: opacity < 0.999, size: 4, sizeAttenuation: false });
+      } else {
+        const colorMap = resolveTexture(material?.map, material?.texture, true);
+        const bumpMap = resolveTexture(material?.bumpMap, undefined, false);
+        const roughnessMap = resolveTexture(material?.roughnessMap, undefined, false);
+        const metalnessMap = resolveTexture(material?.metalnessMap, undefined, false);
+        const alphaMap = resolveTexture(material?.alphaMap, undefined, false);
+        const emissiveMap = resolveTexture(material?.emissiveMap, undefined, true);
+        const transparent = opacity < 0.999 || Boolean(alphaMap);
+        const baseRoughness = material?.roughness ?? 0.75;
+        const baseMetalness = material?.metalness ?? 0;
+        // Rhino albedo textures replace the fallback diffuse color instead of multiplying it.
+        const color = colorMap ? new Color("#ffffff") : new Color(objectColor);
+        const emissive = emissiveMap
+          ? new Color(material?.emissiveColor ?? "#ffffff")
+          : material?.emissiveColor ? new Color(material.emissiveColor) : new Color(0x000000);
+        cached = new MeshStandardMaterial({
+          color,
+          vertexColors,
+          opacity,
+          transparent,
+          depthWrite: !transparent,
+          side: DoubleSide,
+          roughness: roughnessMap && baseRoughness === 0 ? 1 : baseRoughness,
+          metalness: metalnessMap && baseMetalness === 0 ? 1 : baseMetalness,
+          map: colorMap,
+          bumpMap,
+          bumpScale: bumpMap ? 0.015 : 1,
+          roughnessMap,
+          metalnessMap,
+          alphaMap,
+          emissive,
+          emissiveMap,
+        });
+      }
       cached.name = material?.name || objectColor;
       ownedMaterials.set(key, cached);
       return cached;
@@ -257,7 +418,7 @@ export async function buildRhinoScene(document: RhinoDocument, name: string, sha
       for (const key of object.pieces) {
         const resource = document.resources[key];
         let buffer = geometry.get(key);
-        if (!buffer) { buffer = geometryOf(resource); geometry.set(key, buffer); }
+        if (!buffer) { buffer = geometryOf(resource, scale); geometry.set(key, buffer); }
         const displayColor = resource.kind === "mesh" ? material?.color ?? color : color;
         const surface = visualMaterial(resource.kind, material, displayColor, Boolean(resource.color));
         const item = resource.kind === "curve" ? new Line(buffer, surface)

@@ -8,9 +8,25 @@ export interface RhinoLayer {
 export interface RhinoGroup { id: string; index: number; name: string }
 export interface RhinoDefinition { id: string; name: string; members: string[] }
 export interface RhinoTexture { name: string; bytes: Uint8Array<ArrayBuffer>; width: number; height: number; mime: string }
+export interface RhinoTextureSlot {
+  asset: number;
+  wrapU: "repeat" | "clamp";
+  wrapV: "repeat" | "clamp";
+  repeat: [number, number];
+  offset: [number, number];
+  rotationRad: number;
+  invertAlpha?: boolean;
+}
 export interface RhinoMaterial {
   id: string; index: number; name: string; color: string; opacity: number; roughness: number;
-  metalness: number; texture?: RhinoTexture;
+  metalness: number; emissiveColor?: string; hasPbr?: boolean;
+  texture?: RhinoTexture;
+  map?: RhinoTextureSlot;
+  bumpMap?: RhinoTextureSlot;
+  roughnessMap?: RhinoTextureSlot;
+  metalnessMap?: RhinoTextureSlot;
+  alphaMap?: RhinoTextureSlot;
+  emissiveMap?: RhinoTextureSlot;
 }
 export interface RhinoResource {
   kind: "mesh" | "curve" | "points";
@@ -38,6 +54,7 @@ export interface RhinoView {
 export interface RhinoDocument {
   version: number; application: string; units: string; metersPerUnit: number | null; tolerance: number;
   layers: RhinoLayer[]; groups: RhinoGroup[]; definitions: RhinoDefinition[]; materials: RhinoMaterial[];
+  textures?: RhinoTexture[];
   objects: RhinoObject[]; views: RhinoView[]; documentText: [string, string][];
   resources: RhinoResource[]; warnings: string[]; bytes: number;
 }

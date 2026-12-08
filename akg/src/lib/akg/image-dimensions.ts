@@ -15,12 +15,17 @@ export function imageDimensions(bytes: Uint8Array): readonly [number, number] | 
     }
     if (chunk === 0x56503820) return [header.getUint16(26, true) & 0x3fff, header.getUint16(28, true) & 0x3fff];
   }
+  if (bytes.length >= 26 && header.getUint16(0) === 0x424d) {
+    const dibSize = header.getUint32(14, true);
+    if (dibSize === 12) return [header.getUint16(18, true), header.getUint16(20, true)];
+    if (dibSize >= 40) return [Math.abs(header.getInt32(18, true)), Math.abs(header.getInt32(22, true))];
+  }
   if (bytes.length > 4 && header.getUint16(0) === 0xffd8) {
     for (let offset = 2; offset + 4 <= bytes.length && bytes[offset] === 0xff;) {
       const marker = bytes[offset + 1];
       const length = header.getUint16(offset + 2);
       if (length < 2 || offset + 2 + length > bytes.length || marker === 0xda) break;
-      if ([0xc0, 0xc1, 0xc2, 0xc3].includes(marker) && length >= 7) {
+      if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker) && length >= 7) {
         return [header.getUint16(offset + 7), header.getUint16(offset + 5)];
       }
       offset += 2 + length;

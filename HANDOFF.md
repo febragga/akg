@@ -1,9 +1,23 @@
 # AKG — handoff
 
-- **Versão** `0.15.1` no pacote · Limite de importação ampliado para 200 MiB
+- **Versão** `0.15.1` no pacote · Texturas 3DM/PBR/RDK, filtragem anisotrópica e modo Materiais
 - **Data** 08/12/2026
 - **Branch** `main`
 - **Responsável pelas decisões** Fernando Braga
+
+## Correção de texturas 3DM, qualidade de filtragem e renomeação "Materiais" · 08/12/2026
+
+- **Extração de materiais e texturas Rhino `.3dm` (`rhino/extract.ts`, `rhino/types.ts`, `rhino/worker.ts`):**
+  - Suporte completo a **PBR** (`pbr.baseColor`, `pbr.opacity`, `pbr.roughness`, `pbr.metallic`, `pbr.emissionColor`) e **RDK `RenderContent` / `RenderMaterial` / `RenderTexture`** (`toMaterial()`, árvore de filhos `RenderTexture` com wrappers aninhados respeitando `childSlotOn`, e fallback seguro de filenames no XML do `RenderMaterial` restrito aos arquivos embutidos no `.3dm`).
+  - Resolução local robusta de caminhos embutidos (`file.embeddedFilePaths()` + `file.embeddedFiles()`): fallback por caminho normalizado (`\`/`/`, drive, caixa, URL-encoded) e sufixo/basename sem jamais acessar recursos externos.
+  - Extração de mapas adicionais (`bumpMap`, `roughnessMap`, `metalnessMap`, `alphaMap`, `emissiveMap`) com `wrapU`/`wrapV`, `repeat`, `offset` e `rotation` (graus → radianos), deduplicação de buffers em `document.textures` e fallback `MeshType.Any` em Breps/Extrusions.
+  - Suporte a imagens **BMP** e **GIF** (`image-dimensions.ts`, `rhino/extract.ts`) e orçamento de texturas ampliado para modelos de 200 MiB (`defaultImportLimits.texturePixels = 192M`, budget Rhino `128 MiB` total / `24 MiB` por imagem, priorizando mapas primários).
+- **Renderização e qualidade de texturas (`rhino/scene.ts`, `sketchup/scene.ts`, `viewport.tsx`):**
+  - Corrigido `RepeatWrapping` padrão (antes `ClampToEdgeWrapping` chapava superfícies com UVs fora de `[0, 1]`), aplicadas transformações UVW (`repeat`, `offset`, `rotation`), `DoubleSide` para malhas Rhino e cor neutra `#ffffff` quando há `map` de albedo (evitando multiplicação/escurecimento por `diffuseColor` de fallback).
+  - Fallback automático de projeção UV box/triplanar em metros para malhas Rhino sem UVs explícitas (comum em WCS / Box Mapping / Breps).
+  - Filtragem trilinear (`LinearMipmapLinearFilter` / `LinearFilter`) com mipmaps, `flipY = false` para `ImageBitmap` e **anisotropia adaptativa até 16×** (`gl.capabilities.getMaxAnisotropy()`) aplicada a todas as texturas da cena (`3dm`, `glb`, `gltf`, `skp`).
+- **Renomeação `"Materiais GLB"` → `"Materiais"`:** atualizados os três idiomas (`pt-BR`: `"Materiais"`, `en`: `"Materials"`, `fr`: `"Matériaux"` em `locales/*/viewer.json`) e cabeçalhos de documentação (`documentation-panel.tsx`, `sheets.ts`).
+- **Verificação:** `npm run typecheck`, `npm run lint`, `npm run test` (**181/181**, incluindo novos testes em `tests/v011-rhino.test.mjs`) e `npm run build` (com rebuild do worker Rhino) aprovados sem erros.
 
 ## Ampliação do limite de importação para 200 MiB · 08/12/2026
 

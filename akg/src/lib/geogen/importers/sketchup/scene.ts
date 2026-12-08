@@ -1,5 +1,5 @@
 import { BackSide, Box3, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, LineBasicMaterial,
-  LineSegments, Matrix4 as ThreeMatrix, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Texture, Vector3,
+  LinearFilter, LinearMipmapLinearFilter, LineSegments, Matrix4 as ThreeMatrix, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Texture, Vector3,
   type Material, type Object3D } from "three";
 import type { ImportContext } from "../../../akg/import.ts";
 import { scopedIds, sourceFrameToModel, type ModelProperty, type ModelScope, type NamedModelView,
@@ -155,6 +155,11 @@ export async function buildSkpScene(doc: SkpDocument, name: string, sha: string 
         map.colorSpace = SRGBColorSpace;
         map.wrapS = RepeatWrapping; map.wrapT = RepeatWrapping;
         map.repeat.set(1 / tile[0], 1 / tile[1]);
+        map.minFilter = LinearMipmapLinearFilter;
+        map.magFilter = LinearFilter;
+        map.generateMipmaps = true;
+        map.anisotropy = 8;
+        map.flipY = false;
         map.needsUpdate = true;
         maps.set(textureKey, map);
       }

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import createRhino from "rhino3dm";
 import { createRhinoFixture } from "../scripts/rhino-fixture.mjs";
 import { defaultImportLimits, detectModelFormat, ImportRegistry } from "../src/lib/akg/import.ts";
+import { imageDimensions } from "../src/lib/akg/image-dimensions.ts";
 import { extractRhino } from "../src/lib/geogen/importers/rhino/extract.ts";
 import { buildRhinoScene } from "../src/lib/geogen/importers/rhino/scene.ts";
 import { validateRhinoHeader } from "../src/lib/geogen/importers/rhino/types.ts";
@@ -103,4 +104,111 @@ test("registros invalidos de definição e cancelamento não são tratados como 
   cancel.abort();
   const registry = new ImportRegistry();
   await assert.rejects(registry.open({ name: "cancel.3dm", bytes: toBuffer(fixture.bytes) }, { signal: cancel.signal }), { name: "AbortError" });
+});
+
+test("materiais PBR preservam baseColor/opacity e malhas sem UV recebem projeção box métrica", async () => {
+  const doc = new rhino.File3dm();
+  const release = Object.getPrototypeOf(Object.getPrototypeOf(doc)).delete;
+  const handles = [doc];
+  const take = (handle) => { if (handle?.$$) handles.push(handle); return handle; };
+  try {
+    take(doc.settings()).modelUnitSystem = rhino.UnitSystem.Meters;
+    const mat = take(new rhino.Material());
+    mat.name = "Pedra PBR";
+    mat.toPhysicallyBased();
+    const pbr = take(mat.physicallyBased());
+    pbr.baseColor = { r: 0.92, g: 0.88, b: 0.8, a: 1 };
+    pbr.roughness = 0.62;
+    pbr.metallic = 0.1;
+    pbr.opacity = 0.85;
+    const matIndex = take(doc.materials()).add(mat);
+
+    const mesh = take(new rhino.Mesh());
+    const verts = take(mesh.vertices());
+    verts.add(0, 0, 0);
+    verts.add(4, 0, 0);
+    verts.add(4, 0, 3);
+    verts.add(0, 0, 3);
+    take(mesh.faces()).addQuadFace(0, 1, 2, 3);
+
+    const attrs = take(new rhino.ObjectAttributes());
+    attrs.name = "Parede sem UV";
+    attrs.materialIndex = matIndex;
+    attrs.materialSource = rhino.ObjectMaterialSource.MaterialFromObject;
+    const id = take(doc.objects()).addMesh(mesh, attrs);
+
+    const { document } = extractRhino(rhino, toBuffer(doc.toByteArray()), defaultImportLimits);
+    assert.equal(document.materials[0].hasPbr, true);
+    assert.equal(document.materials[0].color, "#ebe0cc");
+    assert.ok(Math.abs(document.materials[0].opacity - 0.85) < 1e-3);
+    assert.ok(Math.abs(document.materials[0].roughness - 0.62) < 1e-3);
+    assert.ok(Math.abs(document.materials[0].metalness - 0.1) < 1e-3);
+
+    const scene = await buildRhinoScene(document, "pbr-box-uv.3dm", null);
+    try {
+      const node = scene.objectByComponentId.get(id);
+      const renderedMesh = node.children[0];
+      const uv = renderedMesh.geometry.getAttribute("uv");
+      assert.ok(uv && uv.count === 4);
+      const values = Array.from(uv.array);
+      assert.ok(Math.max(...values) >= 3);
+      assert.equal(renderedMesh.material.color.getHexString(), "ebe0cc");
+    } finally {
+      scene.dispose();
+    }
+  } finally {
+    for (const handle of handles.reverse()) release.call(handle);
+  }
+});
+
+test("textura Rhino usa RepeatWrapping, transforma UVW, não escurece com diffuseColor e suporta BMP", async () => {
+  // Minimal 26-byte BMP header (16x8)
+  const bmp = new Uint8Array(26);
+  const view = new DataView(bmp.buffer);
+  view.setUint16(0, 0x424d);
+  view.setUint32(14, 40, true);
+  view.setInt32(18, 16, true);
+  view.setInt32(22, -8, true);
+  assert.deepEqual(imageDimensions(bmp), [16, 8]);
+
+  const fixture = await createRhinoFixture(rhino, { count: 0, minimal: true });
+  const { document } = extractRhino(rhino, toBuffer(fixture.bytes), defaultImportLimits);
+  const fakePng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  document.textures = [
+    { name: "carvalho.png", bytes: fakePng, width: 512, height: 512, mime: "image/png" },
+    { name: "carvalho_bump.png", bytes: fakePng, width: 512, height: 512, mime: "image/png" },
+  ];
+  document.materials[0].color = "#4a2511";
+  document.materials[0].map = { asset: 0, wrapU: "repeat", wrapV: "repeat", repeat: [3, 2], offset: [-0.5, -0.25], rotationRad: -Math.PI / 2 };
+  document.materials[0].bumpMap = { asset: 1, wrapU: "repeat", wrapV: "clamp", repeat: [3, 2], offset: [0, 0], rotationRad: 0 };
+
+  let closed = 0;
+  const origCreateImageBitmap = globalThis.createImageBitmap;
+  globalThis.createImageBitmap = async () => ({ width: 512, height: 512, close() { closed++; } });
+  try {
+    const scene = await buildRhinoScene(document, "textured.3dm", null);
+    try {
+      const renderedMesh = scene.objectByComponentId.get(fixture.meshId).children[0];
+      const mat = renderedMesh.material;
+      assert.ok(mat.map);
+      assert.ok(mat.bumpMap);
+      // Albedo texture must not be darkened by the fallback brown diffuseColor
+      assert.equal(mat.color.getHexString(), "ffffff");
+      assert.equal(mat.map.wrapS, 1000); // RepeatWrapping
+      assert.equal(mat.map.wrapT, 1000);
+      assert.equal(mat.bumpMap.wrapT, 1001); // ClampToEdgeWrapping
+      assert.deepEqual(mat.map.repeat.toArray(), [3, 2]);
+      assert.deepEqual(mat.map.offset.toArray(), [-0.5, -0.25]);
+      assert.ok(Math.abs(mat.map.rotation + Math.PI / 2) < 1e-6);
+      assert.equal(mat.map.anisotropy, 8);
+      assert.equal(mat.map.flipY, false);
+      assert.equal(mat.map.colorSpace, "srgb");
+      assert.equal(mat.bumpMap.colorSpace, "");
+    } finally {
+      scene.dispose();
+    }
+    assert.equal(closed, 2);
+  } finally {
+    globalThis.createImageBitmap = origCreateImageBitmap;
+  }
 });

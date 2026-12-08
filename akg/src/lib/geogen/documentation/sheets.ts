@@ -87,7 +87,7 @@ export function partsList(items: readonly CatalogItem[], callouts: readonly Call
 export function catalogCsv(revision: Revision, items: readonly CatalogItem[], callouts: readonly Callout[]) {
   return csv([
     ["Projeto", "Revisão", "Protótipo", "SHA-256", "Callout", "Elemento", "Peça", "Tipo", "Nome", "Categoria", "Camada",
-      "Quantidade", "Material de fabricação", "Materiais GLB", "Dimensões autoradas", "Área", "Volume", "Fabricação", "Estado", "Observações", "Ocorrências"],
+      "Quantidade", "Material de fabricação", "Materiais", "Dimensões autoradas", "Área", "Volume", "Fabricação", "Estado", "Observações", "Ocorrências"],
     ...partsList(items, callouts).map((row) => [revision.identity.projectId, revision.identity.revisionId, row.prototype, revision.identity.sha256,
       row.label, row.id, row.part, row.type, row.name, row.category, row.layer, row.quantity, row.material, row.visual.join(" / "),
       JSON.stringify(row.dimensions), JSON.stringify(row.area), JSON.stringify(row.volume), JSON.stringify(row.fabrication), row.status, row.note, row.members.join(" / ")]),

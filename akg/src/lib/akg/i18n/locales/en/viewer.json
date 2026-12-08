@@ -190,7 +190,7 @@
     "otherModes": "Technical & semantic modes",
     "modes": {
       "shaded": "Shaded",
-      "material": "GLB materials",
+      "material": "Materials",
       "mono": "Mono",
       "technical": "Technical",
       "blueprint": "Blueprint",

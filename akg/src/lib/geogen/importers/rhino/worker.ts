@@ -27,6 +27,7 @@ worker.onmessage = async ({ data: { bytes, limits } }) => {
     for (const part of result.document.resources) {
       for (const array of [part.position, part.index, part.normal, part.uv, part.color]) if (array) transfer.add(array.buffer);
     }
+    for (const texture of result.document.textures ?? []) transfer.add(texture.bytes.buffer);
     for (const material of result.document.materials) if (material.texture) transfer.add(material.texture.bytes.buffer);
     worker.postMessage({ kind: "result", document: result.document, sha256, timings: { ...result.timings, wasm, hash },
       sentAt: performance.timeOrigin + performance.now() }, [...transfer]);
