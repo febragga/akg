@@ -76,6 +76,8 @@ test("glTF autocontido usa o mesmo caminho e bloqueia recursos externos e dados 
   } finally {
     result.dispose();
   }
+  assert.equal(defaultImportLimits.sourceBytes, 200 * 1024 ** 2);
+  assert.equal(defaultImportLimits.declaredBufferBytes, 320 * 1024 ** 2);
   await assert.rejects(modelImportRegistry.open(input(), { limits: { ...defaultImportLimits, accessorElements: 1 } }),
     { code: "RESOURCE_LIMIT" });
   const png = Buffer.alloc(24);

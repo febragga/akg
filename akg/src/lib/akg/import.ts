@@ -1,12 +1,12 @@
 import type { ModelCapabilities, ModelData, ModelFormat, ModelScope } from "./model.ts";
 
 export const defaultImportLimits = {
-  sourceBytes: 100 * 1024 ** 2,
+  sourceBytes: 200 * 1024 ** 2,
   jsonBytes: 24 * 1024 ** 2,
   accessorElements: 16_000_000,
   totalAccessorElements: 32_000_000,
   expandedTriangles: 24_000_000,
-  declaredBufferBytes: 160 * 1024 ** 2,
+  declaredBufferBytes: 320 * 1024 ** 2,
   texturePixels: 64 * 1024 ** 2,
   textureEdge: 8192,
 };

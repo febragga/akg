@@ -1,9 +1,15 @@
 # AKG — handoff
 
-- **Versão** `0.15.1` no pacote · V0.15.3 sugerida após homologação
-- **Data** 07/12/2026
-- **Branch** `feat/clash-detection-engine` · base local IFC Knowledge sobre `d349805`
+- **Versão** `0.15.1` no pacote · Limite de importação ampliado para 200 MiB
+- **Data** 08/12/2026
+- **Branch** `main`
 - **Responsável pelas decisões** Fernando Braga
+
+## Ampliação do limite de importação para 200 MiB · 08/12/2026
+
+- **Limite por fonte (`akg/src/lib/akg/import.ts`):** `defaultImportLimits.sourceBytes` ampliado de `100 MiB` para **`200 MiB`** (`200 * 1024 ** 2`) — propagado automaticamente para `.3dm`, `.glb`, `.gltf`, `.ifc`, `.skp`, `maxGlbBytes`, `viewer.tsx`, `revision-workspace.ts` e workers de importação — e `declaredBufferBytes` ajustado proporcionalmente de `160 MiB` para **`320 MiB`** (`320 * 1024 ** 2`) para suportar malhas de renderização maiores em arquivos `.3dm` até 200 MiB.
+- **Importador Rhino `.3dm` (`rhino/extract.ts`, `rhino/import.ts`):** orçamento total de texturas embutidas ampliado de `32 MiB` para **`64 MiB`** (`4 * maxTextureBytes`) e timeout do Worker Rhino aumentado para **`180 s`** (respeitando `context.timeoutMs`).
+- **i18n e documentação:** textos de limites atualizados em `pt-BR`, `en` e `fr` (`home.json`), `ARCHITECTURE.md` e cobertura em `tests/v010-akg.test.mjs`.
 
 ## Clash Detection Engine 2.0 · 07/12/2026
 

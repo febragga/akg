@@ -119,7 +119,7 @@
       "step3": "Glissez pour orbiter et utilisez le cube pour orienter la vue. Appuyez sur F pour cadrer, R pour réinitialiser, V pour quatre vues, J pour le mode épuré et Ctrl + K ou ⌘ + K pour la palette de commandes."
     },
     "formats": {
-      "p1": "Prise en charge locale de .glb et .gltf autonomes (avec ou sans manifest.json), Rhino .3dm, OpenBIM .ifc (IFC2x3 et IFC4), SketchUp .skp (mode expérimental) et paquets portables expérimentaux .akg. Limite par fichier source : 100 Mio.",
+      "p1": "Prise en charge locale de .glb et .gltf autonomes (avec ou sans manifest.json), Rhino .3dm, OpenBIM .ifc (IFC2x3 et IFC4), SketchUp .skp (mode expérimental) et paquets portables expérimentaux .akg. Limite par fichier source : 200 Mio.",
       "p2": "Les outils s'adaptent aux capacités réelles du modèle ouvert, sans réorganiser l'interface lors d'un changement de format."
     },
     "contract": {

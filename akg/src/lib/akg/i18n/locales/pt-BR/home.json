@@ -119,7 +119,7 @@
       "step3": "Arraste para orbitar e use o cubo para orientar a vista. Pressione F para enquadrar, R para redefinir, V para quatro vistas, J para modo limpo e Ctrl + K ou ⌘ + K para a paleta de comandos."
     },
     "formats": {
-      "p1": "Suporte local para .glb e .gltf autocontido (com ou sem manifest.json), Rhino .3dm, OpenBIM .ifc (IFC2x3 e IFC4), SketchUp .skp (modo experimental) e pacotes portáteis experimentais .akg. O limite por fonte é de 100 MiB.",
+      "p1": "Suporte local para .glb e .gltf autocontido (com ou sem manifest.json), Rhino .3dm, OpenBIM .ifc (IFC2x3 e IFC4), SketchUp .skp (modo experimental) e pacotes portáteis experimentais .akg. O limite por fonte é de 200 MiB.",
       "p2": "A disponibilidade de ferramentas depende das capacidades reais do modelo aberto, sem reorganizar o ambiente a cada troca de formato."
     },
     "contract": {

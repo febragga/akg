@@ -119,7 +119,7 @@
       "step3": "Drag to orbit and use the cube to orient the view. Press F to frame, R to reset, V for quad view, J for focus mode, and Ctrl + K or ⌘ + K for the command palette."
     },
     "formats": {
-      "p1": "Local support for self-contained .glb and .gltf (with or without manifest.json), Rhino .3dm, OpenBIM .ifc (IFC2x3 and IFC4), SketchUp .skp (experimental), and portable experimental .akg packages. Source file limit is 100 MiB.",
+      "p1": "Local support for self-contained .glb and .gltf (with or without manifest.json), Rhino .3dm, OpenBIM .ifc (IFC2x3 and IFC4), SketchUp .skp (experimental), and portable experimental .akg packages. Source file limit is 200 MiB.",
       "p2": "Tool availability adapts to the real capabilities of the loaded model without reorganizing the workspace across formats."
     },
     "contract": {

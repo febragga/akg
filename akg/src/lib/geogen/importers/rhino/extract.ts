@@ -212,7 +212,7 @@ export function extractRhino(rhino: Rhino, bytes: ArrayBuffer, limits: ImportLim
     texturePixels += width * height;
     textureBytes += decoded.length;
     if (!width || !height || width > limits.textureEdge || height > limits.textureEdge ||
-        texturePixels > limits.texturePixels || textureBytes > 2 * maxTextureBytes) limit("texturas embutidas");
+        texturePixels > limits.texturePixels || textureBytes > 4 * maxTextureBytes) limit("texturas embutidas");
     return { name: text(name.split(/[\\/]/).at(-1), 128), bytes: decoded, width, height, mime: format };
   }
 

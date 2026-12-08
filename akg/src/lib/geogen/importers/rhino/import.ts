@@ -11,7 +11,7 @@ function runRhinoWorker(bytes: ArrayBuffer, context: ImportContext) {
 
   const worker = new Worker(rhinoRuntimeBase + "/geogen/importers/rhino/worker.js", { type: "module", name: "AKG 3DM" });
   return new Promise<Extract<RhinoWorkerMessage, { kind: "result" }>>((resolve, reject) => {
-    const timeout = setTimeout(() => fail(new Error("O modelo 3DM excedeu o tempo de processamento. Tente uma cópia mais simples.")), 120_000);
+    const timeout = setTimeout(() => fail(new Error("O modelo 3DM excedeu o tempo de processamento. Tente uma cópia mais simples.")), context.timeoutMs ?? 180_000);
     function cleanup() {
       clearTimeout(timeout);
       signal?.removeEventListener("abort", cancel);
